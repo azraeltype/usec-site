@@ -63,7 +63,10 @@ script = rep(script, "avClass: 'av av-' + roblox, hasAvatar: !!RID[roblox], noAv
 script = rep(script, "profile: RID[roblox] ?", "profile: RBX(roblox).profile ? RBX(roblox).profile : RID[roblox] ?")
 script = rep(script, "const nav = pages.map(", "const nav = pages.filter(([id]) => id !== 'manage' || s.admin).map(")
 script = rep(script, "discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', profile: 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });",
-             "discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', hasRbx: !!m.robloxAvatar, noRbx: !m.robloxAvatar, hasDisc: !!m.discordAvatar, noDisc: !m.discordAvatar, profile: m.robloxProfile || 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });")
+             "...(() => { const me = s.me || {}; const mine = !!me.id && (m.discordId === me.id || String(m.roblox || '').toLowerCase() === String(me.name || '').split(/[\\s|(]/)[0].toLowerCase());"
+             " const handle = m.discord || (mine ? me.handle : ''), dav = m.discordAvatar || (mine ? me.avatar : ''), rav = m.robloxAvatar || RBX(m.roblox).avatar || '';"
+             " return { discordLabel: handle ? '@' + handle : 'Discord not linked', robloxAvatar: rav, discordAvatar: dav, hasRbx: !!rav, noRbx: !rav, hasDisc: !!dav, noDisc: !dav,"
+             " profile: m.robloxProfile || RBX(m.roblox).profile || 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') }; })() });")
 # sheet members are seeds: never saved as manual members
 script = re.sub(r"(\{ id: \d+, discord: '', roblox: '[^']+', rank: '[^']+', joined: '[^']+')( \})", r"\1, seed: true\2", script)
 assert script.count("seed: true") == 16, script.count("seed: true")
@@ -164,7 +167,7 @@ window.__boot = function (Component) {
       const synced = (d.roster || []).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
       if (synced.length) o.members = synced.concat(d.members || []);
       comp.setState(o, true);
-      const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox))];
+      const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);
       return fetch('/api/roblox?users=' + encodeURIComponent(names.join(','))).then((r) => r.json()).then((list) => {
         const rbx = {}; (list || []).forEach((x) => { if (x.found) rbx[String(x.name).toLowerCase()] = x; });
         names.forEach((n) => { const x = (list || []).find((y) => y.found && String(y.name).toLowerCase() === n.toLowerCase()); if (x) rbx[n.toLowerCase()] = x; });

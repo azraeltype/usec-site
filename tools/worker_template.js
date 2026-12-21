@@ -94,6 +94,7 @@ export default {
         rank: rankOf(member.roles),
         name: member.nick || member.user.global_name || member.user.username,
         avatar: memberAvatar(member),
+        handle: member.user.username,
         exp: Date.now() + SESSION_HOURS * 3600 * 1000,
       });
       return redirect("/", cookie("usec_session", session, SESSION_HOURS * 3600));
@@ -107,9 +108,9 @@ export default {
     if (path === "/api/me") {
       if (user) {
         const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).find((m) => m.discordId === user.id);
-        if (latest) { user.name = latest.nick || user.name; user.avatar = latest.discordAvatar || user.avatar; user.rank = latest.rank || user.rank; }
+        if (latest) { user.name = latest.nick || user.name; user.avatar = latest.discordAvatar || user.avatar; user.rank = latest.rank || user.rank; user.handle = latest.discord || user.handle; }
       }
-      return Response.json(user ? { id: user.id, name: user.name, avatar: user.avatar, rank: user.rank, admin: !!user.admin } : { signedIn: false }, { status: user ? 200 : 401 });
+      return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin } : { signedIn: false }, { status: user ? 200 : 401 });
     }
 
     if (path.startsWith("/api/")) {
