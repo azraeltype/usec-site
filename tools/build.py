@@ -81,6 +81,9 @@ def grab(name):
     j = script.index("]; const", i)
     return script[i + len(f"const {name} = "): j + 1]
 seeds = {"contracts": grab("BRAW"), "ledger": grab("LRAW")}
+import json as _json
+seeds["names"] = _json.dumps(sorted(set(re.findall(r"roblox: '([^']+)', rank: '[^']+', joined:", script))))
+assert len(_json.loads(seeds["names"])) > 5, seeds["names"]
 gi = script.index("const GRAW = "); gj = script.index("; const G = ", gi)
 seeds["groups"] = script[gi + len("const GRAW = "): gj]
 
@@ -223,6 +226,6 @@ html = site(False)
 worker = open(f"{ROOT}/tools/worker_template.js").read()
 worker = worker.replace("/*SITE_HTML*/null", json.dumps(html))
 worker = worker.replace("/*ASSETS*/null", json.dumps({k: [t, d] for k, (t, d) in assets.items()}))
-worker = worker.replace("/*SEED_CONTRACTS*/null", seeds["contracts"]).replace("/*SEED_GROUPS*/null", seeds["groups"]).replace("/*SEED_LEDGER*/null", seeds["ledger"])
+worker = worker.replace("/*SEED_CONTRACTS*/null", seeds["contracts"]).replace("/*SEED_GROUPS*/null", seeds["groups"]).replace("/*SEED_LEDGER*/null", seeds["ledger"]).replace("/*SEED_NAMES*/null", seeds["names"])
 open(f"{ROOT}/src/worker.js", "w").write(worker)
 print("ok", len(html), len(worker))

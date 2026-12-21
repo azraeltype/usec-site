@@ -42,12 +42,12 @@ const RANKS = [
 const SITE_HTML = /*SITE_HTML*/null;
 const ASSETS = /*ASSETS*/null;
 // Starting data (used until something is saved)
-const SEED = { contracts: /*SEED_CONTRACTS*/null, groups: /*SEED_GROUPS*/null, ledger: /*SEED_LEDGER*/null };
+const SEED = { contracts: /*SEED_CONTRACTS*/null, groups: /*SEED_GROUPS*/null, ledger: /*SEED_LEDGER*/null, names: /*SEED_NAMES*/null };
 const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 const COMMAND_RANKS = ["Division Leader", "High Command"]; // may use the commands that change things
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname;
 
@@ -111,6 +111,9 @@ export default {
     if (path === "/api/me") {
       if (user) {
         const signins = JSON.parse((await env.USEC.get("signins")) || "[]");
+        // every 10 minutes at most, look the rest of the roster up in the server too
+        const lastLink = Number(await env.USEC.get("linkedAt")) || 0;
+        if (Date.now() - lastLink > 600000 && ctx && ctx.waitUntil) { await env.USEC.put("linkedAt", String(Date.now())); ctx.waitUntil(linkByName(env).catch(() => {})); }
         if (!signins.some((m) => m.discordId === user.id && m.discord)) {
           try {
             const r = await discord(env, `/guilds/${GUILD_ID}/members/${user.id}`);
@@ -172,7 +175,8 @@ export default {
 
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
-    await syncRoster(env);
+    const full = await syncRoster(env);
+    if (!full) await linkByName(env);
   },
 };
 
@@ -187,6 +191,20 @@ async function saveSignin(env, entry) {
   const old = si.find((x) => x.discordId === entry.discordId);
   if (old && JSON.stringify({ ...old, seen: 0 }) === JSON.stringify({ ...entry, seen: 0 })) return; // nothing new: skip the write
   await env.USEC.put("signins", JSON.stringify(si.filter((x) => x.discordId !== entry.discordId).concat([entry])));
+}
+
+// Link roster names to Discord members by searching the server (works without the Server Members Intent)
+async function linkByName(env) {
+  const si = JSON.parse((await env.USEC.get("signins")) || "[]"), roster = JSON.parse((await env.USEC.get("roster")) || "[]");
+  const known = new Set(si.concat(roster).map((m) => String(m.roblox || "").toLowerCase()));
+  for (const n of (SEED.names || []).slice(0, 30)) {
+    if (known.has(n.toLowerCase())) continue;
+    const r = await discord(env, `/guilds/${GUILD_ID}/members/search?query=${encodeURIComponent(n)}&limit=10`);
+    if (r.status === 401 || r.status === 403) return;
+    if (!r.ok) continue;
+    const m = (await r.json()).find((x) => x.roles.includes(MERCENARY_ROLE) && memberEntry(x).roblox.toLowerCase() === n.toLowerCase());
+    if (m) await saveSignin(env, memberEntry(m));
+  }
 }
 
 async function syncRoster(env) {

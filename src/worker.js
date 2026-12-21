@@ -60,12 +60,12 @@ const SEED = { contracts: [
       ['Gun Sale', '1 itemized line', 'item', 'Dec 5', 1, 15500, 9], ['Stolen Guns by Ryan', '2 itemized lines', 'item', 'Nov 28', -1, 0, 10], ['Division Funds Transfer', 'General report', 'general', 'Nov 27', 1, 500000, 11],
       ['10 LMTS Purchased from hamster_backe187', '1 itemized line', 'item', 'Nov 27', -1, 15500, 12], ['Gun purchase', '3 itemized lines', 'item', 'Nov 18', -1, 9200, 13], ['Payday Shipment', '4 itemized lines', 'item', 'Nov 17', 1, 150638, 14],
       ['Gun sale', '3 itemized lines', 'item', 'Nov 17', 1, 19638, 15], ['Afrokid Stolen Guns', '7 itemized lines', 'item', 'Nov 12', -1, 0, 16]
-    ] };
+    ], names: ["Afrokid2002x", "AzraelType", "BSM2008", "DisasterReigns", "Engi4321", "ImMagukal", "Jaku1307", "Natethegreat119", "Ooofffmaster123457", "food4less", "maxkillerpro123431", "pugsforeveryeet", "realcjace082", "ryancrewmaster", "smsmsmssdew", "xdeadman12x"] };
 const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 const COMMAND_RANKS = ["Division Leader", "High Command"]; // may use the commands that change things
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname;
 
@@ -129,6 +129,9 @@ export default {
     if (path === "/api/me") {
       if (user) {
         const signins = JSON.parse((await env.USEC.get("signins")) || "[]");
+        // every 10 minutes at most, look the rest of the roster up in the server too
+        const lastLink = Number(await env.USEC.get("linkedAt")) || 0;
+        if (Date.now() - lastLink > 600000 && ctx && ctx.waitUntil) { await env.USEC.put("linkedAt", String(Date.now())); ctx.waitUntil(linkByName(env).catch(() => {})); }
         if (!signins.some((m) => m.discordId === user.id && m.discord)) {
           try {
             const r = await discord(env, `/guilds/${GUILD_ID}/members/${user.id}`);
@@ -190,7 +193,8 @@ export default {
 
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
-    await syncRoster(env);
+    const full = await syncRoster(env);
+    if (!full) await linkByName(env);
   },
 };
 
@@ -205,6 +209,20 @@ async function saveSignin(env, entry) {
   const old = si.find((x) => x.discordId === entry.discordId);
   if (old && JSON.stringify({ ...old, seen: 0 }) === JSON.stringify({ ...entry, seen: 0 })) return; // nothing new: skip the write
   await env.USEC.put("signins", JSON.stringify(si.filter((x) => x.discordId !== entry.discordId).concat([entry])));
+}
+
+// Link roster names to Discord members by searching the server (works without the Server Members Intent)
+async function linkByName(env) {
+  const si = JSON.parse((await env.USEC.get("signins")) || "[]"), roster = JSON.parse((await env.USEC.get("roster")) || "[]");
+  const known = new Set(si.concat(roster).map((m) => String(m.roblox || "").toLowerCase()));
+  for (const n of (SEED.names || []).slice(0, 30)) {
+    if (known.has(n.toLowerCase())) continue;
+    const r = await discord(env, `/guilds/${GUILD_ID}/members/search?query=${encodeURIComponent(n)}&limit=10`);
+    if (r.status === 401 || r.status === 403) return;
+    if (!r.ok) continue;
+    const m = (await r.json()).find((x) => x.roles.includes(MERCENARY_ROLE) && memberEntry(x).roblox.toLowerCase() === n.toLowerCase());
+    if (m) await saveSignin(env, memberEntry(m));
+  }
 }
 
 async function syncRoster(env) {
