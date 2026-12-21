@@ -143,8 +143,15 @@ class DCLogic {
 }
 window.DCLogic = DCLogic;
 function schedule() { cancelAnimationFrame(frame); frame = requestAnimationFrame(render); }
+let renderFailed = false;
 function render() {
-  const vals = comp.renderVals(); const out = [];
+  let vals;
+  try { vals = comp.renderVals(); } catch (e) {
+    console.error(e);
+    if (!renderFailed) { renderFailed = true; const n = document.createElement('div'); n.setAttribute('role', 'alert'); n.textContent = 'Something on this page failed to load. Try refreshing.'; n.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99;padding:12px 20px;border-radius:999px;background:#111;color:#fff;font:600 14px Inter,sans-serif'; document.body.appendChild(n); }
+    return;
+  }
+  const out = [];
   tpl.content.childNodes.forEach((c) => build(c, vals, out));
   const ae = document.activeElement, key = ae && ae.getAttribute && (ae.getAttribute('aria-label') || ae.getAttribute('name'));
   const sel = ae && typeof ae.selectionStart === 'number' ? [ae.selectionStart, ae.selectionEnd] : null;
@@ -172,7 +179,7 @@ window.__boot = function (Component) {
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
       if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false;
-      const synced = (d.roster || []).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
+      const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
       if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
       else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name
         const used = new Set(); const low = (v) => String(v || '').toLowerCase();

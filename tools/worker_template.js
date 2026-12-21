@@ -210,6 +210,7 @@ function memberEntry(member, overrides) {
     discordAvatar: memberAvatar(member), nick, joined: member.joined_at };
 }
 async function saveSignin(env, entry) {
+  if (!entry || !entry.rank) return; // not a USEC rank: don't list them
   const si = JSON.parse((await env.USEC.get("signins")) || "[]");
   const old = si.find((x) => x.discordId === entry.discordId);
   if (old && JSON.stringify({ ...old, seen: 0 }) === JSON.stringify({ ...entry, seen: 0 })) return; // nothing new: skip the write
@@ -271,7 +272,7 @@ async function loadAll(env) {
   return {
     rbxnames: (await get("rbxnames")) || [],
     shield: await shieldOn(env),
-    roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).map(fix),
+    roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank).map(fix),
     rosterFull: synced.length > 0,
     rosterUpdated: await env.USEC.get("rosterUpdated"),
     contracts: await get("contracts"), groups: await get("groups"),

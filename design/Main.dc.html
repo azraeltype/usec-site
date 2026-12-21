@@ -890,8 +890,8 @@ class Component extends DCLogic {
     const bRawNow = s.bRaw || BRAW, gRawNow = s.gRaw || GRAW, lRawNow = s.lRaw || LRAW;
     const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const tierOf = (r) => { const i = RANKS.indexOf(r); return i < 4 ? 'Base rank' : i < 6 ? 'Field supervisor' : i < 7 ? 'High rank' : i < 9 ? 'Command' : i < 11 ? 'Admin' : 'Advisor'; };
-    const nameOf = (m) => m.roblox || m.discord || 'Member';
-    const rslug = (r) => r.toLowerCase().replace(/[^a-z]/g, '');
+    const nameOf = (m) => String(m.roblox || m.discord || 'Member');
+    const rslug = (r) => String(r || '').toLowerCase().replace(/[^a-z]/g, '');
     const mtList = [['members', 'Members & ranks'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook']];
     const manage = {
       mTabs: mtList.map(([k, label]) => ({ label, on: s.mt === k ? 'true' : 'false', style: chip(s.mt === k), go: () => this.setState({ mt: k }) })),
