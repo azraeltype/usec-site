@@ -89,13 +89,7 @@ export default {
       if (!member.roles.includes(MERCENARY_ROLE)) return redirect("/?denied=norole", clearCookie("usec_state"));
 
       // Remember who signed in, so their card shows their Discord name and picture even before the bot sync runs
-      try {
-        const entry = { discordId: member.user.id, discord: member.user.username, roblox: (member.nick || member.user.global_name || member.user.username).split(/[\s|(]/)[0],
-          rank: rankOf(member.roles), discordAvatar: memberAvatar(member), nick: member.nick || member.user.global_name || member.user.username, joined: member.joined_at };
-        const si = JSON.parse((await env.USEC.get("signins")) || "[]").filter((x) => x.discordId !== entry.discordId);
-        si.push(entry);
-        await env.USEC.put("signins", JSON.stringify(si));
-      } catch (e) {}
+      try { await saveSignin(env, memberEntry(member)); } catch (e) {}
 
       const session = await sign(env.SESSION_SECRET, {
         id: member.user.id,
@@ -116,8 +110,15 @@ export default {
 
     if (path === "/api/me") {
       if (user) {
-        const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).concat(JSON.parse((await env.USEC.get("signins")) || "[]")).find((m) => m.discordId === user.id);
-        if (latest) { user.name = latest.nick || user.name; user.avatar = latest.discordAvatar || user.avatar; user.rank = latest.rank || user.rank; user.handle = latest.discord || user.handle; }
+        const signins = JSON.parse((await env.USEC.get("signins")) || "[]");
+        if (!signins.some((m) => m.discordId === user.id && m.discord)) {
+          try {
+            const r = await discord(env, `/guilds/${GUILD_ID}/members/${user.id}`);
+            if (r.ok) { const e = memberEntry(await r.json()); await saveSignin(env, e); signins.push(e); }
+          } catch (e) {}
+        }
+        const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).concat(signins).find((m) => m.discordId === user.id);
+        if (latest) { user.name = latest.nick || user.name; user.avatar = latest.discordAvatar || user.avatar; user.rank = latest.rank || user.rank; user.handle = latest.discord || user.handle; user.roblox = latest.roblox; }
       }
       return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin } : { signedIn: false }, { status: user ? 200 : 401 });
     }
@@ -176,6 +177,18 @@ export default {
 };
 
 // ---------- Roster sync ----------
+function memberEntry(member) {
+  const nick = member.nick || member.user.global_name || member.user.username;
+  return { discordId: member.user.id, discord: member.user.username, roblox: nick.split(/[\s|(]/)[0], rank: rankOf(member.roles),
+    discordAvatar: memberAvatar(member), nick, joined: member.joined_at };
+}
+async function saveSignin(env, entry) {
+  const si = JSON.parse((await env.USEC.get("signins")) || "[]");
+  const old = si.find((x) => x.discordId === entry.discordId);
+  if (old && JSON.stringify({ ...old, seen: 0 }) === JSON.stringify({ ...entry, seen: 0 })) return; // nothing new: skip the write
+  await env.USEC.put("signins", JSON.stringify(si.filter((x) => x.discordId !== entry.discordId).concat([entry])));
+}
+
 async function syncRoster(env) {
   const members = [];
   let after = "0";
