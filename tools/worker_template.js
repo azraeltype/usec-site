@@ -88,6 +88,15 @@ export default {
       const member = await memberRes.json();
       if (!member.roles.includes(MERCENARY_ROLE)) return redirect("/?denied=norole", clearCookie("usec_state"));
 
+      // Remember who signed in, so their card shows their Discord name and picture even before the bot sync runs
+      try {
+        const entry = { discordId: member.user.id, discord: member.user.username, roblox: (member.nick || member.user.global_name || member.user.username).split(/[\s|(]/)[0],
+          rank: rankOf(member.roles), discordAvatar: memberAvatar(member), nick: member.nick || member.user.global_name || member.user.username, joined: member.joined_at };
+        const si = JSON.parse((await env.USEC.get("signins")) || "[]").filter((x) => x.discordId !== entry.discordId);
+        si.push(entry);
+        await env.USEC.put("signins", JSON.stringify(si));
+      } catch (e) {}
+
       const session = await sign(env.SESSION_SECRET, {
         id: member.user.id,
         admin: ADMIN_USER_IDS.includes(member.user.id),
@@ -107,7 +116,7 @@ export default {
 
     if (path === "/api/me") {
       if (user) {
-        const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).find((m) => m.discordId === user.id);
+        const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).concat(JSON.parse((await env.USEC.get("signins")) || "[]")).find((m) => m.discordId === user.id);
         if (latest) { user.name = latest.nick || user.name; user.avatar = latest.discordAvatar || user.avatar; user.rank = latest.rank || user.rank; user.handle = latest.discord || user.handle; }
       }
       return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin } : { signedIn: false }, { status: user ? 200 : 401 });
@@ -172,7 +181,7 @@ async function syncRoster(env) {
   let after = "0";
   for (let n = 0; n < 10; n++) { // up to 10,000 members
     const res = await discord(env, `/guilds/${GUILD_ID}/members?limit=1000&after=${after}`);
-    if (!res.ok) break;
+    if (!res.ok) { if (n === 0) return null; break; } // can't read members (Server Members Intent off?): keep what we have
     const batch = await res.json();
     members.push(...batch);
     if (batch.length < 1000) break;
@@ -208,8 +217,10 @@ function rankOf(roles) {
 
 async function loadAll(env) {
   const get = async (k) => JSON.parse((await env.USEC.get(k)) || "null");
+  const synced = (await get("roster")) || [], signins = (await get("signins")) || [];
   return {
-    roster: (await get("roster")) || [],
+    roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))),
+    rosterFull: synced.length > 0,
     rosterUpdated: await env.USEC.get("rosterUpdated"),
     contracts: await get("contracts"), groups: await get("groups"),
     ledger: await get("ledger"), rules: await get("rules"), inventory: await get("inventory"), members: (await get("members")) || [],

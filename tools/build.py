@@ -13,8 +13,10 @@ ASSET_FILES = {
 }
 for name, bid in {"Trips410": "6b8a0f3adbc288fcd94be90a11316804", "noniesB2": "b223b8cd5e1dde3729818dfb7cc4a43e", "fishyw1mpy": "9c2e51c92228c93559cf3b4c51013193", "TheNathan444": "9d54dbcf87f3fe882d52770419e352e4", "Arxnel": "bc2b6fd050f879a114183c4dab3b21d7", "karuma1471": "7affe63fd2f9570431b691438c186d43", "grumpy_cat563": "8c2b222e6e5e039ff506381f8bd7d6f3"}.items():
     ASSET_FILES[bid] = (f"{ROOT}/assets/avatars/{name}.jpg", "image/jpeg")
-for name, bid in {"cadet": "b917908e31dfb7374e6c051df15d72de", "private": "2611c9fc871ed8a2d79301a55ce983e1", "pfc": "9f1ebc3452ce41d6fc011d31fd2185be", "corporal": "0a1a61c77de07cc5708323cc1f48d878", "sergeant": "04a4d5bb76731816815c06e888e086ec", "deploymentlead": "4944e2a4f6525206132bd0dc634454ea", "lieutenant": "a35e1a080053e4834a27c7b3bed79174", "captain": "82a66a879ef61b0b66d87bbf49a2b516", "highcommand": "a3f32cfc9a241cdd0d381a88a7350097", "divisionleader": "bea8fd86bac6059285f96b51382a752a", "administration": "da0f1a85d409c20680eccf0eebf01979", "inspector": "3197b2b03411c009415eecb33bcd203c", "advisor": "b269aa2f72c59fc0ca49cda243e1c7c3"}.items():
+for name, bid in {'deploymentlead': '4944e2a4f6525206132bd0dc634454ea', 'administration': 'da0f1a85d409c20680eccf0eebf01979', 'inspector': '3197b2b03411c009415eecb33bcd203c', 'advisor': 'b269aa2f72c59fc0ca49cda243e1c7c3'}.items():
     ASSET_FILES[bid] = (f"{ROOT}/assets/ranks/{name}.svg", "image/svg+xml")
+for name, bid in {'divisionleader': '35c1a8a1eaba4333e2a9977b3d9e8a76', 'highcommand': '2f9f41b18be231c6041f5daaa9ec5f01', 'captain': '0f46405ec545ad8d3dc8b995e33a247c', 'lieutenant': '76703bbfd1959063aa9649a217783cc7', 'sergeant': '776949e0cc0f6e7440ef188c5377a750', 'corporal': 'ddd91bdd379899d7fde716e0e89ab5f1', 'private': '2b662f3b96127e755831789106304944', 'cadet': '1720f9cc6c21a7d3d3fc1ebd8b2d1953', 'pfc': '6cc8c9220ec511bee50714db1608ee23'}.items():
+    ASSET_FILES[bid] = (f"{ROOT}/assets/ranks/{name}.png", "image/png")
 used = sorted(set(re.findall(r"/_blob/([0-9a-f]{32})", src)))
 missing = [u for u in used if u not in ASSET_FILES]
 assert not missing, missing
@@ -165,7 +167,12 @@ window.__boot = function (Component) {
       const o = {};
       if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory;
       const synced = (d.roster || []).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
-      if (synced.length) o.members = synced.concat(d.members || []);
+      if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
+      else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name
+        const used = new Set(); const low = (v) => String(v || '').toLowerCase();
+        const merged = (comp.state.members || []).map((m) => { const x = synced.find((y) => !used.has(y.id) && (low(y.roblox) === low(m.roblox) || low(y.discord) === low(m.discord) && m.discord)); if (!x) return m; used.add(x.id); return { ...m, ...x, joined: m.joined || x.joined, rank: x.rank || m.rank }; });
+        o.members = merged.concat(synced.filter((y) => !used.has(y.id))).concat(d.members || []);
+      }
       comp.setState(o, true);
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);
       return fetch('/api/roblox?users=' + encodeURIComponent(names.join(','))).then((r) => r.json()).then((list) => {
