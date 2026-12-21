@@ -1,0 +1,426 @@
+// United Security — website + sign-in + Discord bot, all in ONE Cloudflare Worker.
+// Paste this whole file into the Worker's code editor (Edit code) and click Deploy.
+//
+// What it does
+//   • Sign-in with Discord. Only people in the USEC server WITH the United Security
+//     Mercenary role get in. Everyone else sees "Join us first" or "Almost there".
+//   • Manage page and manage actions: only ADMIN_USER_IDS (you).
+//   • Roster: every 15 minutes it reads the USEC server's members and roles, works out
+//     each person's rank, and saves name, Discord picture and Roblox avatar.
+//   • Slash commands in Discord: /roster, /contract post, /contract complete,
+//     /ledger, /promote. Only admins and High Command or above can use the ones that change things.
+//
+// Settings → Variables and secrets (the secrets must be added as SECRETS):
+//   DISCORD_CLIENT_SECRET  Developer Portal → OAuth2 → Client Secret          (secret)
+//   DISCORD_BOT_TOKEN      Developer Portal → Bot → Reset Token → copy          (secret)
+//   SESSION_SECRET         any long random text                                 (secret)
+//   ROBLOX_COOKIE          optional, a spare account's .ROBLOSECURITY for better online status (secret)
+//   DISCORD_PUBLIC_KEY     (text) 0b38883ca5115103c4f99eb0bb76b5309903653da1ac3a45dbc485b779506f05
+//   REDIRECT_URI           (text) https://usec-orp.com/auth/callback
+// Bindings: KV namespace with variable name USEC.  Trigger: Cron every 15 minutes.
+// After deploying, sign in on the site and open https://usec-orp.com/admin/setup-commands once.
+// Never put a token or secret in this file or in a chat.
+
+const CLIENT_ID = "1571741751612411935";          // your Discord application
+const GUILD_ID = "1386976941206147122";           // United Security (U.S.E.C.) ORP Division
+const MERCENARY_ROLE = "1386976941269057547";     // United Security Mercenary: required to sign in
+const ADMIN_USER_IDS = ["952733986646552617"];    // AzraelType: the only one allowed on Manage
+const SESSION_HOURS = 12;
+
+// Highest rank first. A member gets the first rank whose role they have.
+const RANKS = [
+  { name: "Division Leader", role: "1386976941290295298" },
+  { name: "High Command",    role: "1386976941290295299" },
+  { name: "Inspector",       role: "1582184022413545523" },
+  { name: "Captain",         role: "1386976941277577261" },
+  { name: "Sergeant",        role: "1386976941277577258" },
+  { name: "Corporal",        role: "1386985217633423441" },
+  { name: "Private",         role: "1386976941269057554" },
+  { name: "Cadet",           role: "1386976941269057553" },
+  { name: "Advisor",         role: "1537609016933490778" },
+];
+const SITE_HTML = /*SITE_HTML*/null;
+const ASSETS = /*ASSETS*/null;
+// Starting data (used until something is saved)
+const SEED = { contracts: /*SEED_CONTRACTS*/null, groups: /*SEED_GROUPS*/null, ledger: /*SEED_LEDGER*/null };
+const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+const COMMAND_RANKS = ["Division Leader", "High Command"]; // may use the commands that change things
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+
+    // ---------- Discord bot (slash commands) ----------
+    if (path === "/interactions" && req.method === "POST") return interactions(req, env);
+
+    // ---------- Sign-in ----------
+    if (path === "/auth/login") {
+      const state = crypto.randomUUID();
+      const auth = new URL("https://discord.com/oauth2/authorize");
+      auth.search = new URLSearchParams({
+        client_id: CLIENT_ID, redirect_uri: env.REDIRECT_URI, response_type: "code",
+        scope: "identify guilds.members.read", state, prompt: "none",
+      });
+      return redirect(auth.toString(), cookie("usec_state", state, 600));
+    }
+
+    if (path === "/auth/callback") {
+      const code = url.searchParams.get("code");
+      const state = url.searchParams.get("state");
+      if (!code || !state || state !== readCookie(req, "usec_state")) return page("Sign-in expired", "Please try signing in again.");
+      const tokenRes = await fetch("https://discord.com/api/oauth2/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: CLIENT_ID, client_secret: env.DISCORD_CLIENT_SECRET,
+          grant_type: "authorization_code", code, redirect_uri: env.REDIRECT_URI,
+        }),
+      });
+      if (!tokenRes.ok) return page("Sign-in failed", "Discord didn't accept the sign-in. Please try again.");
+      const { access_token } = await tokenRes.json();
+
+      const memberRes = await fetch(`https://discord.com/api/users/@me/guilds/${GUILD_ID}/member`, {
+        headers: { Authorization: `Bearer ${access_token}` },
+      });
+      if (memberRes.status === 404) return redirect("/?denied=noserver", clearCookie("usec_state"));
+      if (!memberRes.ok) return page("Couldn't check your roles", "Discord is busy. Wait a minute and try again.");
+      const member = await memberRes.json();
+      if (!member.roles.includes(MERCENARY_ROLE)) return redirect("/?denied=norole", clearCookie("usec_state"));
+
+      const session = await sign(env.SESSION_SECRET, {
+        id: member.user.id,
+        admin: ADMIN_USER_IDS.includes(member.user.id),
+        rank: rankOf(member.roles),
+        name: member.nick || member.user.global_name || member.user.username,
+        avatar: memberAvatar(member),
+        exp: Date.now() + SESSION_HOURS * 3600 * 1000,
+      });
+      return redirect("/", cookie("usec_session", session, SESSION_HOURS * 3600));
+    }
+
+    if (path === "/auth/logout") return redirect("/", clearCookie("usec_session"));
+
+    // ---------- Data for the website ----------
+    const user = await verify(env.SESSION_SECRET, readCookie(req, "usec_session"));
+
+    if (path === "/api/me") {
+      if (user) {
+        const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).find((m) => m.discordId === user.id);
+        if (latest) { user.name = latest.nick || user.name; user.avatar = latest.discordAvatar || user.avatar; user.rank = latest.rank || user.rank; }
+      }
+      return Response.json(user ? { id: user.id, name: user.name, avatar: user.avatar, rank: user.rank, admin: !!user.admin } : { signedIn: false }, { status: user ? 200 : 401 });
+    }
+
+    if (path.startsWith("/api/")) {
+      if (!user) return Response.json({ error: "sign in first" }, { status: 401 });
+
+      if (path === "/api/data" && req.method === "GET") return Response.json(await loadAll(env));
+
+      if (path === "/api/roblox") {
+        const names = (url.searchParams.get("users") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 50);
+        return Response.json(await robloxLookup(names, env), { headers: { "Cache-Control": "max-age=60" } });
+      }
+
+      // Manage: admins only. Body { list: [...] } replaces that whole list.
+      if (path.startsWith("/api/manage/")) {
+        if (!user.admin) return Response.json({ error: "Only USEC admins can do that." }, { status: 403 });
+        const kind = path.split("/")[3];
+        const body = await req.json().catch(() => ({}));
+        if (kind === "promote") {
+          const ok = await setRank(env, body.discordId, body.rank);
+          return Response.json(ok ? { ok: true } : { error: "Couldn't change roles. Is the bot's role above the rank roles?" }, { status: ok ? 200 : 400 });
+        }
+        if (!["contracts", "groups", "ledger", "rules", "members"].includes(kind)) return Response.json({ error: "unknown" }, { status: 404 });
+        if (!Array.isArray(body.list)) return Response.json({ error: "send { list: [...] }" }, { status: 400 });
+        await env.USEC.put(kind, JSON.stringify(body.list));
+        return Response.json({ ok: true });
+      }
+      return Response.json({ error: "not found" }, { status: 404 });
+    }
+
+    // ---------- One-time: register the slash commands (admin only) ----------
+    if (path === "/admin/setup-commands") {
+      if (!user || !user.admin) return page("Admins only", "Sign in as a USEC admin first.");
+      const res = await fetch(`https://discord.com/api/v10/applications/${CLIENT_ID}/guilds/${GUILD_ID}/commands`, {
+        method: "PUT", headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify(COMMANDS),
+      });
+      if (res.ok) await syncRoster(env);
+      return page(res.ok ? "Slash commands added" : "Couldn't add commands", res.ok ? "Type /roster in your server to try them. The roster was refreshed too." : `Discord said: ${(await res.text()).slice(0, 200)}`);
+    }
+
+    // ---------- Website ----------
+    if (path.startsWith("/assets/")) {
+      const a = ASSETS[path.slice(8)];
+      if (!a) return new Response("not found", { status: 404 });
+      const bin = Uint8Array.from(atob(a[1]), (c) => c.charCodeAt(0));
+      return new Response(bin, { headers: { "Content-Type": a[0], "Cache-Control": "public, max-age=31536000, immutable" } });
+    }
+    return new Response(SITE_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
+  },
+
+  // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
+  async scheduled(_event, env) {
+    await syncRoster(env);
+  },
+};
+
+// ---------- Roster sync ----------
+async function syncRoster(env) {
+  const members = [];
+  let after = "0";
+  for (let n = 0; n < 10; n++) { // up to 10,000 members
+    const res = await discord(env, `/guilds/${GUILD_ID}/members?limit=1000&after=${after}`);
+    if (!res.ok) break;
+    const batch = await res.json();
+    members.push(...batch);
+    if (batch.length < 1000) break;
+    after = batch[batch.length - 1].user.id;
+  }
+  const roster = members
+    .filter((m) => !m.user.bot && m.roles.includes(MERCENARY_ROLE))
+    .map((m) => ({
+      discordId: m.user.id,
+      discord: m.user.username,
+      // Roblox name: taken from the server nickname (first word), else the Discord name
+      roblox: (m.nick || m.user.global_name || m.user.username).split(/[\s|(]/)[0],
+      rank: rankOf(m.roles),
+      discordAvatar: memberAvatar(m),
+      nick: m.nick || m.user.global_name || m.user.username,
+      joined: m.joined_at,
+    }))
+    .filter((m) => m.rank);
+  const rbx = await robloxLookup(roster.map((m) => m.roblox), env);
+  roster.forEach((m) => {
+    const r = rbx.find((x) => x.found && x.name.toLowerCase() === m.roblox.toLowerCase());
+    if (r) Object.assign(m, { robloxId: r.id, robloxAvatar: r.avatar, robloxProfile: r.profile });
+  });
+  await env.USEC.put("roster", JSON.stringify(roster));
+  await env.USEC.put("rosterUpdated", new Date().toISOString());
+  return roster;
+}
+
+function rankOf(roles) {
+  const r = RANKS.find((x) => roles.includes(x.role));
+  return r ? r.name : null;
+}
+
+async function loadAll(env) {
+  const get = async (k) => JSON.parse((await env.USEC.get(k)) || "null");
+  return {
+    roster: (await get("roster")) || [],
+    rosterUpdated: await env.USEC.get("rosterUpdated"),
+    contracts: await get("contracts"), groups: await get("groups"),
+    ledger: await get("ledger"), rules: await get("rules"), members: (await get("members")) || [],
+  };
+}
+
+// ---------- Slash commands ----------
+async function interactions(req, env) {
+  const sig = req.headers.get("X-Signature-Ed25519");
+  const ts = req.headers.get("X-Signature-Timestamp");
+  const raw = await req.text();
+  if (!sig || !ts || !(await verifyDiscord(env.DISCORD_PUBLIC_KEY, sig, ts + raw))) return new Response("bad signature", { status: 401 });
+  const i = JSON.parse(raw);
+  if (i.type === 1) return Response.json({ type: 1 }); // Discord's check that the bot is reachable
+
+  const reply = (content, hidden = true) => Response.json({ type: 4, data: { content, flags: hidden ? 64 : 0 } });
+  const who = i.member;
+  const rank = rankOf(who.roles);
+  const canCommand = ADMIN_USER_IDS.includes(who.user.id) || COMMAND_RANKS.includes(rank);
+  const top = i.data.options || [];
+  const sub = top[0] && top[0].type === 1 ? top[0].name : null;
+  const opts = Object.fromEntries((sub ? top[0].options || [] : top).map((o) => [o.name, o.value]));
+  const name = i.data.name;
+  const list = async (k) => JSON.parse((await env.USEC.get(k)) || "null") || (SEED[k] ? JSON.parse(JSON.stringify(SEED[k])) : []);
+
+  if (name === "roster") {
+    const roster = await list("roster");
+    if (!roster.length) return reply("The roster hasn't synced yet. Try again in a few minutes.");
+    const lines = RANKS.map((r) => {
+      const ppl = roster.filter((m) => m.rank === r.name).map((m) => m.roblox);
+      return ppl.length ? `**${r.name}** — ${ppl.join(", ")}` : null;
+    }).filter(Boolean);
+    return reply(lines.join("\n"), false);
+  }
+
+  if (!canCommand) return reply("Only High Command and above can use this command.");
+
+  if (name === "contract" && sub === "post") {
+    const c = await list("contracts");
+    // [title, reason, roblox, alias, association, priority, state, date, status]
+    c.unshift([opts.title, opts.reason || "", opts.target, "", "—", opts.priority || "medium", "open", today(), "offline"]);
+    await env.USEC.put("contracts", JSON.stringify(c));
+    return reply(`📌 Contract posted: **${opts.title}** on \`${opts.target}\` (${opts.priority || "medium"} priority)`, false);
+  }
+  if (name === "contract" && sub === "complete") {
+    const c = await list("contracts");
+    const hit = c.find((x) => x[6] === "open" && String(x[2]).toLowerCase() === String(opts.target).toLowerCase());
+    if (!hit) return reply(`No open contract on \`${opts.target}\`.`);
+    hit[6] = "completed";
+    await env.USEC.put("contracts", JSON.stringify(c));
+    return reply(`✅ Contract on \`${hit[2]}\` marked completed.`, false);
+  }
+  if (name === "ledger") {
+    const l = await list("ledger");
+    const amount = Math.abs(Number(opts.amount));
+    // [name, detail, type, date, sign, amount, order]
+    const order = Math.min(0, ...l.map((x) => x[6])) - 1;
+    l.unshift([opts.entry, "Logged from Discord by " + who.user.username, opts.type || "item", today(), opts.direction === "out" ? -1 : 1, amount, order]);
+    await env.USEC.put("ledger", JSON.stringify(l));
+    return reply(`💰 Logged ${opts.direction === "out" ? "−" : "+"}$${amount.toLocaleString("en-US")} — ${opts.entry}`, false);
+  }
+  if (name === "promote") {
+    const target = opts.member;
+    const to = RANKS.find((r) => r.name === opts.rank);
+    if (!to) return reply("Unknown rank.");
+    if (!(await setRank(env, target, to.name))) return reply("I couldn't change roles. Make sure my bot role is ABOVE the rank roles and has Manage Roles.");
+    return reply(`🎖️ <@${target}> is now **${to.name}**.`, false);
+  }
+  return reply("Unknown command.");
+}
+
+async function setRank(env, userId, rankName) {
+  const to = RANKS.find((r) => r.name === rankName);
+  if (!to || !userId) return false;
+  const mRes = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`);
+  if (!mRes.ok) return false;
+  const m = await mRes.json();
+  const rankRoles = RANKS.map((r) => r.role);
+  const roles = m.roles.filter((id) => !rankRoles.includes(id)).concat(to.role);
+  const res = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
+  if (res.ok) await syncRoster(env);
+  return res.ok;
+}
+
+async function verifyDiscord(publicKeyHex, sigHex, message) {
+  const hex = (h) => new Uint8Array(h.match(/.{2}/g).map((b) => parseInt(b, 16)));
+  const key = await crypto.subtle.importKey("raw", hex(publicKeyHex), { name: "Ed25519" }, false, ["verify"]);
+  return crypto.subtle.verify("Ed25519", key, hex(sigHex), new TextEncoder().encode(message));
+}
+
+function discord(env, path, init = {}) {
+  return fetch("https://discord.com/api/v10" + path, {
+    ...init,
+    headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json", ...(init.headers || {}) },
+  });
+}
+
+// USEC server profile picture if they set one, otherwise their normal Discord picture
+function memberAvatar(m) {
+  return m.avatar ? `https://cdn.discordapp.com/guilds/${GUILD_ID}/users/${m.user.id}/avatars/${m.avatar}.png?size=128` : avatarUrl(m.user);
+}
+
+function avatarUrl(u) {
+  return u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=128` : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
+}
+
+// ---------- Slash command definitions ----------
+const PRIORITIES = ["low", "medium", "high", "critical"].map((p) => ({ name: p, value: p }));
+const COMMANDS = [
+  { name: "roster", description: "Show the USEC roster by rank" },
+  {
+    name: "contract", description: "Post or complete a contract",
+    options: [
+      { type: 1, name: "post", description: "Post a new contract", options: [
+        { type: 3, name: "title", description: "Contract title", required: true },
+        { type: 3, name: "target", description: "Target's Roblox username", required: true },
+        { type: 3, name: "reason", description: "What did they do?" },
+        { type: 3, name: "priority", description: "Priority", choices: PRIORITIES },
+      ] },
+      { type: 1, name: "complete", description: "Mark a contract completed", options: [
+        { type: 3, name: "target", description: "Target's Roblox username", required: true },
+      ] },
+    ],
+  },
+  {
+    name: "ledger", description: "Log money in or out of the treasury",
+    options: [
+      { type: 3, name: "entry", description: "What was it? e.g. Gun Sale", required: true },
+      { type: 10, name: "amount", description: "Amount in dollars", required: true },
+      { type: 3, name: "direction", description: "Money in or out", choices: [{ name: "in", value: "in" }, { name: "out", value: "out" }] },
+      { type: 3, name: "type", description: "Type", choices: [{ name: "item movement", value: "item" }, { name: "general", value: "general" }] },
+    ],
+  },
+  {
+    name: "promote", description: "Set a member's rank (swaps their rank role)",
+    options: [
+      { type: 6, name: "member", description: "Who", required: true },
+      { type: 3, name: "rank", description: "New rank", required: true, choices: RANKS.map((r) => ({ name: r.name, value: r.name })) },
+    ],
+  },
+];
+
+// ---------- Roblox ----------
+async function robloxLookup(names, env) {
+  if (!names.length) return [];
+  const out = [];
+  for (let k = 0; k < names.length; k += 100) {
+    const chunk = names.slice(k, k + 100);
+    const idRes = await fetch("https://users.roblox.com/v1/usernames/users", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ usernames: chunk, excludeBannedUsers: false }),
+    });
+    const ids = idRes.ok ? (await idRes.json()).data : [];
+    const idList = ids.map((u) => u.id);
+    let thumbs = [], presence = [];
+    if (idList.length) {
+      const ph = { "Content-Type": "application/json" };
+      if (env.ROBLOX_COOKIE) ph.Cookie = `.ROBLOSECURITY=${env.ROBLOX_COOKIE}`;
+      const [t, p] = await Promise.all([
+        fetch(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${idList.join(",")}&size=150x150&format=Png&isCircular=false`),
+        fetch("https://presence.roblox.com/v1/presence/users", { method: "POST", headers: ph, body: JSON.stringify({ userIds: idList }) }),
+      ]);
+      thumbs = t.ok ? (await t.json()).data : [];
+      presence = p.ok ? (await p.json()).userPresences : [];
+    }
+    const STATUS = { 0: "offline", 1: "online", 2: "ingame", 3: "online" };
+    for (const name of chunk) {
+      const u = ids.find((x) => x.requestedUsername.toLowerCase() === name.toLowerCase());
+      if (!u) { out.push({ name, found: false }); continue; }
+      const t = thumbs.find((x) => x.targetId === u.id);
+      const p = presence.find((x) => x.userId === u.id);
+      out.push({
+        name: u.name, displayName: u.displayName, id: u.id, found: true,
+        profile: `https://www.roblox.com/users/${u.id}/profile`,
+        avatar: t && t.state === "Completed" ? t.imageUrl : null,
+        status: p ? STATUS[p.userPresenceType] || "offline" : "offline",
+      });
+    }
+  }
+  return out;
+}
+
+// ---------- helpers ----------
+function redirect(to, setCookie) {
+  const h = new Headers({ Location: to });
+  if (setCookie) h.append("Set-Cookie", setCookie);
+  return new Response(null, { status: 302, headers: h });
+}
+const cookie = (n, v, age) => `${n}=${v}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
+const clearCookie = (n) => `${n}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+function readCookie(req, name) {
+  const m = (req.headers.get("Cookie") || "").match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return m ? m[1] : null;
+}
+function page(title, text) {
+  return new Response(`<!doctype html><meta name=viewport content="width=device-width"><title>${title}</title>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F6F6F5;color:#111;font-family:system-ui">
+<div style="text-align:center;max-width:360px;padding:24px"><h1 style="font-size:22px">${title}</h1><p style="color:#6A6A6A">${text}</p>
+<a href="/auth/login" style="color:#111">Try again</a></div>`, { status: 400, headers: { "Content-Type": "text/html" } });
+}
+const enc = new TextEncoder();
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const hmacKey = (s) => crypto.subtle.importKey("raw", enc.encode(s), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+async function sign(secret, data) {
+  const body = b64(enc.encode(JSON.stringify(data)));
+  return `${body}.${b64(await crypto.subtle.sign("HMAC", await hmacKey(secret), enc.encode(body)))}`;
+}
+async function verify(secret, token) {
+  if (!token || !token.includes(".")) return null;
+  const [body, sig] = token.split(".");
+  if (sig !== b64(await crypto.subtle.sign("HMAC", await hmacKey(secret), enc.encode(body)))) return null;
+  const bin = atob(body.replace(/-/g, "+").replace(/_/g, "/"));
+  const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
+  return data.exp > Date.now() ? data : null;
+}

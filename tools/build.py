@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Builds usec-worker.js: the live website + sign-in + bot in one file to paste into Cloudflare.
+Also writes site_test.html (assets inlined) for checking the look without a server."""
+import base64, json, re, sys
+import os
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+src = open(f"{ROOT}/design/Main.dc.html").read()
+
+# ---------- assets referenced by the design ----------
+ASSET_FILES = {
+    "65868f515c67b40c0aa2bff1858a2b05": (f"{ROOT}/assets/logo.png", "image/png"),
+    "35bea3bc6df6d035bb1e225310cd54fb": (f"{ROOT}/assets/fonts/korataki.ttf", "font/ttf"),
+}
+for name, bid in {"Trips410": "6b8a0f3adbc288fcd94be90a11316804", "noniesB2": "b223b8cd5e1dde3729818dfb7cc4a43e", "fishyw1mpy": "9c2e51c92228c93559cf3b4c51013193", "TheNathan444": "9d54dbcf87f3fe882d52770419e352e4", "Arxnel": "bc2b6fd050f879a114183c4dab3b21d7", "karuma1471": "7affe63fd2f9570431b691438c186d43", "grumpy_cat563": "8c2b222e6e5e039ff506381f8bd7d6f3"}.items():
+    ASSET_FILES[bid] = (f"{ROOT}/assets/avatars/{name}.jpg", "image/jpeg")
+for name, bid in {"cadet": "c2531c92d611c90cf77b3c885a5d7c97", "private": "9c288af837feebddcf2cc413b34fa4ba", "pfc": "15b24ba21fcd379cc7c3a63285a4c7c0", "corporal": "e078d2b355decbf25a0c292bfdbf4cf0", "sergeant": "98d7f4814d745f8e241dcfe0cb25aebe", "deploymentlead": "4944e2a4f6525206132bd0dc634454ea", "lieutenant": "a9b6cb2bf991255055ca43d2c37541bb", "captain": "513895f5dde47d95a64699a4b0393fbb", "highcommand": "9afa756e40e4e90a3f2e3bc4e451f5e3", "divisionleader": "e411d1cbf4d3dda5360ad94149613bb1", "administration": "da0f1a85d409c20680eccf0eebf01979", "inspector": "3197b2b03411c009415eecb33bcd203c", "advisor": "b269aa2f72c59fc0ca49cda243e1c7c3"}.items():
+    ASSET_FILES[bid] = (f"{ROOT}/assets/ranks/{name}.svg", "image/svg+xml")
+used = sorted(set(re.findall(r"/_blob/([0-9a-f]{32})", src)))
+missing = [u for u in used if u not in ASSET_FILES]
+assert not missing, missing
+assets = {bid: (ASSET_FILES[bid][1], base64.b64encode(open(ASSET_FILES[bid][0], "rb").read()).decode()) for bid in used}
+
+# ---------- pull the design apart ----------
+css = src[src.index("<style>") + 7: src.index("</style>")]
+body = src[src.index("</helmet>") + 9: src.index("</x-dc>")]
+script = src[src.index("class Component"): src.index("</script>", src.index("class Component"))]
+
+def rep(text, a, b, count=1):
+    n = text.count(a)
+    assert n == count, (n, a[:90])
+    return text.replace(a, b)
+
+# CSS: page entrance animation only when the page changes (the runtime adds .anim)
+css = css.replace("main>*{animation", "main.anim>*{animation").replace("main>*:nth-child", "main.anim>*:nth-child")
+
+# Template: selects can't hold <sc-for>, so repeated options become data-for options
+body = re.sub(r'<sc-for list="\{\{ ([\w.]+) \}\}" as="(\w+)" hint-placeholder-count="\d+"><option([^>]*)>(.*?)</option></sc-for>',
+              r'<option data-for="\1" data-as="\2"\3>\4</option>', body)
+assert "<sc-for" not in "".join(re.findall(r"<select.*?</select>", body, re.S))
+# live statuses: drop the "preview" note
+body = rep(body, "<span>Statuses below are a preview until the site is connected to Roblox.</span>", "")
+# contract cards: live Roblox headshot when available
+body = rep(body, '<sc-if value="{{ b.hasAvatar }}" hint-placeholder-val="{{ false }}">',
+           '<sc-if value="{{ b.hasRbx }}"><img src="{{ b.rbxAvatar }}" alt="" style="display: block; width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ b.hasAvatar }}" hint-placeholder-val="{{ false }}">')
+# roster cards: Roblox avatar + Discord picture when synced
+body = rep(body, 'font-size: 20px; font-weight: 700" title="Roblox avatar">{{ m.initial }}</span>',
+           'font-size: 20px; font-weight: 700; overflow: hidden" title="Roblox avatar"><sc-if value="{{ m.hasRbx }}"><img src="{{ m.robloxAvatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ m.noRbx }}">{{ m.initial }}</sc-if></span>', 2)
+disc_svg_start = '<span title="{{ m.discordLabel }}" style="position: absolute; right: -6px; bottom: -6px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--text); color: var(--bg); border: 3px solid var(--surface)">'
+assert body.count(disc_svg_start) == 2
+body = body.replace(disc_svg_start, disc_svg_start.replace('border: 3px solid var(--surface)">', 'border: 3px solid var(--surface); overflow: hidden"><sc-if value="{{ m.hasDisc }}"><img src="{{ m.discordAvatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ m.noDisc }}">'))
+body = body.replace('</svg></span>\n</span>\n<div style="min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 16px; overflow-wrap: anywhere">',
+                    '</svg></sc-if></span>\n</span>\n<div style="min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 16px; overflow-wrap: anywhere">')
+assert body.count('</svg></sc-if></span>') == 2
+# header: show the signed-in person's initial
+
+# Script: real sign-in, live Roblox data, admin-only Manage
+script = rep(script, "signIn: set({ authed: true, page: 'home' }), signOut: set({ authed: false }),",
+             "signIn: () => { location.href = '/auth/login'; }, signOut: () => { location.href = '/auth/logout'; },")
+script = rep(script, "    const SL = {", "    const RBX = (n) => (s.rbx || {})[String(n).toLowerCase()] || {};\n    const SL = {")
+script = rep(script, "]; const B = (s.bRaw || BRAW).map(", "]; const B = (s.bRaw || BRAW).map((r) => (RBX(r[2]).status ? [...r.slice(0, 8), RBX(r[2]).status] : r)).map(")
+script = rep(script, "avClass: 'av av-' + roblox, hasAvatar: !!RID[roblox], noAvatar: !RID[roblox],",
+             "avClass: 'av av-' + roblox, rbxAvatar: RBX(roblox).avatar || '', hasRbx: !!RBX(roblox).avatar, hasAvatar: !!RID[roblox] && !RBX(roblox).avatar, noAvatar: !RID[roblox] && !RBX(roblox).avatar,")
+script = rep(script, "profile: RID[roblox] ?", "profile: RBX(roblox).profile ? RBX(roblox).profile : RID[roblox] ?")
+script = rep(script, "const nav = pages.map(", "const nav = pages.filter(([id]) => id !== 'manage' || s.admin).map(")
+script = rep(script, "discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', profile: 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });",
+             "discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', hasRbx: !!m.robloxAvatar, noRbx: !m.robloxAvatar, hasDisc: !!m.discordAvatar, noDisc: !m.discordAvatar, profile: m.robloxProfile || 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });")
+# sheet members are seeds: never saved as manual members
+script = re.sub(r"(\{ id: \d+, discord: '', roblox: '[^']+', rank: '[^']+', joined: '[^']+')( \})", r"\1, seed: true\2", script)
+assert script.count("seed: true") == 16, script.count("seed: true")
+# Manage tab only for admins; non-admins who land on it go home
+script = rep(script, "pManage: s.page === 'manage',", "pManage: s.page === 'manage' && !!s.admin,")
+
+# seed lists for the server (so bot commands keep the existing entries)
+def grab(name):
+    i = script.index(f"const {name} = ")
+    j = script.index("]; const", i)
+    return script[i + len(f"const {name} = "): j + 1]
+seeds = {"contracts": grab("BRAW"), "ledger": grab("LRAW")}
+gi = script.index("const GRAW = "); gj = script.index("; const G = ", gi)
+seeds["groups"] = script[gi + len("const GRAW = "): gj]
+
+RUNTIME = r"""
+(function(){
+const LIVE = !window.__TEST__;
+const tpl = document.getElementById('tpl'), app = document.getElementById('app');
+const WHOLE = /^\{\{\s*([^}]+?)\s*\}\}$/, HOLE = /\{\{\s*([^}]+?)\s*\}\}/g;
+const lookup = (p, sc) => { p = p.trim(); if (p === 'true') return true; if (p === 'false') return false; if (/^-?\d+(\.\d+)?$/.test(p)) return Number(p); return p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), sc); };
+const interp = (str, sc) => str.replace(HOLE, (_, p) => { const v = lookup(p, sc); return v == null ? '' : String(v); });
+const child = (sc, k, v) => { const c = Object.create(sc); c[k] = v; return c; };
+function build(node, sc, out) {
+  if (node.nodeType === 3) { out.push(document.createTextNode(interp(node.data, sc))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-if') { const m = WHOLE.exec(node.getAttribute('value') || ''); if (m && lookup(m[1], sc)) node.childNodes.forEach((c) => build(c, sc, out)); return; }
+  if (tag === 'sc-for') { const m = WHOLE.exec(node.getAttribute('list') || ''); const list = (m && lookup(m[1], sc)) || []; const as = node.getAttribute('as'); list.forEach((it, i) => { const c = child(sc, as, it); c.$index = i; node.childNodes.forEach((n) => build(n, c, out)); }); return; }
+  if (node.hasAttribute('data-for')) { const list = lookup(node.getAttribute('data-for'), sc) || []; const as = node.getAttribute('data-as'); list.forEach((it) => out.push(el(node, child(sc, as, it)))); return; }
+  out.push(el(node, sc));
+}
+function el(node, sc) {
+  const e = document.createElementNS(node.namespaceURI, node.localName);
+  let value; const evs = [];
+  for (const a of node.attributes) {
+    const n = a.name, v = a.value;
+    if (n === 'data-for' || n === 'data-as' || n.startsWith('hint-')) continue;
+    if (n.startsWith('on')) { const m = WHOLE.exec(v); if (m) { const fn = lookup(m[1], sc); if (typeof fn === 'function') evs.push([n.slice(2), fn]); } continue; }
+    if (n === 'value' && /^(select|input|textarea)$/.test(node.localName)) { value = interp(v, sc); continue; }
+    e.setAttribute(n, interp(v, sc));
+  }
+  node.childNodes.forEach((c) => { const o = []; build(c, sc, o); o.forEach((x) => e.appendChild(x)); });
+  evs.forEach(([ev, fn]) => e.addEventListener(ev === 'change' && /^(input|textarea)$/.test(node.localName) ? 'input' : ev, fn));
+  if (value !== undefined) e.value = value;
+  return e;
+}
+let comp, lastKey, frame;
+const toast = (msg) => comp.setState({ toast: msg });
+const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules' };
+function save(kind, payload) {
+  if (!LIVE) return;
+  fetch('/api/manage/' + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    .then((r) => { if (!r.ok) toast("Couldn't save that change"); }).catch(() => toast("Couldn't save that change"));
+}
+function persist(prev, next, changed) {
+  for (const k in changed) if (KMAP[k] && prev[k] !== next[k]) save(KMAP[k], { list: next[k] });
+  if (changed.members && prev.members !== next.members) {
+    next.members.forEach((m) => { const old = (prev.members || []).find((x) => x.id === m.id); if (old && old.rank !== m.rank && m.discordId) save('promote', { discordId: m.discordId, rank: m.rank }); });
+    const manual = (ms) => JSON.stringify(ms.filter((m) => !m.discordId && !m.seed));
+    if (manual(prev.members || []) !== manual(next.members)) save('members', { list: next.members.filter((m) => !m.discordId && !m.seed) });
+  }
+}
+class DCLogic {
+  constructor(props) { this.props = props || {}; this.state = {}; }
+  setState(o, quiet) { const prev = this.state; this.state = Object.assign({}, prev, o); if (!quiet) persist(prev, this.state, o); schedule(); }
+  forceUpdate() { schedule(); }
+}
+window.DCLogic = DCLogic;
+function schedule() { cancelAnimationFrame(frame); frame = requestAnimationFrame(render); }
+function render() {
+  const vals = comp.renderVals(); const out = [];
+  tpl.content.childNodes.forEach((c) => build(c, vals, out));
+  const ae = document.activeElement, key = ae && ae.getAttribute && (ae.getAttribute('aria-label') || ae.getAttribute('name'));
+  const sel = ae && typeof ae.selectionStart === 'number' ? [ae.selectionStart, ae.selectionEnd] : null;
+  const typed = {}; app.querySelectorAll('form [name]').forEach((f) => { if (f.value) typed[f.name] = f.value; });
+  app.replaceChildren(...out);
+  app.querySelectorAll('form [name]').forEach((f) => { if (typed[f.name] && f.tagName !== 'SELECT') f.value = typed[f.name]; });
+  const s = comp.state, k = [s.authed, s.page, s.hb, s.mt].join('|');
+  if (k !== lastKey) { app.querySelectorAll('main').forEach((m) => m.classList.add('anim')); lastKey = k; }
+  if (key) { const t = app.querySelector('[aria-label="' + CSS.escape(key) + '"],[name="' + CSS.escape(key) + '"]'); if (t) { t.focus({ preventScroll: true }); if (sel && t.setSelectionRange) try { t.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
+}
+const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; } };
+window.__boot = function (Component) {
+  const denied = new URLSearchParams(location.search).get('denied');
+  comp = new Component({ signInScreen: denied === 'norole' ? 'Missing role' : denied === 'noserver' ? 'Not in server' : 'Sign in' });
+  try { const t = localStorage.getItem('usec-theme'); if (t) comp.state.theme = t; } catch (e) {}
+  const origSet = comp.setState.bind(comp);
+  comp.setState = (o, q) => { if (o && o.theme) { try { localStorage.setItem('usec-theme', o.theme); } catch (e) {} } origSet(o, q); };
+  render();
+  if (!LIVE) return;
+  fetch('/api/me').then((r) => (r.ok ? r.json() : null)).then((me) => {
+    if (!me) return;
+    comp.setState({ authed: true, admin: !!me.admin, me }, true);
+    return fetch('/api/data').then((r) => r.json()).then((d) => {
+      const o = {};
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules;
+      const synced = (d.roster || []).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
+      if (synced.length) o.members = synced.concat(d.members || []);
+      comp.setState(o, true);
+      const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox))];
+      return fetch('/api/roblox?users=' + encodeURIComponent(names.join(','))).then((r) => r.json()).then((list) => {
+        const rbx = {}; (list || []).forEach((x) => { if (x.found) rbx[String(x.name).toLowerCase()] = x; });
+        names.forEach((n) => { const x = (list || []).find((y) => y.found && String(y.name).toLowerCase() === n.toLowerCase()); if (x) rbx[n.toLowerCase()] = x; });
+        comp.setState({ rbx }, true);
+      });
+    });
+  }).catch(() => {});
+};
+})();
+"""
+
+def site(inline_assets):
+    c, b = css, body
+    if inline_assets:
+        for bid, (typ, data) in assets.items():
+            c = c.replace(f"/_blob/{bid}", f"data:{typ};base64,{data}")
+            b = b.replace(f"/_blob/{bid}", f"data:{typ};base64,{data}")
+    else:
+        c = re.sub(r"/_blob/([0-9a-f]{32})", r"/assets/\1", c)
+        b = re.sub(r"/_blob/([0-9a-f]{32})", r"/assets/\1", b)
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>United Security</title>
+<link rel="icon" href="{'data:image/png;base64,' + assets['65868f515c67b40c0aa2bff1858a2b05'][1] if inline_assets else '/assets/65868f515c67b40c0aa2bff1858a2b05'}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>{c}</style>
+</head>
+<body>
+<div id="app"></div>
+<template id="tpl">{b}</template>
+<script>{'window.__TEST__=true;' if inline_assets else ''}{RUNTIME}
+{script}
+window.__boot(Component);
+</script>
+</body>
+</html>
+"""
+
+open(f"{ROOT}/tools/site_test.html", "w").write(site(True))
+html = site(False)
+
+worker = open(f"{ROOT}/tools/worker_template.js").read()
+worker = worker.replace("/*SITE_HTML*/null", json.dumps(html))
+worker = worker.replace("/*ASSETS*/null", json.dumps({k: [t, d] for k, (t, d) in assets.items()}))
+worker = worker.replace("/*SEED_CONTRACTS*/null", seeds["contracts"]).replace("/*SEED_GROUPS*/null", seeds["groups"]).replace("/*SEED_LEDGER*/null", seeds["ledger"])
+open(f"{ROOT}/src/worker.js", "w").write(worker)
+print("ok", len(html), len(worker))

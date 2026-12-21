@@ -1,0 +1,17 @@
+# Cloudflare deploys this automatically whenever the repo changes.
+name = "usec"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+# Keep the variables set in the Cloudflare dashboard (secrets are always kept)
+keep_vars = true
+
+[[kv_namespaces]]
+binding = "USEC"
+id = "PASTE_KV_ID_HERE"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[routes]]
+pattern = "usec-orp.com"
+custom_domain = true
