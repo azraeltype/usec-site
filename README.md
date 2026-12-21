@@ -9,3 +9,5 @@ One Cloudflare Worker serves the website, Discord sign-in and the Discord bot.
 - `assets/` — logo, Korataki font, rank insignia, avatars
 
 Secrets (bot token, client secret, session secret) live only in Cloudflare → Worker → Settings → Variables and Secrets. Never commit them.
+
+Deploys automatically: every push to `main` goes live on https://usec-orp.com within a couple of minutes.
