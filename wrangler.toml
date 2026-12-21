@@ -7,7 +7,7 @@ keep_vars = true
 
 [[kv_namespaces]]
 binding = "USEC"
-id = "PASTE_KV_ID_HERE"
+id = "7c86f413cdd0473cbb0d187beb6ef1bf"
 
 [triggers]
 crons = ["*/15 * * * *"]
