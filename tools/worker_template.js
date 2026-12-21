@@ -131,7 +131,7 @@ export default {
           const ok = await setRank(env, body.discordId, body.rank);
           return Response.json(ok ? { ok: true } : { error: "Couldn't change roles. Is the bot's role above the rank roles?" }, { status: ok ? 200 : 400 });
         }
-        if (!["contracts", "groups", "ledger", "rules", "members"].includes(kind)) return Response.json({ error: "unknown" }, { status: 404 });
+        if (!["contracts", "groups", "ledger", "rules", "members", "inventory"].includes(kind)) return Response.json({ error: "unknown" }, { status: 404 });
         if (!Array.isArray(body.list)) return Response.json({ error: "send { list: [...] }" }, { status: 400 });
         await env.USEC.put(kind, JSON.stringify(body.list));
         return Response.json({ ok: true });
@@ -211,7 +211,7 @@ async function loadAll(env) {
     roster: (await get("roster")) || [],
     rosterUpdated: await env.USEC.get("rosterUpdated"),
     contracts: await get("contracts"), groups: await get("groups"),
-    ledger: await get("ledger"), rules: await get("rules"), members: (await get("members")) || [],
+    ledger: await get("ledger"), rules: await get("rules"), inventory: await get("inventory"), members: (await get("members")) || [],
   };
 }
 

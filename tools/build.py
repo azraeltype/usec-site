@@ -113,7 +113,7 @@ function el(node, sc) {
 }
 let comp, lastKey, frame;
 const toast = (msg) => comp.setState({ toast: msg });
-const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules' };
+const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules', invRaw: 'inventory' };
 function save(kind, payload) {
   if (!LIVE) return;
   fetch('/api/manage/' + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
@@ -160,7 +160,7 @@ window.__boot = function (Component) {
     comp.setState({ authed: true, admin: !!me.admin, me }, true);
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory;
       const synced = (d.roster || []).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
       if (synced.length) o.members = synced.concat(d.members || []);
       comp.setState(o, true);

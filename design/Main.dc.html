@@ -36,7 +36,7 @@ main>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}main>*:nth-child(2){ani
 article,.lift{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,border-color .3s}article:hover,.lift:hover{transform:translateY(-3px);box-shadow:0 16px 40px var(--shadow)}
 button,a,select,input{transition:background-color .2s,color .2s,opacity .2s,box-shadow .2s,transform .15s,border-color .2s}button:active{transform:scale(.97)}.pop{animation:pop .6s cubic-bezier(.2,.7,.2,1) both}.toast{animation:toast .35s cubic-bezier(.2,.7,.2,1) both}
 .f{width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit}.lb{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.pb{min-height:52px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}.gb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}.gb:hover{background:var(--soft)}
+.pb{min-height:52px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}.gb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}.gb:hover{background:var(--soft)}.lrow:hover{background:var(--soft)!important}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .ri{display:inline-block;width:22px;height:22px;background:var(--text);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .ri-cadet{--m:url(/_blob/c2531c92d611c90cf77b3c885a5d7c97)}
@@ -223,7 +223,7 @@ Continue with Discord
 <div style="display: flex; flex-wrap: wrap; gap: 24px 56px">
 <div><p style="margin: 0; color: var(--muted); font-size: 14px"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 999px; background: var(--text); margin-right: 8px"></span>Money in</p><p style="margin: 4px 0 0; font-size: 22px; font-weight: 700">{{ income }}</p></div>
 <div><p style="margin: 0; color: var(--muted); font-size: 14px"><span style="display: inline-block; width: 10px; height: 10px; border-radius: 999px; background: var(--muted); margin-right: 8px"></span>Money out</p><p style="margin: 4px 0 0; font-size: 22px; font-weight: 700">{{ outcome }}</p></div>
-<div><p style="margin: 0; color: var(--muted); font-size: 14px">Guns in stock</p><p style="margin: 4px 0 0; font-size: 22px; font-weight: 700">4,313</p></div>
+<div><p style="margin: 0; color: var(--muted); font-size: 14px">Guns in stock</p><p style="margin: 4px 0 0; font-size: 22px; font-weight: 700">{{ gunsInStock }}</p></div>
 <div><p style="margin: 0; color: var(--muted); font-size: 14px">Orders completed</p><p style="margin: 4px 0 0; font-size: 22px; font-weight: 700">9 · 396 guns sold</p></div>
 </div>
 </section>
@@ -236,12 +236,50 @@ Continue with Discord
 </div>
 <div style="border-radius: 28px; background: var(--surface); border: 1px solid var(--border); padding: 8px 32px">
 <sc-for list="{{ lRows }}" as="l" hint-placeholder-count="17">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 20px 0; border-bottom: 1px solid var(--soft)">
-<div style="flex: 1 1 260px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ l.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 14px">{{ l.date }} · {{ l.typeLabel }} · {{ l.detail }}</p></div>
-<span style="{{ l.amtBig }}">{{ l.amt }}</span>
-</div>
+<button onClick="{{ l.open }}" class="lrow" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; width: 100%; padding: 20px 8px; margin: 0 -8px; box-sizing: content-box; border: 0; border-bottom: 1px solid var(--soft); border-radius: 12px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer">
+<span style="flex: 1 1 260px; min-width: 0"><span style="display: block; font-weight: 600">{{ l.name }}</span><span style="display: block; margin-top: 2px; color: var(--muted); font-size: 14px">{{ l.date }} · {{ l.typeLabel }} · {{ l.detail }}</span></span>
+<span style="{{ l.amtBig }}">{{ l.amt }}</span><span aria-hidden="true" style="color: var(--muted)">›</span>
+</button>
 </sc-for>
 </div>
+</sc-if>
+
+<sc-if value="{{ pInventory }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Inventory</h1>
+<p style="margin: 0 0 40px; max-width: 600px; color: var(--muted); font-size: 18px">Guns, equipment, attachments and ammo on hand, and what they buy and sell for. Logging an item movement in Manage → Treasury updates these counts on its own.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px; margin-bottom: 48px">
+<sc-for list="{{ invStats }}" as="c" hint-placeholder-count="3"><div style="padding: 28px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)"><p style="margin: 0; color: var(--muted)">{{ c.label }}</p><p style="margin: 8px 0 4px; font-size: 36px; font-weight: 700; letter-spacing: -0.02em">{{ c.value }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ c.sub }}</p></div></sc-for>
+</div>
+<div role="group" aria-label="Show items" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); margin-bottom: 24px"><sc-for list="{{ invChips }}" as="c" hint-placeholder-count="4"><button onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }} <span style="margin-left: 4px; font-weight: 500">{{ c.n }}</span></button></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-bottom: 56px">
+<sc-for list="{{ invRows }}" as="it" hint-placeholder-count="8">
+<article style="display: flex; flex-direction: column; gap: 18px; padding: 24px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><h2 style="margin: 0; font-size: 19px; font-weight: 700">{{ it.name }}</h2><span style="{{ it.catPill }}">{{ it.cat }}</span></div><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><button onClick="{{ it.remove }}" aria-label="Remove {{ it.name }}" class="gb" style="min-height: 36px; padding: 0 12px; font-size: 13px">Remove</button></sc-if></div>
+<sc-if value="{{ readOnly }}" hint-placeholder-val="{{ false }}"><div><p style="margin: 0; font-size: 30px; font-weight: 700">{{ it.stockText }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 14px">{{ it.stockNote }} · sells for {{ it.sellText }} · {{ it.soldBought }}</p></div></sc-if>
+<sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 12px">
+<button onClick="{{ it.dec }}" aria-label="One less {{ it.name }}" class="gb" style="width: 44px; padding: 0; font-size: 18px">−</button>
+<input aria-label="Stock for {{ it.name }}" inputmode="numeric" value="{{ it.stockVal }}" placeholder="—" onBlur="{{ it.setStock }}" class="f" style="width: 90px; min-height: 44px; text-align: center; font-size: 20px; font-weight: 700">
+<button onClick="{{ it.inc }}" aria-label="One more {{ it.name }}" class="gb" style="width: 44px; padding: 0; font-size: 18px">+</button>
+<span style="color: var(--muted); font-size: 14px">{{ it.stockNote }}<br>{{ it.soldBought }}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label class="lb" style="font-weight: 500; color: var(--muted)">We buy for<input class="f" aria-label="Buy price for {{ it.name }}" inputmode="decimal" value="{{ it.buyVal }}" placeholder="—" onBlur="{{ it.setBuy }}"></label>
+<label class="lb" style="font-weight: 500; color: var(--muted)">We sell for<input class="f" aria-label="Sale price for {{ it.name }}" inputmode="decimal" value="{{ it.sellVal }}" placeholder="—" onBlur="{{ it.setSell }}"></label>
+</div>
+</sc-if>
+</article>
+</sc-for>
+</div>
+<sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><form onSubmit="{{ addItem }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; padding: 28px; border-radius: 28px; background: var(--soft)">
+<h2 style="flex: 1 0 100%; margin: 0; font-size: 20px; font-weight: 700">Add an item</h2>
+<label class="lb" style="flex: 2 1 200px">Name<input class="f" name="name" required placeholder="e.g. Remington 870"></label>
+<label class="lb" style="flex: 1 1 150px">Category<select class="f" name="cat"><sc-for list="{{ catOptions }}" as="o" hint-placeholder-count="9"><option>{{ o.c }}</option></sc-for></select></label>
+<label class="lb" style="flex: 1 1 110px">In stock<input class="f" name="stock" inputmode="numeric" placeholder="0"></label>
+<label class="lb" style="flex: 1 1 120px">We buy for<input class="f" name="buy" inputmode="decimal" placeholder="$0"></label>
+<label class="lb" style="flex: 1 1 120px">We sell for<input class="f" name="sell" inputmode="decimal" placeholder="$0"></label>
+<button type="submit" class="pb" style="flex: 1 1 140px; padding: 0 24px">Add item</button>
+</form></sc-if>
 </sc-if>
 
 <sc-if value="{{ pHandbook }}" hint-placeholder-val="{{ false }}">
@@ -462,20 +500,42 @@ Continue with Discord
 
 <sc-if value="{{ mTreasury }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<form onSubmit="{{ addEntry }}" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
-<h2 style="margin: 0; font-size: 20px; font-weight: 700">Log an entry</h2>
-<p style="margin: -8px 0 0; color: var(--muted); font-size: 14px">Tell a Captain or higher about a sale before logging it (policy 3.8).</p>
-<label class="lb">What was it?<input class="f" name="name" required placeholder="e.g. Gun Sale"></label>
-<label class="lb">Details<input class="f" name="detail" placeholder="e.g. 3 itemized lines"></label>
-<label class="lb">Amount<input class="f" name="amount" required inputmode="decimal" placeholder="$0.00"></label>
-<div style="display: flex; gap: 12px"><label class="lb" style="flex: 1">Direction<select class="f" name="dir"><option value="in">Money in</option><option value="out">Money out</option></select></label><label class="lb" style="flex: 1">Type<select class="f" name="type"><option value="item">Item movement</option><option value="general">General</option></select></label></div>
-<button type="submit" class="pb">Log entry</button>
+<form onSubmit="{{ logEntry }}" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 18px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Log a bank entry</h2>
+<p style="margin: -10px 0 0; color: var(--muted); font-size: 14px">Tell a Captain or higher about a sale before logging it (policy 3.8).</p>
+<label class="lb">Entry name<input class="f" aria-label="Entry name" value="{{ dName }}" onChange="{{ setDName }}" placeholder="e.g. Gun Sale"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 12px"><div role="group" aria-label="Money direction" style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft)"><sc-for list="{{ dirChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+<div role="group" aria-label="Entry type" style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft)"><sc-for list="{{ typeChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<label class="lb">{{ dPartyLabel }}<input class="f" aria-label="Sold to or bought from" value="{{ dParty }}" onChange="{{ setDParty }}" placeholder="Roblox names or group"></label>
+<sc-if value="{{ dIsGeneral }}" hint-placeholder-val="{{ false }}"><label class="lb">Amount<input class="f" aria-label="Amount" inputmode="decimal" value="{{ dAmount }}" onChange="{{ setDAmount }}" placeholder="$0.00"></label></sc-if>
+<sc-if value="{{ dIsItem }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 14px; font-weight: 600">Itemized lines</p>
+<sc-for list="{{ dLines }}" as="ln" hint-placeholder-count="1">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 20px; background: var(--soft)">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+<label class="lb" style="flex: 2 1 200px">Item<select class="f" aria-label="{{ ln.labelItem }}" value="{{ ln.item }}" onChange="{{ ln.setItem }}"><sc-for list="{{ itemOptions }}" as="o" hint-placeholder-count="14"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
+<label class="lb" style="flex: 0 1 90px">Qty<input class="f" aria-label="{{ ln.labelQty }}" inputmode="numeric" value="{{ ln.qty }}" onChange="{{ ln.setQty }}"></label>
+<label class="lb" style="flex: 1 1 120px">Unit price<input class="f" aria-label="{{ ln.labelUnit }}" inputmode="decimal" value="{{ ln.unit }}" onChange="{{ ln.setUnit }}" placeholder="$0"></label>
+</div>
+<sc-if value="{{ ln.isOther }}" hint-placeholder-val="{{ false }}"><label class="lb">Item name<input class="f" aria-label="{{ ln.labelName }}" value="{{ ln.name }}" onChange="{{ ln.setName }}" placeholder="What is it?"></label></sc-if>
+<sc-if value="{{ ln.showAtts }}" hint-placeholder-val="{{ false }}"><div><p style="margin: 0 0 8px; font-size: 13px; color: var(--muted)">Fitted attachments (added to each unit)</p><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ ln.atts }}" as="a" hint-placeholder-count="5"><button type="button" aria-pressed="{{ a.on }}" onClick="{{ a.go }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div></div></sc-if>
+<div style="display: flex; justify-content: space-between; align-items: center"><button type="button" onClick="{{ ln.remove }}" class="gb" style="min-height: 36px; font-size: 13px">Remove line</button><span style="font-weight: 700">{{ ln.lineTotal }}</span></div>
+</div>
+</sc-for>
+<button type="button" onClick="{{ addLine }}" class="gb" style="align-self: flex-start">+ Add line</button>
+<div role="group" aria-label="Stock" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); align-self: flex-start"><sc-for list="{{ stockChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+</div>
+</sc-if>
+<label class="lb">Notes<textarea class="f" aria-label="Notes" rows="3" onChange="{{ setDNotes }}" style="padding: 12px 16px; resize: vertical" value="{{ dNotes }}"></textarea></label>
+<div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--soft)"><span style="color: var(--muted)">Total</span><span style="font-size: 22px; font-weight: 700">{{ dSign }}{{ dTotal }}</span></div>
+<div style="display: flex; gap: 10px"><button type="submit" class="pb" style="flex: 1">Log entry</button><button type="button" onClick="{{ clearDraft }}" class="gb">Clear</button></div>
 </form>
 <div style="flex: 2 1 460px; min-width: 0">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 16px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Ledger</h2><span style="color: var(--muted)">Balance <b style="color: var(--text)">{{ balance }}</b></span></div>
 <sc-for list="{{ entryRows }}" as="l" hint-placeholder-count="8">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--border)">
-<div style="flex: 1 1 220px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ l.name }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ l.date }} · {{ l.typeLabel }}</p></div>
+<button onClick="{{ l.open }}" style="flex: 1 1 220px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer"><span style="display: block; font-weight: 600">{{ l.name }}</span><span style="display: block; color: var(--muted); font-size: 14px">{{ l.date }} · {{ l.typeLabel }} · {{ l.detail }}</span></button>
 <span style="{{ l.amtStyle }}">{{ l.amt }}</span>
 <button onClick="{{ l.remove }}" class="gb">Remove</button>
 </div>
@@ -511,6 +571,27 @@ Continue with Discord
 </sc-if>
 
 </main>
+<sc-if value="{{ hasEntry }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
+<div role="dialog" aria-modal="true" aria-label="Bank entry" class="pop" style="width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px"><div><p style="margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--muted)">Bank entry</p><h2 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">{{ entry.name }}</h2></div><button onClick="{{ closeEntry }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0"><span style="padding: 4px 12px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 600">{{ entry.dirLabel }}</span><span style="padding: 4px 12px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 600">{{ entry.typeLabel }}</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 20px 0; border-top: 1px solid var(--soft)"><div><p style="margin: 0; color: var(--muted); font-size: 14px">Amount</p><p style="margin: 4px 0 0; font-size: 24px"><span style="{{ entry.amtStyle }}">{{ entry.amt }}</span></p></div><div><p style="margin: 0; color: var(--muted); font-size: 14px">Date</p><p style="margin: 4px 0 0; font-size: 18px; font-weight: 600">{{ entry.date }}</p></div></div>
+<sc-if value="{{ entry.hasParty }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">{{ entry.partyLabel }}</p><p style="margin: 4px 0 0; font-weight: 600">{{ entry.party }}</p></div></sc-if>
+<sc-if value="{{ entry.hasLines }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)">
+<p style="margin: 0 0 8px; color: var(--muted); font-size: 14px">Itemized lines</p>
+<sc-for list="{{ entry.lines }}" as="ln" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--soft)">
+<div style="flex: 1 1 200px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ ln.name }} <span style="margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 500">{{ ln.cat }}</span></p><sc-if value="{{ ln.hasAtts }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><sc-for list="{{ ln.atts }}" as="a" hint-placeholder-count="2"><span style="padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; font-weight: 600">{{ a.label }}</span></sc-for></div></sc-if></div>
+<span style="width: 56px; text-align: right; color: var(--muted)">× {{ ln.qty }}</span><span style="width: 96px; text-align: right; color: var(--muted)">{{ ln.unitTxt }}</span><span style="width: 112px; text-align: right; font-weight: 700">{{ ln.lineTxt }}</span>
+</div></sc-for>
+<div style="display: flex; justify-content: flex-end; gap: 24px; padding-top: 14px"><span style="color: var(--muted)">Total</span><span style="font-weight: 700">{{ entry.total }}</span></div>
+</div></sc-if>
+<sc-if value="{{ entry.noDetail }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 16px 0; border-top: 1px solid var(--soft); color: var(--muted)">This older entry's itemized lines weren't copied over from the old site.</p></sc-if>
+<sc-if value="{{ entry.hasNotes }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 0 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">Notes</p><p style="margin: 4px 0 0">{{ entry.notes }}</p></div></sc-if>
+<sc-if value="{{ entry.hasBy }}" hint-placeholder-val="{{ false }}"><p style="margin: 16px 0 0; color: var(--muted); font-size: 13px">Logged by {{ entry.by }}</p></sc-if>
+</div>
+</div>
+</sc-if>
 <footer style="border-top: 1px solid var(--border)">
 <div style="max-width: 1120px; margin: 0 auto; padding: 40px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; color: var(--muted); font-size: 14px">
 <div style="display: flex; align-items: center; gap: 12px"><img src="/_blob/65868f515c67b40c0aa2bff1858a2b05" alt="" style="width: 32px; height: 32px; border-radius: 8px"><span>United Security · Oceanpoint Roleplay · © 2026</span></div>
@@ -529,7 +610,7 @@ class Component extends DCLogic {
     const tone = { critical: solid, severe: solid, active: solid, high: line, open: line };
     const pill = (k) => 'display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; text-transform: capitalize; white-space: nowrap; ' + (tone[k] || soft);
     const chip = (on) => 'min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; text-transform: capitalize; white-space: nowrap; ' + (on ? 'background: var(--surface); color: var(--text); box-shadow: 0 1px 3px var(--shadow)' : 'background: transparent; color: var(--muted)');
-    const pages = [['home', 'Home'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
+    const pages = [['home', 'Home'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
     const nav = pages.map(([id, label]) => ({ label, current: s.page === id ? 'page' : 'false', go: set({ page: id }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
 
     const RID = {'Trips410': 1968140994,'noniesB2': 3350552663,'fishyw1mpy': 10995151637,'TheNathan444': 189721697,'Arxnel': 319974681,'karuma1471': 331631614,'grumpy_cat563': 1885692225};
@@ -560,13 +641,13 @@ class Component extends DCLogic {
     const posture = ['severe', 'high', 'elevated', 'moderate', 'low'].map((k) => { const n = G.filter((g) => g.threat === k).length; return { k, n, bar: 'height: 100%; border-radius: 3px; width: ' + (n / 3 * 100) + '%; background: var(--text)' }; });
 
     const LRAW = [
-      ['Gun Transfer - ARHKE', '2 itemized lines', 'item', 'Dec 20', 1, 9500, 0], ['Gun Sale', '4 itemized lines', 'item', 'Dec 12', 1, 14140, 1], ['2 guns plus personal mod', '3 itemized lines', 'item', 'Dec 9', 1, 10190, 2],
-      ['Gun Sale by Ryan and Azrael', '3 itemized lines', 'item', 'Dec 9', 1, 5500, 3], ['Gun and Equipment Sale', '6 itemized lines', 'item', 'Dec 6', 1, 368030, 4], ['D/R', '1 itemized line', 'item', 'Dec 6', 1, 0, 5],
-      ['Weapons purchase', '5 itemized lines', 'item', 'Dec 6', -1, 200300, 6], ['Weapons Purchase', '7 itemized lines', 'item', 'Dec 6', -1, 42700, 7], ['Transfer of Idaho funds to Oceanpoint', 'General report', 'general', 'Dec 6', 1, 1000000, 8],
+      ['Gun Transfer - ARHKE', '2 itemized lines', 'item', 'Dec 20', 1, 9500, 0, { party: 'ARKHE Members', partyLabel: 'Sold to', notes: 'ARKHE paid 7225', lines: [{ item: 'Colt M1911', cat: 'Pistol', qty: 3, unit: 1300, atts: [] }, { item: 'M9', cat: 'Pistol', qty: 7, unit: 800, atts: [] }] }], ['Gun Sale', '4 itemized lines', 'item', 'Dec 12', 1, 14140, 1, { party: 'Faded3077', partyLabel: 'Sold to', notes: 'Captain R, Corporal J, PFC M', lines: [{ item: 'G3A3', cat: 'Rifle', qty: 1, unit: 5700, atts: [{ n: 'Supressor', p: 350 }] }, { item: 'CZ Skorpion', cat: 'SMG', qty: 1, unit: 2000, atts: [{ n: 'Red Dot', p: 525 }, { n: 'Supressor', p: 350 }, { n: 'Extended Mag', p: 15 }] }, { item: 'Kevlar Vest', cat: 'Equipment', qty: 5, unit: 900, atts: [] }, { item: 'Unnamed item', cat: 'Other', qty: 1, unit: 700, atts: [] }] }], ['2 guns plus personal mod', '3 itemized lines', 'item', 'Dec 9', 1, 10190, 2],
+      ['Gun Sale by Ryan and Azrael', '3 itemized lines', 'item', 'Dec 9', 1, 5500, 3], ['Gun and Equipment Sale', '6 itemized lines', 'item', 'Dec 6', 1, 368030, 4, { party: 'OBow7713, bloobarys10', partyLabel: 'Sold to', notes: 'Only got half of the equipment but paid in full', lines: [{ item: 'AR15', cat: 'Rifle', qty: 10, unit: 4500, atts: [{ n: 'EOTECH Sight', p: 679 }] }, { item: 'AR15', cat: 'Rifle', qty: 10, unit: 4500, atts: [{ n: 'Red Dot', p: 525 }, { n: 'Silencer', p: 870 }] }, { item: 'M9', cat: 'Pistol', qty: 22, unit: 1300, atts: [{ n: 'Red Dot', p: 525 }, { n: 'Silencer', p: 870 }] }, { item: 'Bulletproof Helmet', cat: 'Equipment', qty: 20, unit: 1500, atts: [] }, { item: 'Night Vision Goggles', cat: 'Equipment', qty: 10, unit: 15000, atts: [] }, { item: 'Kevlar Vest', cat: 'Equipment', qty: 20, unit: 900, atts: [] }] }], ['D/R', '1 itemized line', 'item', 'Dec 6', 1, 0, 5],
+      ['Weapons purchase', '5 itemized lines', 'item', 'Dec 6', -1, 200300, 6, { party: '', partyLabel: 'Bought from', notes: '', lines: [{ item: 'M9', cat: 'Pistol', qty: 20, unit: 200, atts: [] }, { item: 'Night Vision Goggles', cat: 'Equipment', qty: 20, unit: 8000, atts: [] }, { item: 'Kevlar Vest', cat: 'Equipment', qty: 30, unit: 400, atts: [] }, { item: 'Bulletproof Helmet', cat: 'Equipment', qty: 30, unit: 600, atts: [] }, { item: 'CZ Skorpion', cat: 'SMG', qty: 10, unit: 630, atts: [] }] }], ['Weapons Purchase', '7 itemized lines', 'item', 'Dec 6', -1, 42700, 7, { party: 'Terragroup', partyLabel: 'Bought from', notes: 'Purchased by Afro', lines: [{ item: 'M9', cat: 'Pistol', qty: 15, unit: 200, atts: [] }, { item: 'LMT L129A1', cat: 'Rifle', qty: 10, unit: 1600, atts: [] }, { item: 'Colt Python', cat: 'Revolver', qty: 5, unit: 600, atts: [] }, { item: 'CZ Skorpion', cat: 'SMG', qty: 10, unit: 300, atts: [] }, { item: 'Colt M1911', cat: 'Pistol', qty: 10, unit: 300, atts: [] }, { item: 'M16A2', cat: 'Rifle', qty: 20, unit: 360, atts: [] }, { item: 'FAL', cat: 'Rifle', qty: 5, unit: 1500, atts: [] }] }], ['Transfer of Idaho funds to Oceanpoint', 'General report', 'general', 'Dec 6', 1, 1000000, 8],
       ['Gun Sale', '1 itemized line', 'item', 'Dec 5', 1, 15500, 9], ['Stolen Guns by Ryan', '2 itemized lines', 'item', 'Nov 28', -1, 0, 10], ['Division Funds Transfer', 'General report', 'general', 'Nov 27', 1, 500000, 11],
       ['10 LMTS Purchased from hamster_backe187', '1 itemized line', 'item', 'Nov 27', -1, 15500, 12], ['Gun purchase', '3 itemized lines', 'item', 'Nov 18', -1, 9200, 13], ['Payday Shipment', '4 itemized lines', 'item', 'Nov 17', 1, 150638, 14],
       ['Gun sale', '3 itemized lines', 'item', 'Nov 17', 1, 19638, 15], ['Afrokid Stolen Guns', '7 itemized lines', 'item', 'Nov 12', -1, 0, 16]
-    ]; const L = (s.lRaw || LRAW).map(([name, detail, type, date, sign, v, i]) => ({ name, detail, type, date, sign, v: sign * v, i, typeLabel: type === 'item' ? 'Item movement' : 'General', typePill: pill(type),
+    ]; const L = (s.lRaw || LRAW).map(([name, detail, type, date, sign, v, i, x]) => ({ name, detail, type, date, sign, v: sign * v, raw: v, i, x: x || (LRAW.find((r) => r[0] === name && r[3] === date && r[5] === v) || [])[7] || null, open: () => this.setState({ openEntry: i }), typeLabel: type === 'item' ? 'Item movement' : 'General', typePill: pill(type),
       amt: (sign < 0 ? '−' : '+') + '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2 }), amtBig: 'font-size: 17px; font-weight: 600; white-space: nowrap; color: ' + (sign < 0 ? 'var(--muted)' : 'var(--text)'), amtStyle: 'font-size: 15px; font-weight: 600; white-space: nowrap; color: ' + (sign < 0 ? 'var(--muted)' : 'var(--text)') }));
     let lRows = L.filter((l) => s.lf === 'all' || (s.lf === 'income' && l.sign > 0) || (s.lf === 'outcome' && l.sign < 0) || (s.lf === 'item' && l.type === 'item'));
     lRows = lRows.slice().sort((a, b) => s.sort === 'most' ? Math.abs(b.v) - Math.abs(a.v) : s.sort === 'least' ? Math.abs(a.v) - Math.abs(b.v) : a.i - b.i);
@@ -574,13 +655,26 @@ class Component extends DCLogic {
       .map(([k, label, n]) => ({ label, n, style: chip(s.lf === k), go: () => this.setState({ lf: k }) }));
     const sChips = [['date', 'Date'], ['most', 'Most money'], ['least', 'Least money']].map(([k, label]) => ({ label, style: chip(s.sort === k), go: () => this.setState({ sort: k }) }));
 
+    const INVRAW = [{ id: 'm9', name: 'M9', cat: 'Pistol', stock: 5, buy: 200, sell: 800, sold: 30, bought: 35 }, { id: 'python', name: 'Colt Python', cat: 'Revolver', stock: 5, buy: 600, sell: 2000, sold: 0, bought: 5 }, { id: 'lmt', name: 'LMT L129A1', cat: 'Rifle', stock: 18, buy: 1600, sell: 4500, sold: 2, bought: 20 }, { id: 'm1911', name: 'Colt M1911', cat: 'Pistol', stock: 6, buy: 300, sell: 1300, sold: 4, bought: 10 }, { id: 'skorpion', name: 'CZ Skorpion', cat: 'SMG', stock: 15, buy: 300, sell: 2000, sold: 9, bought: 24 }, { id: 'ar15', name: 'AR15', cat: 'Rifle', stock: 353, buy: null, sell: 4500, sold: 24, bought: 377 }, { id: 'ak74', name: 'AK74', cat: 'Rifle', stock: 390, buy: null, sell: 5000, sold: 0, bought: 390 }, { id: 'glock19', name: 'Glock 19', cat: 'Pistol', stock: 1015, buy: null, sell: 600, sold: 0, bought: 1015 }, { id: 'glock17', name: 'Glock 17', cat: 'Pistol', stock: 1000, buy: null, sell: 570, sold: 0, bought: 1000 }, { id: 'draco', name: 'Draco', cat: 'Rifle', stock: 375, buy: null, sell: 1000, sold: 0, bought: 375 }, { id: 'm16burst', name: 'M16A2 - Burst', cat: 'Rifle', stock: 0, buy: null, sell: 40000, sold: 0, bought: 0 }, { id: 'glock26', name: 'Glock 26', cat: 'Pistol', stock: 1000, buy: null, sell: 700, sold: 0, bought: 1000 }, { id: 'g3a3', name: 'G3A3', cat: 'Rifle', stock: 374, buy: null, sell: 5700, sold: 1, bought: 375 }, { id: 'fal', name: 'FAL', cat: 'Rifle', stock: 4, buy: 1500, sell: 8000, sold: 1, bought: 5 }, { id: 'm16a2', name: 'M16A2', cat: 'Rifle', stock: 18, buy: 360, sell: null, sold: 4, bought: 22 }, { id: 'nvg', name: 'Night Vision Goggles', cat: 'Equipment', stock: 10, buy: 8000, sell: 20000, sold: 10, bought: 20 }, { id: 'kevlar', name: 'Kevlar Vest', cat: 'Equipment', stock: 5, buy: 400, sell: 900, sold: 25, bought: 30 }, { id: 'helmet', name: 'Bulletproof Helmet', cat: 'Equipment', stock: 10, buy: 600, sell: 1500, sold: 20, bought: 30 }, { id: 'reddot', name: 'Red Dot', cat: 'Attachment', stock: -34, buy: 315, sell: 525, sold: 34, bought: 0 }, { id: 'eotech', name: 'EOTECH Sight', cat: 'Attachment', stock: -10, buy: 1100, sell: 590, sold: 10, bought: 0 }, { id: 'supressor', name: 'Supressor', cat: 'Attachment', stock: -3, buy: 1300, sell: 350, sold: 3, bought: 0 }, { id: 'extmag', name: 'Extended Mag', cat: 'Attachment', stock: -2, buy: 90, sell: 15, sold: 2, bought: 0 }, { id: 'ammo', name: 'Ammo', cat: 'Ammo', stock: -262, buy: null, sell: null, sold: 262, bought: 0 }, { id: 'ammocase', name: 'Ammo Case', cat: 'Ammo', stock: -2, buy: null, sell: null, sold: 2, bought: 0 }];
+    const inv = s.invRaw || INVRAW;
+    const money0 = (n) => (n == null || n === '' || isNaN(n) ? '—' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2 }));
+    const isGun = (c) => ['Rifle', 'SMG', 'Pistol', 'Revolver', 'Shotgun', 'Sniper'].includes(c);
+    const CATS = ['Rifle', 'SMG', 'Pistol', 'Revolver', 'Shotgun', 'Sniper', 'Equipment', 'Attachment', 'Ammo', 'Other'];
+    const setInv = (list) => this.setState({ invRaw: list });
+    const invFilter = s.invf || 'all';
+    const invShown = inv.filter((it) => invFilter === 'all' || (invFilter === 'guns' && isGun(it.cat)) || (invFilter === 'equipment' && it.cat === 'Equipment') || (invFilter === 'attachments' && it.cat === 'Attachment') || (invFilter === 'ammo' && it.cat === 'Ammo'));
+    const counted = (it) => typeof it.stock === 'number';
+    const gunsStock = inv.filter((it) => isGun(it.cat) && counted(it)).reduce((a, it) => a + it.stock, 0);
+    const anyCounted = inv.some(counted);
+    const potential = inv.filter((it) => isGun(it.cat) && counted(it) && it.sell && it.stock > 0).reduce((a, it) => a + it.stock * it.sell, 0);
+    const gunsSold = inv.filter((i) => isGun(i.cat)).reduce((a, i) => a + (i.sold || 0), 0), gunsBought = inv.filter((i) => isGun(i.cat)).reduce((a, i) => a + (i.bought || 0), 0);
     const stats = [
       { label: 'Open bounties', value: '2', a: 'Completed', av: '8', b: 'Critical', bv: '0', hasB: true },
       { label: 'Critical priority', value: '0', a: 'Live orders', av: '2', hasB: false },
       { label: 'Groups of interest', value: '3', a: 'Live', av: '1', b: 'Dormant', bv: '2', hasB: true },
       { label: 'Hits confirmed', value: '8', a: 'Closed', av: '0', hasB: false },
       { label: 'Bank balance', value: '$2,825,436', a: 'In', av: '$2,093,136', b: 'Out', bv: '$267,700', hasB: true },
-      { label: 'Guns in stock', value: '4,313', a: 'Potential', av: '$8,089,100', b: 'Bought', bv: '$58,464.28', hasB: true },
+      { label: 'Guns in stock', value: gunsStock.toLocaleString('en-US'), a: 'Potential', av: '$' + Math.round(potential).toLocaleString('en-US'), b: 'Sold', bv: gunsSold.toLocaleString('en-US'), hasB: true },
       { label: 'Orders completed', value: '9', a: 'Guns sold', av: '396', b: 'Value', bv: '$593,136', hasB: true }
     ];
 
@@ -641,6 +735,83 @@ class Component extends DCLogic {
     ];
     const KV = (k, v, href) => ({ k, v, href });
 
+    // ---------- inventory + itemized bank entries ----------
+    const inventory = {
+      pInventory: s.page === 'inventory', canEdit: s.admin !== false, readOnly: s.admin === false, goInventory: set({ page: 'inventory' }),
+      invChips: [['all', 'All', inv.length], ['guns', 'Guns', inv.filter((i) => isGun(i.cat)).length], ['equipment', 'Equipment', inv.filter((i) => i.cat === 'Equipment').length], ['attachments', 'Attachments', inv.filter((i) => i.cat === 'Attachment').length], ['ammo', 'Ammo', inv.filter((i) => i.cat === 'Ammo').length]]
+        .map(([k, label, n]) => ({ label, n, style: chip(invFilter === k), go: () => this.setState({ invf: k }) })),
+      invStats: [
+        { label: 'Guns in stock', value: gunsStock.toLocaleString('en-US'), sub: 'across ' + inv.filter((i) => isGun(i.cat) && i.stock > 0).length + ' models' },
+        { label: 'Guns sold', value: gunsSold.toLocaleString('en-US'), sub: gunsBought.toLocaleString('en-US') + ' bought in all' },
+        { label: 'Potential value', value: '$' + Math.round(potential).toLocaleString('en-US'), sub: 'guns in stock × sale price' }],
+      invRows: invShown.map((it) => ({ ...it, catPill: pill(isGun(it.cat) ? 'high' : it.cat === 'Equipment' ? 'medium' : 'low'), stockText: counted(it) ? String(it.stock) : 'Not counted', stockVal: counted(it) ? String(it.stock) : '',
+        buyText: money0(it.buy), sellText: money0(it.sell), lowStock: counted(it) && it.stock <= 3, stockNote: counted(it) ? (it.stock < 0 ? 'Owed ' + Math.abs(it.stock) : it.stock === 0 ? 'Out of stock' : it.stock <= 3 ? 'Running low' : 'In stock') : 'Not counted yet', soldBought: 'Sold ' + (it.sold || 0) + ' · Bought ' + (it.bought || 0),
+        dec: () => setInv(inv.map((x) => x.id === it.id ? { ...x, stock: (x.stock || 0) - 1 } : x)),
+        inc: () => setInv(inv.map((x) => x.id === it.id ? { ...x, stock: (x.stock || 0) + 1 } : x)),
+        setStock: (e) => { const v = e.target.value.trim(); const n = v === '' ? null : (parseInt(v, 10) || 0); if (n !== it.stock) setInv(inv.map((x) => x.id === it.id ? { ...x, stock: n } : x)); },
+        setBuy: (e) => { const v = parseFloat(String(e.target.value).replace(/[$,]/g, '')); setInv(inv.map((x) => x.id === it.id ? { ...x, buy: isFinite(v) ? v : null } : x)); },
+        setSell: (e) => { const v = parseFloat(String(e.target.value).replace(/[$,]/g, '')); setInv(inv.map((x) => x.id === it.id ? { ...x, sell: isFinite(v) ? v : null } : x)); },
+        buyVal: it.buy == null ? '' : String(it.buy), sellVal: it.sell == null ? '' : String(it.sell),
+        remove: () => { setInv(inv.filter((x) => x.id !== it.id)); say(it.name + ' removed'); } })),
+      invEmpty: invShown.length === 0,
+      catOptions: CATS.map((c) => ({ c })),
+      addItem: (e) => { const [o, f] = fields(e); if (!o.name) return; const num = (v) => { const n = parseFloat(String(v || '').replace(/[$,]/g, '')); return isFinite(n) ? n : null; };
+        setInv([...inv, { id: 'i' + Date.now(), name: o.name, cat: o.cat || 'Other', stock: o.stock === '' ? null : (parseInt(o.stock, 10) || 0), buy: num(o.buy), sell: num(o.sell), sold: 0, bought: 0 }]); f.reset(); say(o.name + ' added to inventory'); },
+    };
+
+    // the entry builder (Manage → Treasury)
+    const blankLine = () => ({ k: Date.now() + Math.random(), item: '', name: '', qty: '1', unit: '', atts: [] });
+    const d = s.draft || { name: '', dir: 'in', type: 'item', stock: 'auto', party: '', notes: '', amount: '', lines: [blankLine()] };
+    const setD = (o) => this.setState({ draft: { ...d, ...o } });
+    const attItems = inv.filter((i) => i.cat === 'Attachment');
+    const priceFor = (it) => (it ? (d.dir === 'in' ? it.sell : it.buy) : null);
+    const lineCalc = (ln) => { const q = Math.max(0, parseInt(ln.qty, 10) || 0), u = parseFloat(String(ln.unit).replace(/[$,]/g, '')) || 0; const a = ln.atts.reduce((t, id) => t + ((attItems.find((x) => x.id === id) || {}).sell || 0), 0); return { q, u, a, total: q * (u + a) }; };
+    const total = d.type === 'general' ? (parseFloat(String(d.amount).replace(/[$,]/g, '')) || 0) : d.lines.reduce((t, ln) => t + lineCalc(ln).total, 0);
+    const stockMode = d.stock === 'auto' ? (d.dir === 'in' ? 'remove' : 'add') : d.stock;
+    const builder = {
+      dName: d.name, dParty: d.party, dNotes: d.notes, dAmount: d.amount, dIsItem: d.type === 'item', dIsGeneral: d.type === 'general',
+      dPartyLabel: d.dir === 'in' ? 'Sold to' : 'Bought from', dTotal: money0(total), dSign: d.dir === 'in' ? '+' : '−',
+      setDName: (e) => setD({ name: e.target.value }), setDParty: (e) => setD({ party: e.target.value }), setDNotes: (e) => setD({ notes: e.target.value }), setDAmount: (e) => setD({ amount: e.target.value }),
+      dirChips: [['in', 'Money in'], ['out', 'Money out']].map(([k, label]) => ({ label, style: chip(d.dir === k), go: () => setD({ dir: k, lines: d.lines.map((ln) => { const it = inv.find((x) => x.id === ln.item); return it ? { ...ln, unit: String((k === 'in' ? it.sell : it.buy) ?? '') } : ln; }) }) })),
+      typeChips: [['item', 'Item movement'], ['general', 'General report']].map(([k, label]) => ({ label, style: chip(d.type === k), go: () => setD({ type: k }) })),
+      stockChips: [['auto', d.dir === 'in' ? 'Remove from stock' : 'Add to stock'], ['none', "Don't change stock"]].map(([k, label]) => ({ label, style: chip((d.stock === 'none' ? 'none' : 'auto') === k), go: () => setD({ stock: k }) })),
+      itemOptions: [{ id: '', label: 'Choose an item…' }].concat(inv.filter((i) => i.cat !== 'Attachment').map((i) => ({ id: i.id, label: i.name + ' · ' + i.cat })), [{ id: 'other', label: 'Other (type a name)' }]),
+      dLines: d.lines.map((ln, idx) => { const c = lineCalc(ln); const it = inv.find((x) => x.id === ln.item); const upd = (o) => setD({ lines: d.lines.map((x, j) => (j === idx ? { ...x, ...o } : x)) });
+        return { num: idx + 1, item: ln.item, name: ln.name, qty: ln.qty, unit: ln.unit, isOther: ln.item === 'other', showAtts: !!(it && isGun(it.cat)) && attItems.length > 0, lineTotal: money0(c.total),
+          labelItem: 'Line ' + (idx + 1) + ' item', labelName: 'Line ' + (idx + 1) + ' name', labelQty: 'Line ' + (idx + 1) + ' quantity', labelUnit: 'Line ' + (idx + 1) + ' unit price',
+          setItem: (e) => { const id = e.target.value; const it2 = inv.find((x) => x.id === id); upd({ item: id, name: it2 ? it2.name : '', unit: it2 ? String(priceFor(it2) ?? '') : ln.unit, atts: [] }); },
+          setName: (e) => upd({ name: e.target.value }), setQty: (e) => upd({ qty: e.target.value }), setUnit: (e) => upd({ unit: e.target.value }),
+          atts: attItems.map((a) => { const on = ln.atts.includes(a.id); return { label: a.name + ' · ' + money0(a.sell), style: 'min-height: 36px; padding: 0 12px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (on ? 'background: var(--text); color: var(--bg); border: 1px solid var(--text)' : 'background: transparent; color: var(--text); border: 1px solid var(--border)'), on: on ? 'true' : 'false', go: () => upd({ atts: on ? ln.atts.filter((x) => x !== a.id) : [...ln.atts, a.id] }) }; }),
+          remove: () => setD({ lines: d.lines.length > 1 ? d.lines.filter((_, j) => j !== idx) : [blankLine()] }) }; }),
+      addLine: () => setD({ lines: [...d.lines, blankLine()] }),
+      logEntry: (e) => {
+        e.preventDefault();
+        if (!d.name.trim()) { say('Give the entry a name'); return; }
+        const lines = d.type === 'item' ? d.lines.filter((ln) => (ln.item && ln.item !== 'other') || ln.name.trim()).map((ln) => { const it = inv.find((x) => x.id === ln.item); const c = lineCalc(ln);
+          return { item: it ? it.name : ln.name.trim(), cat: it ? it.cat : 'Other', invId: it ? it.id : null, qty: c.q, unit: c.u, atts: ln.atts.map((id) => { const a = attItems.find((x) => x.id === id); return a ? { n: a.name, p: a.sell || 0, invId: a.id } : null; }).filter(Boolean) }; }) : [];
+        if (d.type === 'item' && !lines.length) { say('Add at least one item'); return; }
+        const minI = Math.min(0, ...lRawNow.map((x) => x[6]));
+        const row = [d.name.trim(), d.type === 'item' ? lines.length + (lines.length === 1 ? ' itemized line' : ' itemized lines') : 'General report', d.type, today, d.dir === 'out' ? -1 : 1, Math.round(total * 100) / 100, minI - 1,
+          { party: d.party.trim(), partyLabel: d.dir === 'in' ? 'Sold to' : 'Bought from', notes: d.notes.trim(), lines, by: (s.me && s.me.name) || '' }];
+        const o = { lRaw: [row, ...lRawNow], draft: null };
+        if (d.type === 'item' && stockMode !== 'none') {
+          const delta = {}; const sign = stockMode === 'remove' ? -1 : 1;
+          lines.forEach((ln) => { if (ln.invId) delta[ln.invId] = (delta[ln.invId] || 0) + sign * ln.qty; ln.atts.forEach((a) => { if (a.invId) delta[a.invId] = (delta[a.invId] || 0) + sign * ln.qty; }); });
+          if (Object.keys(delta).length) o.invRaw = inv.map((x) => (delta[x.id] ? { ...x, stock: (x.stock || 0) + delta[x.id], sold: (x.sold || 0) + (delta[x.id] < 0 ? -delta[x.id] : 0), bought: (x.bought || 0) + (delta[x.id] > 0 ? delta[x.id] : 0) } : x));
+        }
+        this.setState(o); say('Entry logged' + (o.invRaw ? ' and stock updated' : ''));
+      },
+      clearDraft: () => this.setState({ draft: null }),
+    };
+
+    // entry detail (opens from the Treasury list)
+    const oe = s.openEntry == null ? null : L.find((l) => l.i === s.openEntry);
+    const entryView = oe ? (() => { const x = oe.x || {}; const lines = (x.lines || []).map((ln) => { const a = (ln.atts || []).reduce((t, at) => t + (at.p || 0), 0);
+        return { name: ln.item, cat: ln.cat || '', qty: String(ln.qty), unitTxt: money0(ln.unit), lineTxt: money0(ln.qty * (ln.unit + a)), atts: (ln.atts || []).map((at) => ({ label: at.n + ' · ' + money0(at.p) })), hasAtts: (ln.atts || []).length > 0 }; });
+      return { name: oe.name, amt: oe.amt, amtStyle: oe.amtBig, date: oe.date, dirLabel: oe.sign > 0 ? 'Money in' : 'Money out', typeLabel: oe.typeLabel, party: x.party || '', hasParty: !!x.party, partyLabel: x.partyLabel || (oe.sign > 0 ? 'Sold to' : 'Bought from'),
+        notes: x.notes || '', hasNotes: !!x.notes, by: x.by || '', hasBy: !!x.by, lines, hasLines: lines.length > 0, total: money0(lines.reduce((t, ln, k) => t + (x.lines[k].qty * (x.lines[k].unit + (x.lines[k].atts || []).reduce((q, at) => q + (at.p || 0), 0))), 0)),
+        noDetail: !lines.length && oe.type === 'item' }; })() : {};
+
     // ---------- management ----------
     const money = (n) => '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2 });
     const inc = L.filter((l) => l.sign > 0).reduce((a, l) => a + Math.abs(l.v), 0), out = L.filter((l) => l.sign < 0).reduce((a, l) => a + Math.abs(l.v), 0), bal = 1000000 + inc - out;
@@ -687,7 +858,8 @@ class Component extends DCLogic {
     };
     policy.forEach((p) => { s.extraRules.filter((r) => r.sec === p.id).forEach((r) => p.rules.push({ n: r.n, t: r.t, b: r.b })); });
     return {
-      ...manage,
+      ...manage, ...inventory, ...builder,
+      gunsInStock: gunsStock.toLocaleString('en-US'), hasEntry: !!oe, entry: entryView, closeEntry: () => this.setState({ openEntry: null }),
       pProfile: s.page === 'profile', goProfile: set({ page: 'profile' }),
       profChipStyle: 'display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 16px 4px 4px; border-radius: 999px; border: 1px solid var(--border); font: 600 14px Inter, sans-serif; cursor: pointer; ' + (s.page === 'profile' ? 'background: var(--soft); color: var(--text)' : 'background: var(--surface); color: var(--text)'),
       themeChips: [['light', 'Light'], ['dark', 'Dark']].map(([k, label]) => ({ label, style: chip(s.theme === k), go: () => this.setState({ theme: k }) })),
@@ -712,7 +884,7 @@ class Component extends DCLogic {
       backToLogin: () => this.setState({ gateView: 'login' }),
       goOverview: set({ page: 'home' }),
       heroStats: [{ label: 'Open bounties', value: '02', sub: '8 completed · 0 critical' }, { label: 'Hits confirmed', value: '08', sub: '0 closed' }],
-      miniStats: [{ label: 'Guns in stock', value: '4,313', sub: '$8,089,100 potential' }, { label: 'Orders completed', value: '9', sub: '396 guns sold · $593,136' }, { label: 'Groups of interest', value: '3', sub: '1 live · 2 dormant' }, { label: 'Live orders', value: '2', sub: '0 critical priority' }],
+      miniStats: [{ label: 'Guns in stock', value: gunsStock.toLocaleString('en-US'), sub: '$' + Math.round(potential).toLocaleString('en-US') + ' potential' }, { label: 'Orders completed', value: '9', sub: '396 guns sold · $593,136' }, { label: 'Groups of interest', value: '3', sub: '1 live · 2 dormant' }, { label: 'Live orders', value: '2', sub: '0 critical priority' }],
       policyNav: [...policy.map((p, i) => ({ ...p, num: String(i + 1).padStart(2, '0'), isRules: true })), { id: 'reference', title: 'Command & infractions', num: '10', isRules: false, rules: [] }],
       legend: [['ingame', 'In game'], ['online', 'Online'], ['offline', 'Offline']].map(([k, label]) => ({ label, dot: dotStyle(k, 14) })),
       gate: !s.authed, authed: s.authed,
