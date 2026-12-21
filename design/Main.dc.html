@@ -452,6 +452,7 @@ Continue with Discord
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--border)">
 <span style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--soft)"><span class="{{ m.rankIcon }}" aria-hidden="true"></span></span>
 <div style="flex: 1 1 160px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ m.name }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ m.tier }} · since {{ m.joined }}</p></div>
+<sc-if value="{{ m.linked }}" hint-placeholder-val="{{ false }}"><label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Roblox<input class="f" style="width: 150px; min-height: 44px" aria-label="{{ m.rbxLabel }}" value="{{ m.rbxVal }}" onBlur="{{ m.setRbx }}"></label></sc-if>
 <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Rank<select class="f" style="width: auto; min-height: 44px" value="{{ m.rank }}" onChange="{{ m.setRank }}"><sc-for list="{{ m.rankOpts }}" as="o" hint-placeholder-count="12"><option>{{ o.r }}</option></sc-for></select></label>
 <button onClick="{{ m.remove }}" class="gb">Remove</button>
 </div>
@@ -842,7 +843,7 @@ class Component extends DCLogic {
       toast: s.toast, hasToast: !!s.toast,
       rankOptions: RANKS.map((r) => ({ r })), sectionOptions: policy.map((p) => ({ id: p.id, title: p.title })),
       addMember: (e) => { const [o, f] = fields(e); if (!o.discord && !o.roblox) return; this.setState({ members: [...s.members, { id: Date.now(), discord: o.discord, roblox: o.roblox, rank: o.rank || 'Cadet', joined: today + ', 2026' }] }); f.reset(); say('Added ' + (o.roblox || o.discord)); },
-      memberRows: s.members.map((m) => ({ ...m, name: nameOf(m), initial: nameOf(m)[0].toUpperCase(), tier: tierOf(m.rank), rankIcon: 'ri ri-' + rslug(m.rank), rankOpts: RANKS.map((r) => ({ r, sel: r === m.rank })),
+      memberRows: s.members.map((m) => ({ ...m, linked: !!m.discordId, rbxVal: m.roblox || '', rbxLabel: 'Roblox name for ' + nameOf(m), setRbx: (e) => { const v = e.target.value.trim(); if (!v || v === m.roblox) return; this.setState({ rbxNames: (s.rbxNames || []).filter((x) => x[0] !== m.discordId).concat([[m.discordId, v]]), members: s.members.map((x) => (x === m ? { ...x, roblox: v, robloxAvatar: '', robloxProfile: '' } : x)) }); say('Roblox name set to ' + v + '. Their avatar updates on the next refresh'); }, name: nameOf(m), initial: nameOf(m)[0].toUpperCase(), tier: tierOf(m.rank), rankIcon: 'ri ri-' + rslug(m.rank), rankOpts: RANKS.map((r) => ({ r, sel: r === m.rank })),
         setRank: (e) => { const v = e.target.value; this.setState({ members: s.members.map((x) => x.id === m.id ? { ...x, rank: v } : x) }); say(nameOf(m) + ' is now ' + v); },
         remove: () => { this.setState({ members: s.members.filter((x) => x.id !== m.id) }); say('Removed ' + nameOf(m)); } })),
       noMembersYet: s.members.length === 0,

@@ -89,7 +89,7 @@ export default {
       if (!member.roles.includes(MERCENARY_ROLE)) return redirect("/?denied=norole", clearCookie("usec_state"));
 
       // Remember who signed in, so their card shows their Discord name and picture even before the bot sync runs
-      try { await saveSignin(env, memberEntry(member)); } catch (e) {}
+      try { await saveSignin(env, memberEntry(member, await getOverrides(env))); } catch (e) {}
 
       const session = await sign(env.SESSION_SECRET, {
         id: member.user.id,
@@ -117,7 +117,7 @@ export default {
         if (!signins.some((m) => m.discordId === user.id && m.discord)) {
           try {
             const r = await discord(env, `/guilds/${GUILD_ID}/members/${user.id}`);
-            if (r.ok) { const e = memberEntry(await r.json()); await saveSignin(env, e); signins.push(e); }
+            if (r.ok) { const e = memberEntry(await r.json(), await getOverrides(env)); await saveSignin(env, e); signins.push(e); }
           } catch (e) {}
         }
         const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).concat(signins).find((m) => m.discordId === user.id);
@@ -145,7 +145,7 @@ export default {
           const ok = await setRank(env, body.discordId, body.rank);
           return Response.json(ok ? { ok: true } : { error: "Couldn't change roles. Is the bot's role above the rank roles?" }, { status: ok ? 200 : 400 });
         }
-        if (!["contracts", "groups", "ledger", "rules", "members", "inventory"].includes(kind)) return Response.json({ error: "unknown" }, { status: 404 });
+        if (!["contracts", "groups", "ledger", "rules", "members", "inventory", "rbxnames"].includes(kind)) return Response.json({ error: "unknown" }, { status: 404 });
         if (!Array.isArray(body.list)) return Response.json({ error: "send { list: [...] }" }, { status: 400 });
         await env.USEC.put(kind, JSON.stringify(body.list));
         return Response.json({ ok: true });
@@ -181,9 +181,23 @@ export default {
 };
 
 // ---------- Roster sync ----------
-function memberEntry(member) {
+// Words in a nickname that could be a Roblox username
+function nameTokens(member) {
   const nick = member.nick || member.user.global_name || member.user.username;
-  return { discordId: member.user.id, discord: member.user.username, roblox: nick.split(/[\s|(]/)[0], rank: rankOf(member.roles),
+  return [...new Set(nick.split(/[^A-Za-z0-9_]+/).filter((t) => /^[A-Za-z0-9_]{3,20}$/.test(t)))];
+}
+// Roblox name: an admin's override, else the nickname word that matches their Discord name, else the first word
+function pickRoblox(member, overrides) {
+  if (overrides && overrides[member.user.id]) return overrides[member.user.id];
+  const tokens = nameTokens(member), names = [member.user.username, member.user.global_name].filter(Boolean).map((x) => x.toLowerCase());
+  return tokens.find((t) => names.includes(t.toLowerCase())) || tokens[0] || member.user.username;
+}
+async function getOverrides(env) {
+  const o = {}; (JSON.parse((await env.USEC.get("rbxnames")) || "[]")).forEach(([id, name]) => { if (id && name) o[id] = name; }); return o;
+}
+function memberEntry(member, overrides) {
+  const nick = member.nick || member.user.global_name || member.user.username;
+  return { discordId: member.user.id, discord: member.user.username, roblox: pickRoblox(member, overrides), rank: rankOf(member.roles),
     discordAvatar: memberAvatar(member), nick, joined: member.joined_at };
 }
 async function saveSignin(env, entry) {
@@ -202,8 +216,9 @@ async function linkByName(env) {
     const r = await discord(env, `/guilds/${GUILD_ID}/members/search?query=${encodeURIComponent(n)}&limit=10`);
     if (r.status === 401 || r.status === 403) return;
     if (!r.ok) continue;
-    const m = (await r.json()).find((x) => x.roles.includes(MERCENARY_ROLE) && memberEntry(x).roblox.toLowerCase() === n.toLowerCase());
-    if (m) await saveSignin(env, memberEntry(m));
+    const ov = await getOverrides(env);
+    const m = (await r.json()).find((x) => x.roles.includes(MERCENARY_ROLE) && nameTokens(x).concat([memberEntry(x, ov).roblox]).some((t) => t.toLowerCase() === n.toLowerCase()));
+    if (m) { const e = memberEntry(m, ov); if (!ov[m.user.id]) e.roblox = n; await saveSignin(env, e); }
   }
 }
 
@@ -218,23 +233,17 @@ async function syncRoster(env) {
     if (batch.length < 1000) break;
     after = batch[batch.length - 1].user.id;
   }
-  const roster = members
-    .filter((m) => !m.user.bot && m.roles.includes(MERCENARY_ROLE))
-    .map((m) => ({
-      discordId: m.user.id,
-      discord: m.user.username,
-      // Roblox name: taken from the server nickname (first word), else the Discord name
-      roblox: (m.nick || m.user.global_name || m.user.username).split(/[\s|(]/)[0],
-      rank: rankOf(m.roles),
-      discordAvatar: memberAvatar(m),
-      nick: m.nick || m.user.global_name || m.user.username,
-      joined: m.joined_at,
-    }))
-    .filter((m) => m.rank);
-  const rbx = await robloxLookup(roster.map((m) => m.roblox), env);
-  roster.forEach((m) => {
-    const r = rbx.find((x) => x.found && x.name.toLowerCase() === m.roblox.toLowerCase());
-    if (r) Object.assign(m, { robloxId: r.id, robloxAvatar: r.avatar, robloxProfile: r.profile });
+  const overrides = await getOverrides(env);
+  const ours = members.filter((m) => !m.user.bot && m.roles.includes(MERCENARY_ROLE) && rankOf(m.roles));
+  const roster = ours.map((m) => memberEntry(m, overrides));
+  const wanted = [...new Set(ours.flatMap((m, i) => (overrides[m.user.id] ? [roster[i].roblox] : [roster[i].roblox, ...nameTokens(m)])))];
+  const rbx = [];
+  for (let i = 0; i < wanted.length; i += 50) rbx.push(...(await robloxLookup(wanted.slice(i, i + 50), env)));
+  const found = (n) => rbx.find((x) => x.found && x.name.toLowerCase() === String(n).toLowerCase());
+  roster.forEach((m, i) => {
+    let r = found(m.roblox);
+    if (!r && !overrides[m.discordId]) { const t = nameTokens(ours[i]).find((x) => found(x)); if (t) { m.roblox = t; r = found(t); } }
+    if (r) Object.assign(m, { roblox: r.name, robloxId: r.id, robloxAvatar: r.avatar, robloxProfile: r.profile });
   });
   await env.USEC.put("roster", JSON.stringify(roster));
   await env.USEC.put("rosterUpdated", new Date().toISOString());
@@ -248,9 +257,11 @@ function rankOf(roles) {
 
 async function loadAll(env) {
   const get = async (k) => JSON.parse((await env.USEC.get(k)) || "null");
-  const synced = (await get("roster")) || [], signins = (await get("signins")) || [];
+  const synced = (await get("roster")) || [], signins = (await get("signins")) || [], ov = await getOverrides(env);
+  const fix = (m) => (ov[m.discordId] && ov[m.discordId] !== m.roblox ? { ...m, roblox: ov[m.discordId], robloxAvatar: null, robloxProfile: null } : m);
   return {
-    roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))),
+    rbxnames: (await get("rbxnames")) || [],
+    roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).map(fix),
     rosterFull: synced.length > 0,
     rosterUpdated: await env.USEC.get("rosterUpdated"),
     contracts: await get("contracts"), groups: await get("groups"),
