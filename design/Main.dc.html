@@ -143,8 +143,10 @@ Continue with Discord
 <sc-for list="{{ rosterTiers }}" as="t" hint-placeholder-count="4">
 <section>
 <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px"><h3 style="margin: 0; font-size: 20px; font-weight: 700">{{ t.title }}</h3><span style="color: var(--muted); font-size: 14px">{{ t.count }}</span></div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{ t.groups }}" as="g" hint-placeholder-count="2">
 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px">
-<sc-for list="{{ t.people }}" as="m" hint-placeholder-count="3">
+<sc-for list="{{ g.people }}" as="m" hint-placeholder-count="2">
 <sc-if value="{{ m.filled }}" hint-placeholder-val="{{ true }}">
 <article style="display: flex; flex-direction: column; gap: 18px; padding: 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
 <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><span class="{{ m.rankIcon }}" aria-hidden="true"></span>{{ m.rank }}</span>
@@ -161,6 +163,8 @@ Continue with Discord
 <sc-if value="{{ m.vacant }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 200px; padding: 22px; border-radius: 24px; border: 1.5px dashed var(--border); color: var(--muted); text-align: center"><span class="{{ m.rankIcon }}" aria-hidden="true" style="opacity: 0.45"></span><span style="font-weight: 600">Open spot</span><span style="font-size: 13px">{{ m.rank }}</span></div>
 </sc-if>
+</sc-for>
+</div>
 </sc-for>
 </div>
 </section>
@@ -351,8 +355,10 @@ Continue with Discord
 <sc-for list="{{ rosterTiers }}" as="t" hint-placeholder-count="4">
 <section>
 <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px"><h3 style="margin: 0; font-size: 20px; font-weight: 700">{{ t.title }}</h3><span style="color: var(--muted); font-size: 14px">{{ t.count }}</span></div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{ t.groups }}" as="g" hint-placeholder-count="2">
 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px">
-<sc-for list="{{ t.people }}" as="m" hint-placeholder-count="3">
+<sc-for list="{{ g.people }}" as="m" hint-placeholder-count="2">
 <sc-if value="{{ m.filled }}" hint-placeholder-val="{{ true }}">
 <article style="display: flex; flex-direction: column; gap: 18px; padding: 22px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
 <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><span class="{{ m.rankIcon }}" aria-hidden="true"></span>{{ m.rank }}</span>
@@ -369,6 +375,8 @@ Continue with Discord
 <sc-if value="{{ m.vacant }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 200px; padding: 22px; border-radius: 24px; border: 1.5px dashed var(--border); color: var(--muted); text-align: center"><span class="{{ m.rankIcon }}" aria-hidden="true" style="opacity: 0.45"></span><span style="font-weight: 600">Open spot</span><span style="font-size: 13px">{{ m.rank }}</span></div>
 </sc-if>
+</sc-for>
+</div>
 </sc-for>
 </div>
 </section>
@@ -857,8 +865,8 @@ class Component extends DCLogic {
       hasMembers: s.members.length > 0,
       rosterTiers: (() => { const SLOTS = { Captain: 3, Sergeant: 2, Corporal: 5, Private: 9 }; const card = (m) => ({ ...m, filled: true, vacant: false, name: nameOf(m), initial: nameOf(m)[0].toUpperCase(), rankIcon: 'ri ri-' + rslug(m.rank), discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', profile: 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });
         const tiers = [['High Command', ['Division Leader', 'High Command', 'Administration', 'Inspector']], ['High Rank', ['Captain']], ['United Security Employees', ['Deployment Lead', 'Sergeant', 'Corporal', 'Private First Class', 'Private', 'Cadet']], ['Advisors', ['Advisor']]];
-        return tiers.map(([title, ranks]) => { const people = []; let open = 0; ranks.forEach((r) => { const ms = s.members.filter((m) => m.rank === r); ms.forEach((m) => people.push(card(m))); const v = Math.max(0, (SLOTS[r] || 0) - ms.length); open += v; for (let i = 0; i < v; i++) people.push({ id: r + i, filled: false, vacant: true, rank: r, rankIcon: 'ri ri-' + rslug(r) }); });
-          const filled = people.filter((p) => p.filled).length; return { title, people, count: filled + (open ? ' · ' + open + ' open' : ''), show: people.length > 0 }; }).filter((t) => t.show); })()
+        return tiers.map(([title, ranks]) => { const people = [], groups = []; let open = 0; ranks.forEach((r) => { const start = people.length; const ms = s.members.filter((m) => m.rank === r); ms.forEach((m) => people.push(card(m))); const v = Math.max(0, (SLOTS[r] || 0) - ms.length); open += v; for (let i = 0; i < v; i++) people.push({ id: r + i, filled: false, vacant: true, rank: r, rankIcon: 'ri ri-' + rslug(r) }); if (people.length > start) groups.push({ rank: r, people: people.slice(start) }); });
+          const filled = people.filter((p) => p.filled).length; return { title, people, groups, count: filled + (open ? ' · ' + open + ' open' : ''), show: people.length > 0 }; }).filter((t) => t.show); })()
     };
     policy.forEach((p) => { s.extraRules.filter((r) => r.sec === p.id).forEach((r) => p.rules.push({ n: r.n, t: r.t, b: r.b })); });
     return {
