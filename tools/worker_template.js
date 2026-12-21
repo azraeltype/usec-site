@@ -123,11 +123,13 @@ export default {
         const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).concat(signins).find((m) => m.discordId === user.id);
         if (latest) { user.name = latest.nick || user.name; user.avatar = latest.discordAvatar || user.avatar; user.rank = latest.rank || user.rank; user.handle = latest.discord || user.handle; user.roblox = latest.roblox; }
       }
-      return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin } : { signedIn: false }, { status: user ? 200 : 401 });
+      return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
     if (path.startsWith("/api/")) {
-      if (!user) return Response.json({ error: "sign in first" }, { status: 401 });
+      // With the shield off, visitors may read the site (never change it)
+      const guestOk = !user && req.method === "GET" && (path === "/api/data" || path === "/api/roblox") && !(await shieldOn(env));
+      if (!user && !guestOk) return Response.json({ error: "sign in first" }, { status: 401 });
 
       if (path === "/api/data" && req.method === "GET") return Response.json(await loadAll(env));
 
@@ -144,6 +146,10 @@ export default {
         if (kind === "promote") {
           const ok = await setRank(env, body.discordId, body.rank);
           return Response.json(ok ? { ok: true } : { error: "Couldn't change roles. Is the bot's role above the rank roles?" }, { status: ok ? 200 : 400 });
+        }
+        if (kind === "settings") {
+          await env.USEC.put("settings", JSON.stringify({ shield: body.shield !== false }));
+          return Response.json({ ok: true });
         }
         if (!["contracts", "groups", "ledger", "rules", "members", "inventory", "rbxnames"].includes(kind)) return Response.json({ error: "unknown" }, { status: 404 });
         if (!Array.isArray(body.list)) return Response.json({ error: "send { list: [...] }" }, { status: 400 });
@@ -191,6 +197,9 @@ function pickRoblox(member, overrides) {
   if (overrides && overrides[member.user.id]) return overrides[member.user.id];
   const tokens = nameTokens(member), names = [member.user.username, member.user.global_name].filter(Boolean).map((x) => x.toLowerCase());
   return tokens.find((t) => names.includes(t.toLowerCase())) || tokens[0] || member.user.username;
+}
+async function shieldOn(env) {
+  try { return (JSON.parse((await env.USEC.get("settings")) || "{}")).shield !== false; } catch (e) { return true; }
 }
 async function getOverrides(env) {
   const o = {}; (JSON.parse((await env.USEC.get("rbxnames")) || "[]")).forEach(([id, name]) => { if (id && name) o[id] = name; }); return o;
@@ -261,6 +270,7 @@ async function loadAll(env) {
   const fix = (m) => (ov[m.discordId] && ov[m.discordId] !== m.roblox ? { ...m, roblox: ov[m.discordId], robloxAvatar: null, robloxProfile: null } : m);
   return {
     rbxnames: (await get("rbxnames")) || [],
+    shield: await shieldOn(env),
     roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).map(fix),
     rosterFull: synced.length > 0,
     rosterUpdated: await env.USEC.get("rosterUpdated"),

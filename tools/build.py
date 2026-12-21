@@ -129,6 +129,7 @@ function save(kind, payload) {
 }
 function persist(prev, next, changed) {
   for (const k in changed) if (KMAP[k] && prev[k] !== next[k]) save(KMAP[k], { list: next[k] });
+  if ('shield' in changed && prev.shield !== next.shield) save('settings', { shield: next.shield !== false });
   if (changed.members && prev.members !== next.members) {
     next.members.forEach((m) => { const old = (prev.members || []).find((x) => x.id === m.id); if (old && old.rank !== m.rank && m.discordId) save('promote', { discordId: m.discordId, rank: m.rank }); });
     const manual = (ms) => JSON.stringify(ms.filter((m) => !m.discordId && !m.seed));
@@ -163,12 +164,14 @@ window.__boot = function (Component) {
   comp.setState = (o, q) => { if (o && o.theme) { try { localStorage.setItem('usec-theme', o.theme); } catch (e) {} } origSet(o, q); };
   render();
   if (!LIVE) return;
-  fetch('/api/me').then((r) => (r.ok ? r.json() : null)).then((me) => {
+  fetch('/api/me').then((r) => r.json().then((j) => (r.ok ? j : { guest: true, shield: j && j.shield }))).catch(() => null).then((me) => {
     if (!me) return;
+    if (me.guest && me.shield !== false) return; // shield on: show the sign-in screen
+    if (me.guest) me = { guest: true, name: 'Guest', initial: 'G', rank: '' };
     comp.setState({ authed: true, admin: !!me.admin, me }, true);
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false;
       const synced = (d.roster || []).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
       if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
       else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name
