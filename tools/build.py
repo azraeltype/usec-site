@@ -50,8 +50,8 @@ body = rep(body, 'font-size: 20px; font-weight: 700" title="Roblox avatar">{{ m.
 disc_svg_start = '<span title="{{ m.discordLabel }}" style="position: absolute; right: -6px; bottom: -6px; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--text); color: var(--bg); border: 3px solid var(--surface)">'
 assert body.count(disc_svg_start) == 2
 body = body.replace(disc_svg_start, disc_svg_start.replace('border: 3px solid var(--surface)">', 'border: 3px solid var(--surface); overflow: hidden"><sc-if value="{{ m.hasDisc }}"><img src="{{ m.discordAvatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ m.noDisc }}">'))
-body = body.replace('</svg></span>\n</span>\n<div style="min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 16px; overflow-wrap: anywhere">',
-                    '</svg></sc-if></span>\n</span>\n<div style="min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 16px; overflow-wrap: anywhere">')
+body = body.replace('</svg></span></sc-if>\n</span>\n<div style="min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 16px; overflow-wrap: anywhere">',
+                    '</svg></sc-if></span></sc-if>\n</span>\n<div style="min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 16px; overflow-wrap: anywhere">')
 assert body.count('</svg></sc-if></span>') == 2
 # header: show the signed-in person's initial
 
@@ -64,10 +64,10 @@ script = rep(script, "avClass: 'av av-' + roblox, hasAvatar: !!RID[roblox], noAv
              "avClass: 'av av-' + roblox, rbxAvatar: RBX(roblox).avatar || '', hasRbx: !!RBX(roblox).avatar, hasAvatar: !!RID[roblox] && !RBX(roblox).avatar, noAvatar: !RID[roblox] && !RBX(roblox).avatar,")
 script = rep(script, "profile: RID[roblox] ?", "profile: RBX(roblox).profile ? RBX(roblox).profile : RID[roblox] ?")
 script = rep(script, "const nav = pages.map(", "const nav = pages.filter(([id]) => id !== 'manage' || s.admin).map(")
-script = rep(script, "discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', profile: 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });",
+script = rep(script, "discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', isLinked: !!m.discord, profile: 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });",
              "...(() => { const me = s.me || {}; const mine = !!me.id && (m.discordId === me.id || String(m.roblox || '').toLowerCase() === String(me.name || '').split(/[\\s|(]/)[0].toLowerCase());"
              " const handle = m.discord || (mine ? me.handle : ''), dav = m.discordAvatar || (mine ? me.avatar : ''), rav = m.robloxAvatar || RBX(m.roblox).avatar || '';"
-             " return { discordLabel: handle ? '@' + handle : 'Discord not linked', robloxAvatar: rav, discordAvatar: dav, hasRbx: !!rav, noRbx: !rav, hasDisc: !!dav, noDisc: !dav,"
+             " return { isLinked: !!(handle || dav || m.discordId), discordLabel: handle ? '@' + handle : 'Discord not linked', robloxAvatar: rav, discordAvatar: dav, hasRbx: !!rav, noRbx: !rav, hasDisc: !!dav, noDisc: !dav,"
              " profile: m.robloxProfile || RBX(m.roblox).profile || 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') }; })() });")
 # sheet members are seeds: never saved as manual members
 script = re.sub(r"(\{ id: \d+, discord: '', roblox: '[^']+', rank: '[^']+', joined: '[^']+')( \})", r"\1, seed: true\2", script)
