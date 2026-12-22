@@ -268,8 +268,7 @@ Continue with Discord
 <sc-if value="{{ pInventory }}" hint-placeholder-val="{{ false }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Inventory</h1>
 <p style="margin: 0 0 20px; max-width: 600px; color: var(--muted); font-size: 18px">Guns, equipment, attachments and ammo on hand, and what they buy and sell for. Logging an item movement in Manage → Treasury updates these counts on its own.</p>
-<sc-if value="{{ invAdmin }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goManageInv }}" class="gb" style="margin-bottom: 40px">Edit inventory in Manage</button></sc-if>
-<sc-if value="{{ readOnly }}" hint-placeholder-val="{{ true }}"><div style="height: 20px"></div></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px"><sc-if value="{{ canLog }}" hint-placeholder-val="{{ true }}"><button onClick="{{ openAddItem }}" class="pb" style="padding: 0 24px">Add an item</button></sc-if><sc-if value="{{ invAdmin }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goManageInv }}" class="gb">Edit inventory in Manage</button></sc-if></div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px; margin-bottom: 48px">
 <sc-for list="{{ invStats }}" as="c" hint-placeholder-count="3"><div class="itile" style="padding: 28px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)"><p style="margin: 0; color: var(--muted)">{{ c.label }}</p><p style="margin: 8px 0 4px; font-size: 36px; font-weight: 700; letter-spacing: -0.02em">{{ c.value }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ c.sub }}</p></div></sc-for>
 </div>
@@ -294,15 +293,7 @@ Continue with Discord
 </article>
 </sc-for>
 </div>
-<sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><form onSubmit="{{ addItem }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; padding: 28px; border-radius: 28px; background: var(--soft)">
-<h2 style="flex: 1 0 100%; margin: 0; font-size: 20px; font-weight: 700">Add an item</h2>
-<label class="lb" style="flex: 2 1 200px">Name<input class="f" name="name" required placeholder="e.g. Remington 870"></label>
-<label class="lb" style="flex: 1 1 150px">Category<select class="f" name="cat"><sc-for list="{{ catOptions }}" as="o" hint-placeholder-count="9"><option>{{ o.c }}</option></sc-for></select></label>
-<label class="lb" style="flex: 1 1 110px">In stock<input class="f" name="stock" inputmode="numeric" placeholder="0"></label>
-<label class="lb" style="flex: 1 1 120px">We buy for<input class="f" name="buy" inputmode="decimal" placeholder="$0"></label>
-<label class="lb" style="flex: 1 1 120px">We sell for<input class="f" name="sell" inputmode="decimal" placeholder="$0"></label>
-<button type="submit" class="pb" style="flex: 1 1 140px; padding: 0 24px">Add item</button>
-</form></sc-if>
+
 </sc-if>
 
 <sc-if value="{{ pHandbook }}" hint-placeholder-val="{{ false }}">
@@ -548,37 +539,11 @@ Continue with Discord
 
 <sc-if value="{{ mTreasury }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<form onSubmit="{{ logEntry }}" style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 18px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
 <h2 style="margin: 0; font-size: 20px; font-weight: 700">Log a bank entry</h2>
-<p style="margin: -10px 0 0; color: var(--muted); font-size: 14px">Tell a Captain or higher about a sale before logging it (policy 3.8).</p>
-<label class="lb">Entry name<input class="f" aria-label="Entry name" value="{{ dName }}" onChange="{{ setDName }}" placeholder="e.g. Gun Sale"></label>
-<div style="display: flex; flex-wrap: wrap; gap: 12px"><div role="group" aria-label="Money direction" style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft)"><sc-for list="{{ dirChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
-<div role="group" aria-label="Entry type" style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft)"><sc-for list="{{ typeChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
-<label class="lb">{{ dPartyLabel }}<input class="f" aria-label="Sold to or bought from" value="{{ dParty }}" onChange="{{ setDParty }}" placeholder="Roblox names or group"></label>
-<sc-if value="{{ dIsGeneral }}" hint-placeholder-val="{{ false }}"><label class="lb">Amount<input class="f" aria-label="Amount" inputmode="decimal" value="{{ dAmount }}" onChange="{{ setDAmount }}" placeholder="$0.00"></label></sc-if>
-<sc-if value="{{ dIsItem }}" hint-placeholder-val="{{ true }}">
-<div style="display: flex; flex-direction: column; gap: 12px">
-<p style="margin: 0; font-size: 14px; font-weight: 600">Itemized lines</p>
-<sc-for list="{{ dLines }}" as="ln" hint-placeholder-count="1">
-<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 20px; background: var(--soft)">
-<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
-<label class="lb" style="flex: 2 1 200px">Item<select class="f" aria-label="{{ ln.labelItem }}" value="{{ ln.item }}" onChange="{{ ln.setItem }}"><sc-for list="{{ itemOptions }}" as="o" hint-placeholder-count="14"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
-<label class="lb" style="flex: 0 1 90px">Qty<input class="f" aria-label="{{ ln.labelQty }}" inputmode="numeric" value="{{ ln.qty }}" onChange="{{ ln.setQty }}"></label>
-<label class="lb" style="flex: 1 1 120px">Unit price<input class="f" aria-label="{{ ln.labelUnit }}" inputmode="decimal" value="{{ ln.unit }}" onChange="{{ ln.setUnit }}" placeholder="$0"></label>
+<p style="margin: 0; color: var(--muted); font-size: 14px">Entries are logged on the Treasury page, where Sergeants and above can log them too. Remove entries here.</p>
+<button onClick="{{ goTreasuryLog }}" class="pb">Go to Treasury</button>
 </div>
-<sc-if value="{{ ln.isOther }}" hint-placeholder-val="{{ false }}"><label class="lb">Item name<input class="f" aria-label="{{ ln.labelName }}" value="{{ ln.name }}" onChange="{{ ln.setName }}" placeholder="What is it?"></label></sc-if>
-<sc-if value="{{ ln.showAtts }}" hint-placeholder-val="{{ false }}"><div><p style="margin: 0 0 8px; font-size: 13px; color: var(--muted)">Fitted attachments (added to each unit)</p><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ ln.atts }}" as="a" hint-placeholder-count="5"><button type="button" aria-pressed="{{ a.on }}" onClick="{{ a.go }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div></div></sc-if>
-<div style="display: flex; justify-content: space-between; align-items: center"><button type="button" onClick="{{ ln.remove }}" class="gb" style="min-height: 36px; font-size: 13px">Remove line</button><span style="font-weight: 700">{{ ln.lineTotal }}</span></div>
-</div>
-</sc-for>
-<button type="button" onClick="{{ addLine }}" class="gb" style="align-self: flex-start">+ Add line</button>
-<div role="group" aria-label="Stock" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); align-self: flex-start"><sc-for list="{{ stockChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
-</div>
-</sc-if>
-<label class="lb">Notes<textarea class="f" aria-label="Notes" rows="3" onChange="{{ setDNotes }}" style="padding: 12px 16px; resize: vertical" value="{{ dNotes }}"></textarea></label>
-<div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--soft)"><span style="color: var(--muted)">Total</span><span style="font-size: 22px; font-weight: 700">{{ dSign }}{{ dTotal }}</span></div>
-<div style="display: flex; gap: 10px"><button type="submit" class="pb" style="flex: 1">{{ logBtn }}</button><button type="button" onClick="{{ clearDraft }}" class="gb">Clear</button></div>
-</form>
 <div style="flex: 2 1 460px; min-width: 0">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 16px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Ledger</h2><span style="color: var(--muted)">Balance <b style="color: var(--text)">{{ balance }}</b></span></div>
 <sc-for list="{{ entryRows }}" as="l" hint-placeholder-count="8">
@@ -594,14 +559,11 @@ Continue with Discord
 
 <sc-if value="{{ mInventory }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<form onSubmit="{{ addItem }}" style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
 <h2 style="margin: 0; font-size: 20px; font-weight: 700">Add an item</h2>
-<label class="lb">Name<input class="f" name="name" required placeholder="e.g. Remington 870"></label>
-<label class="lb">Category<select class="f" name="cat"><sc-for list="{{ catOptions }}" as="o" hint-placeholder-count="10"><option>{{ o.c }}</option></sc-for></select></label>
-<label class="lb">In stock<input class="f" name="stock" inputmode="numeric" placeholder="0"></label>
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"><label class="lb">We buy for<input class="f" name="buy" inputmode="decimal" placeholder="$0"></label><label class="lb">We sell for<input class="f" name="sell" inputmode="decimal" placeholder="$0"></label></div>
-<button type="submit" class="pb">Add item</button>
-</form>
+<p style="margin: 0; color: var(--muted); font-size: 14px">New items are added on the Inventory page, where Sergeants and above can add them too. Edit stock, prices and categories here.</p>
+<button onClick="{{ goInventoryAdd }}" class="pb">Go to Inventory</button>
+</div>
 <div style="flex: 2 1 480px; min-width: 0">
 <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Items</h2><span style="color: var(--muted); font-size: 14px; white-space: nowrap">{{ mInvCount }}</span></div>
 <p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Changes save when you click out of a box. Stock can go below zero when more was sold than logged as bought.</p>
@@ -701,6 +663,18 @@ Continue with Discord
 <label class="lb">Contract title<input class="f" aria-label="Contract title" value="{{ bTitle }}" onChange="{{ setBTitle }}" placeholder="Optional, e.g. Robbery at the docks"></label>
 <div class="lb"><span>Suggested priority</span><div role="group" aria-label="Suggested priority" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 22px; background: var(--soft)"><sc-for list="{{ bPrios }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
 <button type="submit" class="pb">{{ sendLabel }}</button>
+</form>
+</div>
+</sc-if>
+<sc-if value="{{ addItemOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
+<form onSubmit="{{ addItem }}" role="dialog" aria-modal="true" aria-label="Add an item" class="pop" style="width: 100%; max-width: 520px; box-sizing: border-box; box-shadow: 0 24px 80px var(--shadow); display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><h2 style="margin: 0; font-size: 24px; font-weight: 700">Add an item</h2><button type="button" onClick="{{ closeAddItem }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
+<label class="lb">Name<input class="f" name="name" required placeholder="e.g. Remington 870"></label>
+<label class="lb">Category<select class="f" name="cat"><sc-for list="{{ catOptions }}" as="o" hint-placeholder-count="10"><option>{{ o.c }}</option></sc-for></select></label>
+<label class="lb">In stock<input class="f" name="stock" inputmode="numeric" placeholder="0"></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px"><label class="lb">We buy for<input class="f" name="buy" inputmode="decimal" placeholder="$0"></label><label class="lb">We sell for<input class="f" name="sell" inputmode="decimal" placeholder="$0"></label></div>
+<button type="submit" class="pb">{{ addItemBtn }}</button>
 </form>
 </div>
 </sc-if>
@@ -912,7 +886,7 @@ class Component extends DCLogic {
 
     // ---------- inventory + itemized bank entries ----------
     const inventory = {
-      pInventory: s.page === 'inventory', canEdit: false, readOnly: true, invAdmin: s.admin !== false, goManageInv: set({ page: 'manage', mt: 'inventory' }), goInventory: set({ page: 'inventory' }),
+      pInventory: s.page === 'inventory', addItemOpen: !!s.addItemOpen, openAddItem: () => this.setState({ addItemOpen: true }), closeAddItem: () => this.setState({ addItemOpen: false }), addItemBtn: s.adding ? 'Adding…' : 'Add item', goInventoryAdd: set({ page: 'inventory', addItemOpen: true }), goTreasuryLog: set({ page: 'treasury', logOpen: true }), canEdit: false, readOnly: true, invAdmin: s.admin !== false, goManageInv: set({ page: 'manage', mt: 'inventory' }), goInventory: set({ page: 'inventory' }),
       invChips: [['all', 'All', inv.length], ['guns', 'Guns', inv.filter((i) => isGun(i.cat)).length], ['equipment', 'Equipment', inv.filter((i) => i.cat === 'Equipment').length], ['attachments', 'Attachments', inv.filter((i) => i.cat === 'Attachment').length], ['ammo', 'Ammo', inv.filter((i) => i.cat === 'Ammo').length]]
         .map(([k, label, n]) => ({ label, n, style: chip(invFilter === k), go: () => this.setState({ invf: k }) })),
       invStats: [
@@ -946,7 +920,8 @@ class Component extends DCLogic {
       }),
       catOptions: CATS.map((c) => ({ c })),
       addItem: (e) => { const [o, f] = fields(e); if (!o.name) return; const num = (v) => { const n = parseFloat(String(v || '').replace(/[$,]/g, '')); return isFinite(n) ? n : null; };
-        setInv([...inv, { id: 'i' + Date.now(), name: o.name, cat: o.cat || 'Other', stock: o.stock === '' ? null : (parseInt(o.stock, 10) || 0), buy: num(o.buy), sell: num(o.sell), sold: 0, bought: 0 }]); f.reset(); say(o.name + ' added to inventory'); },
+        if (typeof window !== 'undefined' && window.USEC_ADDITEM) { if (this.state.adding) return; this.setState({ adding: true }); window.USEC_ADDITEM({ name: o.name, cat: o.cat || 'Other', stock: o.stock === '' ? null : (parseInt(o.stock, 10) || 0), buy: num(o.buy), sell: num(o.sell) }).then((res) => { this.setState({ invRaw: res.inventory, addItemOpen: false, adding: false }, true); say(o.name + ' added to inventory'); }).catch((err) => { this.setState({ adding: false }); say((err && err.message) || "Couldn't add that item"); }); return; }
+        setInv([...inv, { id: 'i' + Date.now(), name: o.name, cat: o.cat || 'Other', stock: o.stock === '' ? null : (parseInt(o.stock, 10) || 0), buy: num(o.buy), sell: num(o.sell), sold: 0, bought: 0 }]); f.reset(); this.setState({ addItemOpen: false }); say(o.name + ' added to inventory'); },
     };
 
     // the entry builder (Manage → Treasury)

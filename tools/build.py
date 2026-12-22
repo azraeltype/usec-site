@@ -126,6 +126,8 @@ const toast = (msg) => comp.setState({ toast: msg });
 const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules', invRaw: 'inventory', rbxNames: 'rbxnames' };
 window.USEC_LOG = (entry) => fetch('/api/ledger-entry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't log that entry"); return j; }));
+window.USEC_ADDITEM = (item) => fetch('/api/inventory-item', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) })
+  .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't add that item"); return j; }));
 window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't send that request"); return j; }));
 function save(kind, payload) {

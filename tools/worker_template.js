@@ -161,6 +161,23 @@ export default {
         return Response.json({ ledger, inventory });
       }
 
+      // Sergeant and up add new items to the inventory from the Inventory page
+      if (path === "/api/inventory-item" && req.method === "POST") {
+        if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
+        if (!user.admin && !LOG_RANKS.includes(await currentRank(env, user))) return Response.json({ error: "Only Sergeants and above can add items." }, { status: 403 });
+        const b = await req.json().catch(() => ({}));
+        const name = String(b.name || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60);
+        if (!name) return Response.json({ error: "Give the item a name." }, { status: 400 });
+        const CATS = ["Rifle", "SMG", "Pistol", "Revolver", "Shotgun", "Sniper", "Equipment", "Attachment", "Ammo", "Other"];
+        const price = (v) => { if (v == null || v === "") return null; const n = Number(v); return isFinite(n) && n >= 0 && n <= 1e7 ? Math.round(n * 100) / 100 : null; };
+        const stock = b.stock == null || b.stock === "" ? null : Math.max(-1e6, Math.min(1e6, parseInt(b.stock, 10) || 0));
+        const inventory = JSON.parse((await env.USEC.get("inventory")) || "null") || SEED.inventory;
+        if (inventory.some((x) => String(x.name).toLowerCase() === name.toLowerCase())) return Response.json({ error: name + " is already in the inventory." }, { status: 409 });
+        inventory.push({ id: "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, cat: CATS.includes(b.cat) ? b.cat : "Other", stock, buy: price(b.buy), sell: price(b.sell), sold: 0, bought: 0 });
+        await env.USEC.put("inventory", JSON.stringify(inventory));
+        return Response.json({ inventory });
+      }
+
       // A signed-in mercenary asks for a bounty or reports a group; admins review it in Manage
       if (path === "/api/request" && req.method === "POST") {
         if (!user) return Response.json({ error: "Sign in to send requests." }, { status: 401 });
