@@ -204,7 +204,7 @@ Continue with Discord
 </article>
 </sc-for>
 </div>
-<sc-if value="{{ bEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 64px; text-align: center; color: var(--muted)">No contracts match your search.</p></sc-if>
+<sc-if value="{{ bEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 64px; text-align: center; color: var(--muted)">{{ bEmptyText }}</p></sc-if>
 </sc-if>
 
 <sc-if value="{{ pIntel }}" hint-placeholder-val="{{ false }}">
@@ -230,7 +230,7 @@ Continue with Discord
 </button>
 </sc-for>
 </div>
-<sc-if value="{{ gEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 64px; text-align: center; color: var(--muted)">No groups match your search.</p></sc-if>
+<sc-if value="{{ gEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 64px; text-align: center; color: var(--muted)">{{ gEmptyText }}</p></sc-if>
 </sc-if>
 
 <sc-if value="{{ pTreasury }}" hint-placeholder-val="{{ false }}">
@@ -439,11 +439,11 @@ Continue with Discord
 
 <sc-if value="{{ pManage }}" hint-placeholder-val="{{ false }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Manage</h1>
-<p style="margin: 0 0 32px; max-width: 600px; color: var(--muted); font-size: 18px">Add, edit and remove what everyone sees. Changes show up across the site right away. Only USEC admins can open this page.</p>
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; padding: 24px 28px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
+<p style="margin: 0 0 32px; max-width: 600px; color: var(--muted); font-size: 18px">Add, edit and remove what everyone sees. Changes show up across the site right away. You only see the sections you have permission for.</p>
+<sc-if value="{{ isFullAdmin }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; padding: 24px 28px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
 <div style="flex: 1 1 260px; min-width: 0"><p style="margin: 0; font-weight: 700">Discord sign-in shield <span style="margin-left: 6px; padding: 3px 10px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 700">{{ shieldState }}</span></p><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">{{ shieldHelp }}</p></div>
 <button onClick="{{ toggleShield }}" aria-pressed="{{ shieldPressed }}" class="{{ shieldBtnClass }}" style="white-space: nowrap">{{ shieldBtn }}</button>
-</div>
+</div></sc-if>
 <div role="tablist" aria-label="Manage sections" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); margin-bottom: 48px"><sc-for list="{{ mTabs }}" as="t" hint-placeholder-count="5"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div>
 
 <sc-if value="{{ mMembers }}" hint-placeholder-val="{{ true }}">
@@ -513,6 +513,30 @@ Continue with Discord
 </div>
 <sc-if value="{{ hasDone }}" hint-placeholder-val="{{ false }}"><h2 style="margin: 0 0 12px; font-size: 20px; font-weight: 700">Recently decided</h2>
 <sc-for list="{{ doneReqs }}" as="r" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border)"><span style="min-width: 0"><span style="font-weight: 600">{{ r.label }}</span> <span style="color: var(--muted); font-size: 14px">· {{ r.kindLabel }} from {{ r.by }} · {{ r.when }}</span></span><span style="{{ r.statusPill }}">{{ r.status }}</span></div></sc-for></sc-if>
+</sc-if>
+
+<sc-if value="{{ mPermissions }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">By rank</h2>
+<p style="margin: 0 0 20px; max-width: 680px; color: var(--muted); font-size: 14px">Pick which Manage sections each rank can open. For example, give High Command Requests, Contracts and Intel so they can approve bounty and intel requests. Changes save right away. The sign-in shield and this page stay yours.</p>
+<div style="display: flex; flex-direction: column; margin-bottom: 48px">
+<sc-for list="{{ permRanks }}" as="r" hint-placeholder-count="5">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 0; border-top: 1px solid var(--border)">
+<span style="flex: 0 0 190px; display: inline-flex; align-items: center; gap: 10px; font-weight: 600"><span class="{{ r.rankIcon }}" aria-hidden="true"></span>{{ r.rank }}</span>
+<div role="group" aria-label="{{ r.rank }}" style="flex: 1 1 400px; display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ r.areas }}" as="a" hint-placeholder-count="7"><button type="button" onClick="{{ a.go }}" aria-pressed="{{ a.on }}" aria-label="{{ a.aria }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div>
+</div>
+</sc-for>
+</div>
+<h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Specific people</h2>
+<p style="margin: 0 0 16px; max-width: 680px; color: var(--muted); font-size: 14px">Give one person extra sections on top of their rank. Only people linked to Discord can be picked.</p>
+<label class="lb" style="max-width: 420px; margin-bottom: 16px">Add a person<select class="f" aria-label="Add a person" onChange="{{ addPermPerson }}"><sc-for list="{{ permPersonOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
+<sc-if value="{{ noLinkedPeople }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Nobody is linked to Discord yet. People appear here once they sign in or the bot syncs the roster.</p></sc-if>
+<sc-for list="{{ permPeople }}" as="u" hint-placeholder-count="1">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 0; border-top: 1px solid var(--border)">
+<span style="flex: 0 0 190px; font-weight: 600; overflow-wrap: anywhere">{{ u.name }}</span>
+<div role="group" aria-label="{{ u.name }}" style="flex: 1 1 400px; display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ u.areas }}" as="a" hint-placeholder-count="7"><button type="button" onClick="{{ a.go }}" aria-pressed="{{ a.on }}" aria-label="{{ a.aria }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div>
+<button onClick="{{ u.remove }}" aria-label="{{ u.lRemove }}" class="gb">Remove</button>
+</div>
+</sc-for>
 </sc-if>
 
 <sc-if value="{{ mIntel }}" hint-placeholder-val="{{ false }}">
@@ -876,7 +900,7 @@ class Component extends DCLogic {
 
     // ---------- inventory + itemized bank entries ----------
     const inventory = {
-      pInventory: s.page === 'inventory', addItemOpen: !!s.addItemOpen, openAddItem: () => this.setState({ addItemOpen: true }), closeAddItem: () => this.setState({ addItemOpen: false }), addItemBtn: s.adding ? 'Adding…' : 'Add item', goInventoryAdd: set({ page: 'inventory', addItemOpen: true }), goTreasuryLog: set({ page: 'treasury', logOpen: true }), canEdit: false, readOnly: true, invAdmin: s.admin !== false, goManageInv: set({ page: 'manage', mt: 'inventory' }), goInventory: set({ page: 'inventory' }),
+      pInventory: s.page === 'inventory', addItemOpen: !!s.addItemOpen, openAddItem: () => this.setState({ addItemOpen: true }), closeAddItem: () => this.setState({ addItemOpen: false }), addItemBtn: s.adding ? 'Adding…' : 'Add item', goInventoryAdd: set({ page: 'inventory', addItemOpen: true }), goTreasuryLog: set({ page: 'treasury', logOpen: true }), canEdit: false, readOnly: true, invAdmin: s.admin !== false || (s.perms || []).includes('inventory'), goManageInv: set({ page: 'manage', mt: 'inventory' }), goInventory: set({ page: 'inventory' }),
       invChips: [['all', 'All', inv.length], ['guns', 'Guns', inv.filter((i) => isGun(i.cat)).length], ['equipment', 'Equipment', inv.filter((i) => i.cat === 'Equipment').length], ['attachments', 'Attachments', inv.filter((i) => i.cat === 'Attachment').length], ['ammo', 'Ammo', inv.filter((i) => i.cat === 'Ammo').length]]
         .map(([k, label, n]) => ({ label, n, style: chip(invFilter === k), go: () => this.setState({ invf: k }) })),
       invStats: [
@@ -992,10 +1016,12 @@ class Component extends DCLogic {
     const tierOf = (r) => { const i = RANKS.indexOf(r); return i < 4 ? 'Base rank' : i < 6 ? 'Field supervisor' : i < 7 ? 'High rank' : i < 9 ? 'Command' : i < 11 ? 'Admin' : 'Advisor'; };
     const nameOf = (m) => String(m.roblox || m.discord || 'Member');
     const rslug = (r) => String(r || '').toLowerCase().replace(/[^a-z]/g, '');
-    const mtList = [['members', 'Members & ranks'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook']];
+    const mtList = [['members', 'Members & ranks'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['permissions', 'Permissions']];
+    const fullAdmin = s.admin !== false;
+    const canArea = (k) => fullAdmin || (k !== 'permissions' && (s.perms || []).includes(k));
     const manage = {
-      mTabs: mtList.map(([k, label]) => ({ label: k === 'requests' && (s.requests || []).some((r) => r.status === 'pending') ? label + ' (' + (s.requests || []).filter((r) => r.status === 'pending').length + ')' : label, on: s.mt === k ? 'true' : 'false', style: chip(s.mt === k), go: () => this.setState({ mt: k }) })),
-      mMembers: s.mt === 'members', mRequests: s.mt === 'requests', mContracts: s.mt === 'contracts', mIntel: s.mt === 'intel', mTreasury: s.mt === 'treasury', mInventory: s.mt === 'inventory', mHandbook: s.mt === 'handbook',
+      mTabs: mtList.filter(([k]) => canArea(k)).map(([k, label]) => ({ label: k === 'requests' && (s.requests || []).some((r) => r.status === 'pending') ? label + ' (' + (s.requests || []).filter((r) => r.status === 'pending').length + ')' : label, on: s.mt === k ? 'true' : 'false', style: chip(s.mt === k), go: () => this.setState({ mt: k }) })),
+      isFullAdmin: fullAdmin, mPermissions: s.mt === 'permissions' && fullAdmin, mMembers: s.mt === 'members', mRequests: s.mt === 'requests', mContracts: s.mt === 'contracts', mIntel: s.mt === 'intel', mTreasury: s.mt === 'treasury', mInventory: s.mt === 'inventory', mHandbook: s.mt === 'handbook',
       toast: s.toast, hasToast: !!s.toast,
       rankOptions: RANKS.map((r) => ({ r })), sectionOptions: policy.map((p) => ({ id: p.id, title: p.title })),
       addMember: (e) => { const [o, f] = fields(e); if (!o.discord && !o.roblox) return; this.setState({ members: [...s.members, { id: Date.now(), discord: o.discord, roblox: o.roblox, rank: o.rank || 'Cadet', joined: today + ', 2026' }] }); f.reset(); say('Added ' + (o.roblox || o.discord)); },
@@ -1085,12 +1111,14 @@ class Component extends DCLogic {
         hasImage: !isB && !!x.image, image: x.image || '', lines: lines.filter(([, v]) => v).map(([k, v]) => ({ k, v: String(v) })),
         lApprove: 'Approve ' + (x.title || x.roblox || x.name || 'request'), lDeny: 'Deny ' + (x.title || x.roblox || x.name || 'request'),
         approve: () => {
+          if (typeof window !== 'undefined' && window.USEC_DECIDE) { window.USEC_DECIDE(r.id, 'approved').then((res) => { this.setState({ requests: res.requests, bRaw: res.contracts, gRaw: res.groups }, true); say(isB ? 'Approved: contract posted' : 'Approved: group added to Intel'); }).catch((err) => say((err && err.message) || "Couldn't approve that")); return; }
           const o = { requests: reqs.map((q) => (q.id === r.id ? { ...q, status: 'approved', decidedAt: new Date().toISOString() } : q)) };
           if (isB) o.bRaw = [[x.title || 'Bounty on ' + x.roblox, x.reason || '', x.roblox, x.alias || '', x.assoc || '—', x.prio || 'medium', 'open', today, 'offline'], ...bRawNow];
           else o.gRaw = [...gRawNow, [x.name, x.leader || 'Unknown', x.area || '—', x.est || '?', normT(x.threat), normA(x.activity), { image: x.image || '', desc: x.desc || '' }]];
           this.setState(o); say(isB ? 'Approved: contract posted' : 'Approved: group added to Intel');
         },
-        deny: () => { this.setState({ requests: reqs.map((q) => (q.id === r.id ? { ...q, status: 'denied', decidedAt: new Date().toISOString() } : q)) }); say('Request denied'); } };
+        deny: () => { if (typeof window !== 'undefined' && window.USEC_DECIDE) { window.USEC_DECIDE(r.id, 'denied').then((res) => { this.setState({ requests: res.requests }, true); say('Request denied'); }).catch((err) => say((err && err.message) || "Couldn't deny that")); return; }
+          this.setState({ requests: reqs.map((q) => (q.id === r.id ? { ...q, status: 'denied', decidedAt: new Date().toISOString() } : q)) }); say('Request denied'); } };
     };
     const mine = (k) => reqs.filter((r) => r.kind === k && (!myId || (r.by && r.by.id === myId))).slice(0, 5).map(reqView);
     const og = s.openGroup == null ? null : G.find((g) => g.gi === s.openGroup);
@@ -1102,7 +1130,7 @@ class Component extends DCLogic {
       pendingReqs: reqs.filter((r) => r.status === 'pending').map(reqView), noPending: !reqs.some((r) => r.status === 'pending'),
       doneReqs: reqs.filter((r) => r.status !== 'pending').slice(0, 12).map(reqView), hasDone: reqs.some((r) => r.status !== 'pending'),
       // intel popup
-      hasGroup: !!og, grp: og || {}, closeGroup: () => this.setState({ openGroup: null }), editGroup: () => og && openIntel('edit', og), isAdminView: s.admin !== false && !(s.me && s.me.guest),
+      hasGroup: !!og, grp: og || {}, closeGroup: () => this.setState({ openGroup: null }), editGroup: () => og && openIntel('edit', og), isAdminView: (s.admin !== false || (s.perms || []).includes('intel')) && !(s.me && s.me.guest),
       // intel form
       hasIForm: !!iD, iTitle: iD ? (iD.mode === 'request' ? 'Report a group' : iD.mode === 'edit' ? 'Edit ' + (iD.name || 'group') : 'Add a group') : '',
       iIsRequest: !!iD && iD.mode === 'request', iSubmit: iD && iD.mode === 'request' ? (s.sending ? 'Sending…' : 'Send report') : iD && iD.mode === 'edit' ? 'Save changes' : 'Add group',
@@ -1120,9 +1148,28 @@ class Component extends DCLogic {
       setBTitle: (e) => setB({ title: e.target.value }), setBRoblox: (e) => setB({ roblox: e.target.value }), setBAlias: (e) => setB({ alias: e.target.value }),
       setBReason: (e) => setB({ reason: e.target.value }), setBAssoc: (e) => setB({ assoc: e.target.value }), saveBounty, closeBForm: () => this.setState({ bDraft: null }),
     };
+    // ---------- Manage → Permissions (admins only) ----------
+    const AREAS = [['members', 'Members & ranks'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook']];
+    const pc = s.permsCfg || { byRank: {}, byUser: {} };
+    const setPc = (o) => this.setState({ permsCfg: { ...(this.state.permsCfg || pc), ...o } });
+    const toggleIn = (list, k) => (list || []).includes(k) ? (list || []).filter((x) => x !== k) : [...(list || []), k];
+    const pchip = (on) => 'min-height: 36px; padding: 0 14px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (on ? 'background: var(--text); color: var(--bg); border: 1px solid var(--text)' : 'background: transparent; color: var(--text); border: 1px solid var(--border)');
+    const linkedPeople = (s.members || []).filter((m) => m.discordId);
+    const permsUI = {
+      permRanks: RANKS.slice().reverse().map((r) => ({ rank: r, rankIcon: 'ri ri-' + rslug(r), areas: AREAS.map(([k, label]) => { const on = ((pc.byRank || {})[r] || []).includes(k);
+        return { label, on: on ? 'true' : 'false', style: pchip(on), aria: label + ' for ' + r, go: () => { const cur = this.state.permsCfg || pc; const byRank = { ...(cur.byRank || {}) }; byRank[r] = toggleIn(byRank[r], k); if (!byRank[r].length) delete byRank[r]; setPc({ byRank }); } }; }) })),
+      permPeople: Object.entries(pc.byUser || {}).map(([id, v]) => ({ id, name: v.name || id, areas: AREAS.map(([k, label]) => { const on = (v.areas || []).includes(k);
+        return { label, on: on ? 'true' : 'false', style: pchip(on), aria: label + ' for ' + (v.name || id), go: () => { const cur = this.state.permsCfg || pc; const byUser = { ...(cur.byUser || {}) }; const u = { ...(byUser[id] || { name: v.name, areas: [] }) }; u.areas = toggleIn(u.areas, k); if (u.areas.length) byUser[id] = u; else delete byUser[id]; setPc({ byUser }); } }; }),
+        remove: () => { const cur = this.state.permsCfg || pc; const byUser = { ...(cur.byUser || {}) }; delete byUser[id]; setPc({ byUser }); say((v.name || 'They') + ' no longer has extra access'); }, lRemove: 'Remove ' + (v.name || id) })),
+      hasPermPeople: Object.keys(pc.byUser || {}).length > 0,
+      permPersonOpts: [{ id: '', label: 'Choose someone…' }].concat(linkedPeople.filter((m) => !(pc.byUser || {})[m.discordId]).map((m) => ({ id: m.discordId, label: nameOf(m) + ' · ' + m.rank }))),
+      addPermPerson: (e) => { const id = e.target.value; if (!id) return; const m = linkedPeople.find((x) => x.discordId === id); const cur = this.state.permsCfg || pc; setPc({ byUser: { ...(cur.byUser || {}), [id]: { name: m ? nameOf(m) : id, areas: ['requests'] } } }); say((m ? nameOf(m) : 'They') + ' can now review requests. Pick more sections below.'); },
+      noLinkedPeople: linkedPeople.length === 0,
+    };
+    const emptyTexts = { bEmptyText: B.length ? 'No contracts match your search.' : 'No contracts yet. Approved bounties show up here.', gEmptyText: G.length ? 'No groups match your search.' : 'No groups on watch yet. Approved intel reports show up here.' };
     const shieldOn = s.shield !== false;
     return {
-      ...manage, ...inventory, ...builder, ...requestsUI,
+      ...manage, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',

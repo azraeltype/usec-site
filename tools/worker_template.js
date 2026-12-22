@@ -134,7 +134,7 @@ export default {
         const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).concat(signins).find((m) => m.discordId === user.id);
         if (latest) { user.name = latest.nick || user.name; user.avatar = latest.discordAvatar || user.avatar; user.rank = latest.rank || user.rank; user.handle = latest.discord || user.handle; user.roblox = latest.roblox; }
       }
-      return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
+      return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
     if (path.startsWith("/api/")) {
@@ -142,7 +142,7 @@ export default {
       const guestOk = !user && req.method === "GET" && (path === "/api/data" || path === "/api/roblox") && !(await shieldOn(env));
       if (!user && !guestOk) return Response.json({ error: "sign in first" }, { status: 401 });
 
-      if (path === "/api/data" && req.method === "GET") return Response.json(await loadAll(env, user));
+      if (path === "/api/data" && req.method === "GET") return Response.json(await loadAll(env, user, await permsFor(env, user)));
 
       // Sergeant and up log income and outcome on the Treasury page; item movements move stock
       if (path === "/api/ledger-entry" && req.method === "POST") {
@@ -203,9 +203,14 @@ export default {
 
       // Manage: admins only. Body { list: [...] } replaces that whole list.
       if (path.startsWith("/api/manage/")) {
-        if (!user.admin) return Response.json({ error: "Only USEC admins can do that." }, { status: 403 });
         const kind = path.split("/")[3];
+        const area = AREA_OF[kind];
+        if (!user.admin && !(area && (await permsFor(env, user)).includes(area))) return Response.json({ error: "You don't have permission to change that." }, { status: 403 });
         const body = await req.json().catch(() => ({}));
+        if (kind === "permissions") {
+          await env.USEC.put("permissions", JSON.stringify(cleanPermConfig(body.config)));
+          return Response.json({ ok: true, config: await getPermConfig(env) });
+        }
         if (kind === "promote") {
           const ok = await setRank(env, body.discordId, body.rank);
           return Response.json(ok ? { ok: true } : { error: "Couldn't change roles. Is the bot's role above the rank roles?" }, { status: ok ? 200 : 400 });
@@ -215,9 +220,18 @@ export default {
           const list = JSON.parse((await env.USEC.get("requests")) || "[]");
           const r = list.find((x) => x.id === body.id);
           if (!r) return Response.json({ error: "That request is gone." }, { status: 404 });
+          if (r.status !== "pending") return Response.json({ error: "Someone already decided that request." }, { status: 409 });
           Object.assign(r, { status: body.status, decidedAt: new Date().toISOString(), decidedBy: user.name || user.id });
+          const contracts = JSON.parse((await env.USEC.get("contracts")) || "null") || SEED.contracts;
+          const groups = JSON.parse((await env.USEC.get("groups")) || "null") || SEED.groups;
+          if (body.status === "approved") {
+            const x = r.data || {};
+            const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+            if (r.kind === "bounty") { contracts.unshift([x.title || "Bounty on " + x.roblox, x.reason || "", x.roblox, x.alias || "", x.assoc || "—", x.prio || "medium", "open", today, "offline"]); await env.USEC.put("contracts", JSON.stringify(contracts)); }
+            else { groups.push([x.name, x.leader || "Unknown", x.area || "—", x.est || "?", x.threat || "low", x.activity || "active", { image: x.image || "", desc: x.desc || "" }]); await env.USEC.put("groups", JSON.stringify(groups)); }
+          }
           await env.USEC.put("requests", JSON.stringify(list));
-          return Response.json({ ok: true });
+          return Response.json({ ok: true, requests: list.slice(0, 200), contracts, groups });
         }
         if (kind === "settings") {
           await env.USEC.put("settings", JSON.stringify({ shield: body.shield !== false }));
@@ -354,6 +368,29 @@ async function clearBoardsOnce(env) {
   } catch (e) {}
 }
 
+// ---------- Manage permissions ----------
+// Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
+const AREAS = ["members", "requests", "contracts", "intel", "treasury", "inventory", "handbook"];
+const AREA_OF = { contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "members", rbxnames: "members", inventory: "inventory", requests: "requests" };
+async function getPermConfig(env) {
+  try { const c = JSON.parse((await env.USEC.get("permissions")) || "{}"); return { byRank: c.byRank || {}, byUser: c.byUser || {} }; } catch (e) { return { byRank: {}, byUser: {} }; }
+}
+async function permsFor(env, user) {
+  if (!user || user.guest) return [];
+  if (user.admin) return AREAS.slice();
+  const cfg = await getPermConfig(env), rank = await currentRank(env, user);
+  const set = new Set([...(cfg.byRank[rank] || []), ...((cfg.byUser[user.id] && cfg.byUser[user.id].areas) || [])]);
+  return AREAS.filter((a) => set.has(a));
+}
+function cleanPermConfig(c) {
+  const areas = (l) => [...new Set((Array.isArray(l) ? l : []).filter((a) => AREAS.includes(a)))];
+  const out = { byRank: {}, byUser: {} };
+  const rankNames = RANKS.map((r) => r.name);
+  Object.entries((c && c.byRank) || {}).forEach(([r, l]) => { if (rankNames.includes(r) && areas(l).length) out.byRank[r] = areas(l); });
+  Object.entries((c && c.byUser) || {}).slice(0, 100).forEach(([id, v]) => { if (/^\d{5,25}$/.test(id) && areas(v && v.areas).length) out.byUser[id] = { name: String((v && v.name) || "").slice(0, 60), areas: areas(v.areas) }; });
+  return out;
+}
+
 const LOG_RANKS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector", "Advisor"];
 // Their rank now (a promotion after sign-in counts), from the synced roster or their last visit
 async function currentRank(env, user) {
@@ -416,14 +453,15 @@ function cleanRequest(kind, d) {
   return { error: "Unknown request type." };
 }
 
-async function loadAll(env, user) {
+async function loadAll(env, user, perms) {
   const get = async (k) => JSON.parse((await env.USEC.get(k)) || "null");
   const synced = (await get("roster")) || [], signins = (await get("signins")) || [], ov = await getOverrides(env);
   const fix = (m) => (ov[m.discordId] && ov[m.discordId] !== m.roblox ? { ...m, roblox: ov[m.discordId], robloxAvatar: null, robloxProfile: null } : m);
   return {
     rbxnames: (await get("rbxnames")) || [],
     // admins see every request; everyone else only their own
-    requests: user && !user.guest ? ((await get("requests")) || []).filter((r) => user.admin || (r.by && r.by.id === user.id)).slice(0, 200) : [],
+    requests: user && !user.guest ? ((await get("requests")) || []).filter((r) => user.admin || (perms || []).includes("requests") || (r.by && r.by.id === user.id)).slice(0, 200) : [],
+    permissions: user && user.admin ? await getPermConfig(env) : undefined,
     shield: await shieldOn(env),
     roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank).map(fix),
     rosterFull: synced.length > 0,

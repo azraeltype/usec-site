@@ -63,7 +63,7 @@ script = rep(script, "]; const B = (s.bRaw || BRAW).map(", "]; const B = (s.bRaw
 script = rep(script, "avClass: 'av av-' + roblox, hasAvatar: !!RID[roblox], noAvatar: !RID[roblox],",
              "avClass: 'av av-' + roblox, rbxAvatar: RBX(roblox).avatar || '', hasRbx: !!RBX(roblox).avatar, hasAvatar: !!RID[roblox] && !RBX(roblox).avatar, noAvatar: !RID[roblox] && !RBX(roblox).avatar,")
 script = rep(script, "profile: RID[roblox] ?", "profile: RBX(roblox).profile ? RBX(roblox).profile : RID[roblox] ?")
-script = rep(script, "const nav = pages.map(", "const nav = pages.filter(([id]) => id !== 'manage' || s.admin).map(")
+script = rep(script, "const nav = pages.map(", "const nav = pages.filter(([id]) => id !== 'manage' || s.admin || (s.perms || []).length).map(")
 script = rep(script, "discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', isLinked: !!m.discord, profile: 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });",
              "...(() => { const me = s.me || {}; const mine = !!me.id && (m.discordId === me.id || String(m.roblox || '').toLowerCase() === String(me.name || '').split(/[\\s|(]/)[0].toLowerCase());"
              " const handle = m.discord || (mine ? me.handle : ''), dav = m.discordAvatar || (mine ? me.avatar : ''), rav = m.robloxAvatar || RBX(m.roblox).avatar || '';"
@@ -73,7 +73,7 @@ script = rep(script, "discordLabel: m.discord ? '@' + m.discord : 'Discord not l
 script = re.sub(r"(\{ id: \d+, discord: '', roblox: '[^']+', rank: '[^']+', joined: '[^']+')( \})", r"\1, seed: true\2", script)
 assert script.count("seed: true") == 16, script.count("seed: true")
 # Manage tab only for admins; non-admins who land on it go home
-script = rep(script, "pManage: s.page === 'manage',", "pManage: s.page === 'manage' && !!s.admin,")
+script = rep(script, "pManage: s.page === 'manage',", "pManage: s.page === 'manage' && !!(s.admin || (s.perms || []).length),")
 
 # seed lists for the server (so bot commands keep the existing entries)
 def grab(name):
@@ -128,6 +128,8 @@ window.USEC_LOG = (entry) => fetch('/api/ledger-entry', { method: 'POST', header
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't log that entry"); return j; }));
 window.USEC_ADDITEM = (item) => fetch('/api/inventory-item', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't add that item"); return j; }));
+window.USEC_DECIDE = (id, status) => fetch('/api/manage/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) })
+  .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't save that decision"); return j; }));
 window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't send that request"); return j; }));
 function save(kind, payload) {
@@ -138,7 +140,7 @@ function save(kind, payload) {
 function persist(prev, next, changed) {
   for (const k in changed) if (KMAP[k] && prev[k] !== next[k]) save(KMAP[k], { list: next[k] });
   if ('shield' in changed && prev.shield !== next.shield) save('settings', { shield: next.shield !== false });
-  if (changed.requests && prev.requests !== next.requests && next.admin !== false) (next.requests || []).forEach((r) => { const old = (prev.requests || []).find((x) => x.id === r.id); if (old && old.status === 'pending' && r.status !== 'pending') save('requests', { id: r.id, status: r.status }); });
+  if ('permsCfg' in changed && prev.permsCfg !== next.permsCfg) save('permissions', { config: next.permsCfg });
   if (changed.members && prev.members !== next.members) {
     next.members.forEach((m) => { const old = (prev.members || []).find((x) => x.id === m.id); if (old && old.rank !== m.rank && m.discordId) save('promote', { discordId: m.discordId, rank: m.rank }); });
     const manual = (ms) => JSON.stringify(ms.filter((m) => !m.discordId && !m.seed));
@@ -156,7 +158,11 @@ let renderFailed = false;
 function guardPage() { // only admins can open Manage, even from a link; visitors have no profile
   const s = comp.state;
   if (!s.authed) return;
-  if (s.page === 'manage' && !s.admin) s.page = 'home';
+  if (s.page === 'manage') {
+    const allowed = s.admin ? MANAGE_TABS : MANAGE_TABS.filter((t) => t !== 'permissions' && (s.perms || []).includes(t));
+    if (!allowed.length) s.page = 'home';
+    else if (!allowed.includes(s.mt)) s.mt = allowed[0];
+  }
   if (s.page === 'profile' && s.me && s.me.guest) s.page = 'home';
 }
 function render() {
@@ -182,7 +188,7 @@ function render() {
 const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; } };
 // ---------- page addresses: usec-orp.com/handbook, /treasury, /manage/requests ... ----------
 const PAGE_IDS = ['home', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage'];
-const MANAGE_TABS = ['members', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook'];
+const MANAGE_TABS = ['members', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'permissions'];
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
   const page = PAGE_IDS.includes(seg[0]) ? seg[0] : 'home';
@@ -220,10 +226,10 @@ window.__boot = function (Component) {
     if (!me) return;
     if (me.guest && me.shield !== false) return; // shield on: show the sign-in screen
     if (me.guest) me = { guest: true, name: 'Guest', initial: 'G', rank: '' };
-    comp.setState({ authed: true, admin: !!me.admin, me }, true);
+    comp.setState({ authed: true, admin: !!me.admin, perms: me.perms || [], me }, true);
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions;
       const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
       if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
       else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name
