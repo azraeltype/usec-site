@@ -84,7 +84,7 @@ seeds = {"contracts": grab("BRAW"), "ledger": grab("LRAW")}
 import json as _json
 seeds["names"] = _json.dumps(sorted(set(re.findall(r"roblox: '([^']+)', rank: '[^']+', joined:", script))))
 assert len(_json.loads(seeds["names"])) > 5, seeds["names"]
-gi = script.index("const GRAW = "); gj = script.index("]];", gi) + 2
+gi = script.index("const GRAW = "); gj = script.index(";", gi)
 seeds["groups"] = script[gi + len("const GRAW = "): gj]
 ii = script.index("const INVRAW = "); ij = script.index("}];", ii) + 2
 seeds["inventory"] = script[ii + len("const INVRAW = "): ij]

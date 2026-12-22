@@ -48,6 +48,7 @@ const COMMAND_RANKS = ["Division Leader", "High Command"]; // may use the comman
 
 export default {
   async fetch(req, env, ctx) {
+    await clearBoardsOnce(env);
     const url = new URL(req.url);
     const path = url.pathname;
 
@@ -252,6 +253,7 @@ export default {
 
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
+    await clearBoardsOnce(env);
     const full = await syncRoster(env);
     if (!full) await linkByName(env);
   },
@@ -334,6 +336,22 @@ async function syncRoster(env) {
 function rankOf(roles) {
   const r = RANKS.find((x) => roles.includes(x.role));
   return r ? r.name : null;
+}
+
+// One-time clean slate (asked for on Dec 22, 2026): every contract and group is cleared once.
+// What was there is kept under "backup:2026-12-22" so it can be brought back.
+let boardsCleared = false;
+async function clearBoardsOnce(env) {
+  if (boardsCleared) return;
+  try {
+    if (await env.USEC.get("cleared:2026-12-22")) { boardsCleared = true; return; }
+    const contracts = await env.USEC.get("contracts"), groups = await env.USEC.get("groups");
+    await env.USEC.put("backup:2026-12-22", JSON.stringify({ at: new Date().toISOString(), contracts: contracts ? JSON.parse(contracts) : "built-in list", groups: groups ? JSON.parse(groups) : "built-in list" }));
+    await env.USEC.put("contracts", "[]");
+    await env.USEC.put("groups", "[]");
+    await env.USEC.put("cleared:2026-12-22", "1");
+    boardsCleared = true;
+  } catch (e) {}
 }
 
 const LOG_RANKS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector", "Advisor"];

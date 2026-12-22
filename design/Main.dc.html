@@ -759,23 +759,13 @@ class Component extends DCLogic {
     const SL = { online: 'Online', ingame: 'In game', offline: 'Offline' };
     const dotStyle = (st, d) => 'display: inline-block; width: ' + d + 'px; height: ' + d + 'px; box-sizing: border-box; border-radius: 999px; border: 3px solid var(--surface); background: ' + (st === 'ingame' ? 'var(--st-ig)' : st === 'online' ? 'var(--st-on)' : 'var(--st-off)');
     const BRAW = [
-      ['Revenge', 'Attempted to shoot Afrokid2002x', 'Trips410', '', 'Falconi', 'medium', 'completed', 'Dec 12', 'online'],
-      ['Revenge', 'Attempted to jump afrokid2002x', 'noniesB2', '', 'Falconi', 'medium', 'completed', 'Dec 12', 'offline'],
-      ['Revenge', 'Attempted to shoot afrokid2002x', 'fishyw1mpy', 'N/A', 'Falconi Mafia', 'medium', 'completed', 'Dec 12', 'ingame'],
-      ['Snitches Get Stitches, Part 2', 'Snitched on USEC', 'KiethSnyder', '', '—', 'high', 'open', 'Dec 10', 'ingame'],
-      ['Snitches Get Stitches', 'Snitched on USEC', 'TheNathan444', '', '—', 'medium', 'open', '', 'online'],
-      ['Fuck Arxnel', 'They robbed engi and afro', 'Arxnel', 'N/a', 'N/a', 'critical', 'completed', '', 'offline'],
-      ['Resolved - BEAR Group', 'Tried to establish another mafia in USEC territory.', 'KrowTheShow', 'Silent', 'Formerly known as BEAR', 'high', 'completed', '', 'offline'],
-      ['Resolved - karuma1471', 'Posting weird-ass USEC pictures', 'karuma1471', 'Anime Lover', 'N/A', 'medium', 'completed', '', 'offline'],
-      ['Resolved - grumpy_cat563', 'Attempting to buy a USEC designated house and properties and continuously harassing USEC operators.', 'grumpy_cat563', 'Grumpy', 'N/A', 'medium', 'completed', '', 'online'],
-      ['Resolved - KrowTheShow', 'Threatening a USEC Captain in direct messages.', 'KrowTheShow', 'Krow or Silent', 'Payday', 'medium', 'completed', '', 'offline']
     ]; const B = (s.bRaw || BRAW).map(([title, reason, roblox, alias, assoc, prio, state, date, status], bi) => ({ bi, title, reason, roblox, alias, assoc, prio, state, date, status, profile: RID[roblox] ? 'https://www.roblox.com/users/' + RID[roblox] + '/profile' : 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(roblox), avClass: 'av av-' + roblox, hasAvatar: !!RID[roblox], noAvatar: !RID[roblox], statusLabel: SL[status], statusText: 'font-weight: 600; color: ' + (status === 'ingame' ? 'var(--st-ig-t)' : status === 'online' ? 'var(--st-on-t)' : 'var(--muted)'), dot: 'position: absolute; right: -3px; bottom: -3px; ' + dotStyle(status, 16), prioPill: pill(prio), statePill: pill(state), initial: roblox[0].toUpperCase(), meta: [alias, assoc].filter((x) => x && x !== '—' && !/^n\/a$/i.test(x)).join(' · ') || 'No known association',
       card: 'display: flex; flex-direction: column; gap: 16px; min-height: 220px; padding: 24px; border-radius: 24px; box-sizing: border-box; background: var(--surface); border: 1px solid ' + (state === 'open' ? 'var(--text)' : 'var(--border)') }));
     const bq = s.bq.toLowerCase();
     const bRows = B.filter((b) => (s.bf === 'all' || b.state === s.bf) && (!bq || (b.roblox + ' ' + b.alias + ' ' + b.assoc + ' ' + b.title).toLowerCase().includes(bq)));
     const bChips = ['all', 'open', 'completed'].map((k) => ({ label: k, n: k === 'all' ? B.length : B.filter((b) => b.state === k).length, style: chip(s.bf === k), go: () => this.setState({ bf: k }) }));
 
-    const GRAW = [['Falconi Crime Family', 'KingJuam11', '—', '16', 'severe', 'active'], ['Kia Boys', 'kingjosh45t', '—', '7', 'low', 'dormant'], ['Payday', 'Habloya', 'Shoreline County', '21', 'low', 'dormant']]; const THREATS = ['low', 'medium', 'high', 'severe'], ACTS = ['dormant', 'inactive', 'active'];
+    const GRAW = []; const THREATS = ['low', 'medium', 'high', 'severe'], ACTS = ['dormant', 'inactive', 'active'];
     const normT = (t) => ({ moderate: 'medium', elevated: 'high' })[t] || (THREATS.includes(t) ? t : 'low');
     const normA = (a) => (ACTS.includes(a) ? a : 'active');
     const G = (s.gRaw || GRAW)
