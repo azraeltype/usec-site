@@ -42,7 +42,7 @@ const RANKS = [
 const SITE_HTML = /*SITE_HTML*/null;
 const ASSETS = /*ASSETS*/null;
 // Starting data (used until something is saved)
-const SEED = { contracts: /*SEED_CONTRACTS*/null, groups: /*SEED_GROUPS*/null, ledger: /*SEED_LEDGER*/null, names: /*SEED_NAMES*/null };
+const SEED = { contracts: /*SEED_CONTRACTS*/null, groups: /*SEED_GROUPS*/null, ledger: /*SEED_LEDGER*/null, names: /*SEED_NAMES*/null, inventory: /*SEED_INVENTORY*/null };
 const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 const COMMAND_RANKS = ["Division Leader", "High Command"]; // may use the commands that change things
 
@@ -62,7 +62,13 @@ export default {
         client_id: CLIENT_ID, redirect_uri: env.REDIRECT_URI, response_type: "code",
         scope: "identify guilds.members.read", state, prompt: "none",
       });
-      return redirect(auth.toString(), cookie("usec_state", state, 600));
+      // where to go after signing in: only a page on this site
+      const next = url.searchParams.get("next") || "/";
+      const safeNext = /^\/[a-z]{0,20}(\/[a-z]{1,20})?$/.test(next) ? next : "/";
+      const h = new Headers({ Location: auth.toString() });
+      h.append("Set-Cookie", cookie("usec_state", state, 600));
+      h.append("Set-Cookie", cookie("usec_next", encodeURIComponent(safeNext), 600));
+      return new Response(null, { status: 302, headers: h });
     }
 
     if (path === "/auth/callback") {
@@ -100,7 +106,11 @@ export default {
         handle: member.user.username,
         exp: Date.now() + SESSION_HOURS * 3600 * 1000,
       });
-      return redirect("/", cookie("usec_session", session, SESSION_HOURS * 3600));
+      const back = decodeURIComponent(readCookie(req, "usec_next") || "%2F");
+      const h = new Headers({ Location: /^\/[a-z]{0,20}(\/[a-z]{1,20})?$/.test(back) ? back : "/" });
+      h.append("Set-Cookie", cookie("usec_session", session, SESSION_HOURS * 3600));
+      h.append("Set-Cookie", clearCookie("usec_next"));
+      return new Response(null, { status: 302, headers: h });
     }
 
     if (path === "/auth/logout") return redirect("/", clearCookie("usec_session"));
@@ -132,6 +142,24 @@ export default {
       if (!user && !guestOk) return Response.json({ error: "sign in first" }, { status: 401 });
 
       if (path === "/api/data" && req.method === "GET") return Response.json(await loadAll(env, user));
+
+      // Sergeant and up log income and outcome on the Treasury page; item movements move stock
+      if (path === "/api/ledger-entry" && req.method === "POST") {
+        if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
+        const rank = await currentRank(env, user);
+        if (!user.admin && !LOG_RANKS.includes(rank)) return Response.json({ error: "Only Sergeants and above can log bank entries." }, { status: 403 });
+        const built = buildLedgerEntry(await req.json().catch(() => ({})), user);
+        if (built.error) return Response.json({ error: built.error }, { status: 400 });
+        const ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger;
+        const inventory = JSON.parse((await env.USEC.get("inventory")) || "null") || SEED.inventory;
+        built.row[6] = Math.min(0, ...ledger.map((x) => Number(x[6]) || 0)) - 1;
+        ledger.unshift(built.row);
+        const touched = Object.keys(built.delta).length > 0;
+        if (touched) inventory.forEach((x) => { const dl = built.delta[x.id]; if (dl) { x.stock = (x.stock || 0) + dl; if (dl < 0) x.sold = (x.sold || 0) - dl; else x.bought = (x.bought || 0) + dl; } });
+        await env.USEC.put("ledger", JSON.stringify(ledger));
+        if (touched) await env.USEC.put("inventory", JSON.stringify(inventory));
+        return Response.json({ ledger, inventory });
+      }
 
       // A signed-in mercenary asks for a bounty or reports a group; admins review it in Manage
       if (path === "/api/request" && req.method === "POST") {
@@ -289,6 +317,46 @@ async function syncRoster(env) {
 function rankOf(roles) {
   const r = RANKS.find((x) => roles.includes(x.role));
   return r ? r.name : null;
+}
+
+const LOG_RANKS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector", "Advisor"];
+// Their rank now (a promotion after sign-in counts), from the synced roster or their last visit
+async function currentRank(env, user) {
+  const all = JSON.parse((await env.USEC.get("roster")) || "[]").concat(JSON.parse((await env.USEC.get("signins")) || "[]"));
+  const m = all.find((x) => x.discordId === user.id);
+  return (m && m.rank) || user.rank || null;
+}
+// Rebuild a bank entry from what was sent: the server works out the totals itself
+function buildLedgerEntry(b, user) {
+  const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const num = (v, max) => { const n = Number(v); return isFinite(n) && n >= 0 && n <= max ? Math.round(n * 100) / 100 : null; };
+  const name = t(b.name, 80);
+  if (!name) return { error: "Give the entry a name." };
+  const dir = b.dir === "out" ? "out" : "in", type = b.type === "general" ? "general" : "item";
+  let lines = [], total = 0;
+  if (type === "item") {
+    if (!Array.isArray(b.lines) || !b.lines.length) return { error: "Add at least one item." };
+    if (b.lines.length > 40) return { error: "Too many lines in one entry." };
+    for (const ln of b.lines) {
+      const item = t(ln && ln.item, 60), qty = num(ln && ln.qty, 100000), unit = num(ln && ln.unit, 1e7);
+      if (!item || qty == null || unit == null || qty !== Math.floor(qty)) return { error: "One of the item lines isn't filled in right." };
+      const atts = (Array.isArray(ln.atts) ? ln.atts : []).slice(0, 8).map((a) => ({ n: t(a && a.n, 40), p: num(a && a.p, 1e7) || 0, invId: a && a.invId ? t(a.invId, 40) : null })).filter((a) => a.n);
+      lines.push({ item, cat: t(ln.cat, 20) || "Other", invId: ln.invId ? t(ln.invId, 40) : null, qty, unit, atts });
+      total += qty * (unit + atts.reduce((s, a) => s + a.p, 0));
+    }
+  } else {
+    total = num(b.amount, 1e10);
+    if (total == null) return { error: "Enter an amount." };
+  }
+  const delta = {};
+  if (type === "item" && (b.stock === "remove" || b.stock === "add")) {
+    const sign = b.stock === "remove" ? -1 : 1;
+    lines.forEach((ln) => { if (ln.invId) delta[ln.invId] = (delta[ln.invId] || 0) + sign * ln.qty; ln.atts.forEach((a) => { if (a.invId) delta[a.invId] = (delta[a.invId] || 0) + sign * ln.qty; }); });
+  }
+  const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+  const row = [name, type === "item" ? lines.length + (lines.length === 1 ? " itemized line" : " itemized lines") : "General report", type, today, dir === "out" ? -1 : 1, Math.round(total * 100) / 100, 0,
+    { party: t(b.party, 80), partyLabel: dir === "in" ? "Sold to" : "Bought from", notes: t(b.notes, 500), lines, by: user.name || "" }];
+  return { row, delta };
 }
 
 // Check what a mercenary sent: plain text with length limits, a known threat/activity/priority, and a safe image

@@ -57,7 +57,7 @@ assert body.count('</svg></sc-if></span>') == 2
 
 # Script: real sign-in, live Roblox data, admin-only Manage
 script = rep(script, "signIn: set({ authed: true, page: 'home' }), signOut: set({ authed: false }),",
-             "signIn: () => { location.href = '/auth/login'; }, signOut: () => { location.href = '/auth/logout'; },")
+             "signIn: () => { location.href = '/auth/login?next=' + encodeURIComponent(location.pathname); }, signOut: () => { location.href = '/auth/logout'; },")
 script = rep(script, "    const SL = {", "    const RBX = (n) => (s.rbx || {})[String(n).toLowerCase()] || {};\n    const SL = {")
 script = rep(script, "]; const B = (s.bRaw || BRAW).map(", "]; const B = (s.bRaw || BRAW).map((r) => (RBX(r[2]).status ? [...r.slice(0, 8), RBX(r[2]).status] : r)).map(")
 script = rep(script, "avClass: 'av av-' + roblox, hasAvatar: !!RID[roblox], noAvatar: !RID[roblox],",
@@ -86,6 +86,8 @@ seeds["names"] = _json.dumps(sorted(set(re.findall(r"roblox: '([^']+)', rank: '[
 assert len(_json.loads(seeds["names"])) > 5, seeds["names"]
 gi = script.index("const GRAW = "); gj = script.index("]];", gi) + 2
 seeds["groups"] = script[gi + len("const GRAW = "): gj]
+ii = script.index("const INVRAW = "); ij = script.index("}];", ii) + 2
+seeds["inventory"] = script[ii + len("const INVRAW = "): ij]
 
 RUNTIME = r"""
 (function(){
@@ -122,6 +124,8 @@ function el(node, sc) {
 let comp, lastKey, frame;
 const toast = (msg) => comp.setState({ toast: msg });
 const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules', invRaw: 'inventory', rbxNames: 'rbxnames' };
+window.USEC_LOG = (entry) => fetch('/api/ledger-entry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) })
+  .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't log that entry"); return j; }));
 window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't send that request"); return j; }));
 function save(kind, payload) {
@@ -147,7 +151,14 @@ class DCLogic {
 window.DCLogic = DCLogic;
 function schedule() { cancelAnimationFrame(frame); frame = requestAnimationFrame(render); }
 let renderFailed = false;
+function guardPage() { // only admins can open Manage, even from a link; visitors have no profile
+  const s = comp.state;
+  if (!s.authed) return;
+  if (s.page === 'manage' && !s.admin) s.page = 'home';
+  if (s.page === 'profile' && s.me && s.me.guest) s.page = 'home';
+}
 function render() {
+  if (LIVE) guardPage();
   let vals;
   try { vals = comp.renderVals(); } catch (e) {
     console.error(e);
@@ -163,15 +174,44 @@ function render() {
   app.querySelectorAll('form [name]').forEach((f) => { if (typed[f.name] && f.tagName !== 'SELECT') f.value = typed[f.name]; });
   const s = comp.state, k = [s.authed, s.page, s.hb, s.mt].join('|');
   if (k !== lastKey) { app.querySelectorAll('main').forEach((m) => m.classList.add('anim')); lastKey = k; }
+  if (LIVE) syncAddress();
   if (key) { const t = app.querySelector('[aria-label="' + CSS.escape(key) + '"],[name="' + CSS.escape(key) + '"]'); if (t) { t.focus({ preventScroll: true }); if (sel && t.setSelectionRange) try { t.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
 }
 const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; } };
+// ---------- page addresses: usec-orp.com/handbook, /treasury, /manage/requests ... ----------
+const PAGE_IDS = ['home', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage'];
+const MANAGE_TABS = ['members', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook'];
+function routeFromPath(path) {
+  const seg = path.toLowerCase().split('/').filter(Boolean);
+  const page = PAGE_IDS.includes(seg[0]) ? seg[0] : 'home';
+  const o = { page };
+  if (page === 'manage') o.mt = MANAGE_TABS.includes(seg[1]) ? seg[1] : 'members';
+  return o;
+}
+function pathFromState(s) {
+  if (!s.authed || !s.page || s.page === 'home') return '/';
+  if (s.page === 'manage') return '/manage' + (s.mt && s.mt !== 'members' ? '/' + s.mt : '');
+  return '/' + s.page;
+}
+let routing = false;
+function syncAddress() {
+  const s = comp.state;
+  if (!s.authed) return; // keep the link they opened while the sign-in screen shows
+  const want = pathFromState(comp.state);
+  if (location.pathname !== want) {
+    try { history[routing ? 'replaceState' : 'pushState']({}, '', want + location.search.replace(/[?&]denied=[^&]*/, '').replace(/^&/, '?')); } catch (e) {}
+    if (!routing) window.scrollTo(0, 0);
+  }
+  routing = false;
+}
+window.addEventListener('popstate', () => { routing = true; comp.setState(Object.assign({ menu: false, openGroup: null, openEntry: null }, routeFromPath(location.pathname)), true); });
 window.__boot = function (Component) {
   const denied = new URLSearchParams(location.search).get('denied');
   comp = new Component({ signInScreen: denied === 'norole' ? 'Missing role' : denied === 'noserver' ? 'Not in server' : 'Sign in' });
   try { const t = localStorage.getItem('usec-theme'); if (t) comp.state.theme = t; } catch (e) {}
   const origSet = comp.setState.bind(comp);
   comp.setState = (o, q) => { if (o && o.theme) { try { localStorage.setItem('usec-theme', o.theme); } catch (e) {} } origSet(o, q); };
+  Object.assign(comp.state, routeFromPath(location.pathname)); routing = true;
   render();
   if (!LIVE) return;
   fetch('/api/me').then((r) => r.json().then((j) => (r.ok ? j : { guest: true, shield: j && j.shield }))).catch(() => null).then((me) => {
@@ -239,6 +279,6 @@ html = site(False)
 worker = open(f"{ROOT}/tools/worker_template.js").read()
 worker = worker.replace("/*SITE_HTML*/null", json.dumps(html))
 worker = worker.replace("/*ASSETS*/null", json.dumps({k: [t, d] for k, (t, d) in assets.items()}))
-worker = worker.replace("/*SEED_CONTRACTS*/null", seeds["contracts"]).replace("/*SEED_GROUPS*/null", seeds["groups"]).replace("/*SEED_LEDGER*/null", seeds["ledger"]).replace("/*SEED_NAMES*/null", seeds["names"])
+worker = worker.replace("/*SEED_CONTRACTS*/null", seeds["contracts"]).replace("/*SEED_GROUPS*/null", seeds["groups"]).replace("/*SEED_LEDGER*/null", seeds["ledger"]).replace("/*SEED_NAMES*/null", seeds["names"]).replace("/*SEED_INVENTORY*/null", seeds["inventory"])
 open(f"{ROOT}/src/worker.js", "w").write(worker)
 print("ok", len(html), len(worker))

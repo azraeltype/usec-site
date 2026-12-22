@@ -235,7 +235,8 @@ Continue with Discord
 
 <sc-if value="{{ pTreasury }}" hint-placeholder-val="{{ false }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Treasury</h1>
-<p style="margin: 0 0 40px; max-width: 560px; color: var(--muted); font-size: 18px">Our balance, what's come in and gone out, and every item movement on record.</p>
+<p style="margin: 0 0 24px; max-width: 560px; color: var(--muted); font-size: 18px">Our balance, what's come in and gone out, and every item movement on record.</p>
+<sc-if value="{{ canLog }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 40px"><button onClick="{{ openLog }}" class="pb" style="padding: 0 24px">Log an entry</button><span style="color: var(--muted); font-size: 14px">Sergeant and up. Item movements update the inventory.</span></div></sc-if>
 <section class="hero" style="padding: 40px; border-radius: 32px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px var(--shadow); margin-bottom: 56px">
 <p style="margin: 0; color: var(--muted)">Available balance</p>
 <p style="margin: 8px 0 32px; font-size: clamp(30px, 9vw, 64px); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em">{{ balance }}</p>
@@ -576,7 +577,7 @@ Continue with Discord
 </sc-if>
 <label class="lb">Notes<textarea class="f" aria-label="Notes" rows="3" onChange="{{ setDNotes }}" style="padding: 12px 16px; resize: vertical" value="{{ dNotes }}"></textarea></label>
 <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--soft)"><span style="color: var(--muted)">Total</span><span style="font-size: 22px; font-weight: 700">{{ dSign }}{{ dTotal }}</span></div>
-<div style="display: flex; gap: 10px"><button type="submit" class="pb" style="flex: 1">Log entry</button><button type="button" onClick="{{ clearDraft }}" class="gb">Clear</button></div>
+<div style="display: flex; gap: 10px"><button type="submit" class="pb" style="flex: 1">{{ logBtn }}</button><button type="button" onClick="{{ clearDraft }}" class="gb">Clear</button></div>
 </form>
 <div style="flex: 2 1 460px; min-width: 0">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 16px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Ledger</h2><span style="color: var(--muted)">Balance <b style="color: var(--text)">{{ balance }}</b></span></div>
@@ -700,6 +701,41 @@ Continue with Discord
 <label class="lb">Contract title<input class="f" aria-label="Contract title" value="{{ bTitle }}" onChange="{{ setBTitle }}" placeholder="Optional, e.g. Robbery at the docks"></label>
 <div class="lb"><span>Suggested priority</span><div role="group" aria-label="Suggested priority" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 22px; background: var(--soft)"><sc-for list="{{ bPrios }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
 <button type="submit" class="pb">{{ sendLabel }}</button>
+</form>
+</div>
+</sc-if>
+<sc-if value="{{ logOpenNow }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
+<form onSubmit="{{ logEntry }}" role="dialog" aria-modal="true" aria-label="Log a bank entry" class="pop" style="width: 100%; max-width: 680px; box-sizing: border-box; box-shadow: 0 24px 80px var(--shadow); display: flex; flex-direction: column; gap: 18px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><h2 style="margin: 0; font-size: 24px; font-weight: 700">Log a bank entry</h2><button type="button" onClick="{{ closeLog }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
+<p style="margin: -10px 0 0; color: var(--muted); font-size: 14px">Tell a Captain or higher about a sale before logging it (policy 3.8).</p>
+<label class="lb">Entry name<input class="f" aria-label="Entry name" value="{{ dName }}" onChange="{{ setDName }}" placeholder="e.g. Gun Sale"></label>
+<div style="display: flex; flex-wrap: wrap; gap: 12px"><div role="group" aria-label="Money direction" style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft)"><sc-for list="{{ dirChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+<div role="group" aria-label="Entry type" style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft)"><sc-for list="{{ typeChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<label class="lb">{{ dPartyLabel }}<input class="f" aria-label="Sold to or bought from" value="{{ dParty }}" onChange="{{ setDParty }}" placeholder="Roblox names or group"></label>
+<sc-if value="{{ dIsGeneral }}" hint-placeholder-val="{{ false }}"><label class="lb">Amount<input class="f" aria-label="Amount" inputmode="decimal" value="{{ dAmount }}" onChange="{{ setDAmount }}" placeholder="$0.00"></label></sc-if>
+<sc-if value="{{ dIsItem }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0; font-size: 14px; font-weight: 600">Itemized lines</p>
+<sc-for list="{{ dLines }}" as="ln" hint-placeholder-count="1">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 20px; background: var(--soft)">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+<label class="lb" style="flex: 2 1 200px">Item<select class="f" aria-label="{{ ln.labelItem }}" value="{{ ln.item }}" onChange="{{ ln.setItem }}"><sc-for list="{{ itemOptions }}" as="o" hint-placeholder-count="14"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
+<label class="lb" style="flex: 0 1 90px">Qty<input class="f" aria-label="{{ ln.labelQty }}" inputmode="numeric" value="{{ ln.qty }}" onChange="{{ ln.setQty }}"></label>
+<label class="lb" style="flex: 1 1 120px">Unit price<input class="f" aria-label="{{ ln.labelUnit }}" inputmode="decimal" value="{{ ln.unit }}" onChange="{{ ln.setUnit }}" placeholder="$0"></label>
+</div>
+<sc-if value="{{ ln.isOther }}" hint-placeholder-val="{{ false }}"><label class="lb">Item name<input class="f" aria-label="{{ ln.labelName }}" value="{{ ln.name }}" onChange="{{ ln.setName }}" placeholder="What is it?"></label></sc-if>
+<sc-if value="{{ ln.showAtts }}" hint-placeholder-val="{{ false }}"><div><p style="margin: 0 0 8px; font-size: 13px; color: var(--muted)">Fitted attachments (added to each unit)</p><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ ln.atts }}" as="a" hint-placeholder-count="5"><button type="button" aria-pressed="{{ a.on }}" onClick="{{ a.go }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div></div></sc-if>
+<div style="display: flex; justify-content: space-between; align-items: center"><button type="button" onClick="{{ ln.remove }}" class="gb" style="min-height: 36px; font-size: 13px">Remove line</button><span style="font-weight: 700">{{ ln.lineTotal }}</span></div>
+</div>
+</sc-for>
+<button type="button" onClick="{{ addLine }}" class="gb" style="align-self: flex-start">+ Add line</button>
+<div role="group" aria-label="Stock" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); align-self: flex-start"><sc-for list="{{ stockChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+</div>
+</sc-if>
+<label class="lb">Notes<textarea class="f" aria-label="Notes" rows="3" onChange="{{ setDNotes }}" style="padding: 12px 16px; resize: vertical" value="{{ dNotes }}"></textarea></label>
+<div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--soft)"><span style="color: var(--muted)">Total</span><span style="font-size: 22px; font-weight: 700">{{ dSign }}{{ dTotal }}</span></div>
+<div style="display: flex; gap: 10px"><button type="submit" class="pb" style="flex: 1">{{ logBtn }}</button><button type="button" onClick="{{ clearDraft }}" class="gb">Clear</button></div>
 </form>
 </div>
 </sc-if>
@@ -916,7 +952,8 @@ class Component extends DCLogic {
     // the entry builder (Manage → Treasury)
     const blankLine = () => ({ k: Date.now() + Math.random(), item: '', name: '', qty: '1', unit: '', atts: [] });
     const d = s.draft || { name: '', dir: 'in', type: 'item', stock: 'auto', party: '', notes: '', amount: '', lines: [blankLine()] };
-    const setD = (o) => this.setState({ draft: { ...d, ...o } });
+    const setD = (o) => this.setState({ draft: { ...(this.state.draft || d), ...o } });
+    const curD = () => this.state.draft || d;
     const attItems = inv.filter((i) => i.cat === 'Attachment');
     const priceFor = (it) => (it ? (d.dir === 'in' ? it.sell : it.buy) : null);
     const lineCalc = (ln) => { const q = Math.max(0, parseInt(ln.qty, 10) || 0), u = parseFloat(String(ln.unit).replace(/[$,]/g, '')) || 0; const a = ln.atts.reduce((t, id) => t + ((attItems.find((x) => x.id === id) || {}).sell || 0), 0); return { q, u, a, total: q * (u + a) }; };
@@ -930,16 +967,17 @@ class Component extends DCLogic {
       typeChips: [['item', 'Item movement'], ['general', 'General report']].map(([k, label]) => ({ label, style: chip(d.type === k), go: () => setD({ type: k }) })),
       stockChips: [['auto', d.dir === 'in' ? 'Remove from stock' : 'Add to stock'], ['none', "Don't change stock"]].map(([k, label]) => ({ label, style: chip((d.stock === 'none' ? 'none' : 'auto') === k), go: () => setD({ stock: k }) })),
       itemOptions: [{ id: '', label: 'Choose an item…' }].concat(inv.filter((i) => i.cat !== 'Attachment').map((i) => ({ id: i.id, label: i.name + ' · ' + i.cat })), [{ id: 'other', label: 'Other (type a name)' }]),
-      dLines: d.lines.map((ln, idx) => { const c = lineCalc(ln); const it = inv.find((x) => x.id === ln.item); const upd = (o) => setD({ lines: d.lines.map((x, j) => (j === idx ? { ...x, ...o } : x)) });
+      dLines: d.lines.map((ln, idx) => { const c = lineCalc(ln); const it = inv.find((x) => x.id === ln.item); const upd = (o) => setD({ lines: curD().lines.map((x, j) => (j === idx ? { ...x, ...o } : x)) });
         return { num: idx + 1, item: ln.item, name: ln.name, qty: ln.qty, unit: ln.unit, isOther: ln.item === 'other', showAtts: !!(it && isGun(it.cat)) && attItems.length > 0, lineTotal: money0(c.total),
           labelItem: 'Line ' + (idx + 1) + ' item', labelName: 'Line ' + (idx + 1) + ' name', labelQty: 'Line ' + (idx + 1) + ' quantity', labelUnit: 'Line ' + (idx + 1) + ' unit price',
           setItem: (e) => { const id = e.target.value; const it2 = inv.find((x) => x.id === id); upd({ item: id, name: it2 ? it2.name : '', unit: it2 ? String(priceFor(it2) ?? '') : ln.unit, atts: [] }); },
           setName: (e) => upd({ name: e.target.value }), setQty: (e) => upd({ qty: e.target.value }), setUnit: (e) => upd({ unit: e.target.value }),
-          atts: attItems.map((a) => { const on = ln.atts.includes(a.id); return { label: a.name + ' · ' + money0(a.sell), style: 'min-height: 36px; padding: 0 12px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (on ? 'background: var(--text); color: var(--bg); border: 1px solid var(--text)' : 'background: transparent; color: var(--text); border: 1px solid var(--border)'), on: on ? 'true' : 'false', go: () => upd({ atts: on ? ln.atts.filter((x) => x !== a.id) : [...ln.atts, a.id] }) }; }),
-          remove: () => setD({ lines: d.lines.length > 1 ? d.lines.filter((_, j) => j !== idx) : [blankLine()] }) }; }),
-      addLine: () => setD({ lines: [...d.lines, blankLine()] }),
+          atts: attItems.map((a) => { const on = ln.atts.includes(a.id); return { label: a.name + ' · ' + money0(a.sell), style: 'min-height: 36px; padding: 0 12px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (on ? 'background: var(--text); color: var(--bg); border: 1px solid var(--text)' : 'background: transparent; color: var(--text); border: 1px solid var(--border)'), on: on ? 'true' : 'false', go: () => { const cl = curD().lines[idx] || ln; const has = cl.atts.includes(a.id); upd({ atts: has ? cl.atts.filter((x) => x !== a.id) : [...cl.atts, a.id] }); } }; }),
+          remove: () => { const ls = curD().lines; setD({ lines: ls.length > 1 ? ls.filter((_, j) => j !== idx) : [blankLine()] }); } }; }),
+      addLine: () => setD({ lines: [...curD().lines, blankLine()] }),
       logEntry: (e) => {
         e.preventDefault();
+        if (this.state.draft && this.state.draft !== d) { this.setState({}); setTimeout(() => this.renderVals().logEntry({ preventDefault() {} }), 0); return; }
         if (!d.name.trim()) { say('Give the entry a name'); return; }
         const lines = d.type === 'item' ? d.lines.filter((ln) => (ln.item && ln.item !== 'other') || ln.name.trim()).map((ln) => { const it = inv.find((x) => x.id === ln.item); const c = lineCalc(ln);
           return { item: it ? it.name : ln.name.trim(), cat: it ? it.cat : 'Other', invId: it ? it.id : null, qty: c.q, unit: c.u, atts: ln.atts.map((id) => { const a = attItems.find((x) => x.id === id); return a ? { n: a.name, p: a.sell || 0, invId: a.id } : null; }).filter(Boolean) }; }) : [];
@@ -953,9 +991,21 @@ class Component extends DCLogic {
           lines.forEach((ln) => { if (ln.invId) delta[ln.invId] = (delta[ln.invId] || 0) + sign * ln.qty; ln.atts.forEach((a) => { if (a.invId) delta[a.invId] = (delta[a.invId] || 0) + sign * ln.qty; }); });
           if (Object.keys(delta).length) o.invRaw = inv.map((x) => (delta[x.id] ? { ...x, stock: (x.stock || 0) + delta[x.id], sold: (x.sold || 0) + (delta[x.id] < 0 ? -delta[x.id] : 0), bought: (x.bought || 0) + (delta[x.id] > 0 ? delta[x.id] : 0) } : x));
         }
+        if (typeof window !== 'undefined' && window.USEC_LOG) {
+          if (this.state.logging) return;
+          this.setState({ logging: true });
+          window.USEC_LOG({ name: d.name.trim(), dir: d.dir, type: d.type, party: d.party.trim(), notes: d.notes.trim(), amount: d.type === 'general' ? total : 0, stock: d.type === 'item' ? stockMode : 'none', lines })
+            .then((res) => { this.setState({ lRaw: res.ledger, invRaw: res.inventory, draft: null, logOpen: false, logging: false }, true); say('Entry logged' + (d.type === 'item' && stockMode !== 'none' ? ' and stock updated' : '')); })
+            .catch((err) => { this.setState({ logging: false }); say((err && err.message) || "Couldn't log that entry"); });
+          return;
+        }
+        o.logOpen = false;
         this.setState(o); say('Entry logged' + (o.invRaw ? ' and stock updated' : ''));
       },
       clearDraft: () => this.setState({ draft: null }),
+      canLog: s.admin !== false || ['Sergeant', 'Deployment Lead', 'Captain', 'High Command', 'Division Leader', 'Administration', 'Inspector', 'Advisor'].includes((s.me && s.me.rank) || ''),
+      logOpenNow: !!s.logOpen, openLog: () => this.setState({ logOpen: true }), closeLog: () => this.setState({ logOpen: false }),
+      logBtn: s.logging ? 'Logging…' : 'Log entry',
     };
 
     // entry detail (opens from the Treasury list)
