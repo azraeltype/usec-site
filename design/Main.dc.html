@@ -36,7 +36,7 @@ main>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}main>*:nth-child(2){ani
 article,.lift{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,border-color .3s}article:hover,.lift:hover{transform:translateY(-3px);box-shadow:0 16px 40px var(--shadow)}
 button,a,select,input{transition:background-color .2s,color .2s,opacity .2s,box-shadow .2s,transform .15s,border-color .2s}button:active{transform:scale(.97)}.pop{animation:pop .6s cubic-bezier(.2,.7,.2,1) both}.toast{animation:toast .35s cubic-bezier(.2,.7,.2,1) both}
 .f{width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit}.lb{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.pb{min-height:52px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}.gb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}.gb:hover{background:var(--soft)}.nav-full{display:flex}.nav-btn{display:none}@media (max-width:1180px){.nav-full{display:none}.nav-btn{display:inline-flex}}@media (min-width:1181px){.nav-drop{display:none!important}}@media (max-width:640px){.f{font-size:16px}.rgrid{gap:10px!important}.rcard{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:12px 10px!important;padding:16px!important;border-radius:20px!important}.rcard>span:first-child{grid-column:1/-1}.rlink{width:40px;min-height:40px!important;padding:0;font-size:0!important}.rlink::after{content:'↗';font-size:16px}section h3+span{white-space:nowrap}.rvac{flex-direction:row!important;min-height:56px!important;padding:12px 16px!important;border-radius:20px!important;gap:8px!important}.itile{padding:20px!important;border-radius:22px!important}.itile p:nth-child(2){font-size:28px!important}main h1{margin-bottom:8px!important}.hero{padding:24px!important}[role=group],[role=tablist]{flex-wrap:wrap;border-radius:22px!important}form{padding:20px!important;min-width:0}form *{min-width:0}}@media (max-width:640px){.hrow{flex-wrap:nowrap!important;column-gap:8px!important;padding:12px 16px!important}.pname{display:none}.pchip{padding:4px!important}.nav-drop{padding:0 16px 16px!important}}@media (max-width:360px){.lword{display:none}}.lrow:hover{background:var(--soft)!important}.gcard:hover{border-color:var(--text)!important}
+.pb{min-height:52px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}.gb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}.gb:hover{background:var(--soft)}.nav-full{display:flex}.nav-btn{display:none}@media (max-width:1180px){.nav-full{display:none}.nav-btn{display:inline-flex}}@media (min-width:1181px){.nav-drop{display:none!important}}@media (max-width:640px){.f{font-size:16px}.rgrid{gap:10px!important}.rcard{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:12px 10px!important;padding:16px!important;border-radius:20px!important}.rcard>span:first-child{grid-column:1/-1}.rlink{width:40px;min-height:40px!important;padding:0;font-size:0!important}.rlink::after{content:'↗';font-size:16px}section h3+span{white-space:nowrap}.rvac{flex-direction:row!important;min-height:56px!important;padding:12px 16px!important;border-radius:20px!important;gap:8px!important}.itile{padding:20px!important;border-radius:22px!important}.itile p:nth-child(2){font-size:28px!important}main h1{margin-bottom:8px!important}.hero{padding:24px!important}[role=group],[role=tablist]{flex-wrap:wrap;border-radius:22px!important}form{padding:20px!important;min-width:0}form *{min-width:0}}@media (max-width:640px){.hrow{flex-wrap:nowrap!important;column-gap:8px!important;padding:12px 16px!important}.pname{display:none}.pchip{padding:4px!important}.nav-drop{padding:0 16px 16px!important}}@media (max-width:360px){.lword{display:none}}.lrow:hover{background:var(--soft)!important}.gcard:hover{border-color:var(--text)!important}.dz.dz-on{border-color:var(--text)!important;background:var(--surface)!important}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .ri{display:inline-block;width:22px;height:22px;background:var(--text);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .ri-cadet{-webkit-mask:none;mask:none;background:url(/_blob/1720f9cc6c21a7d3d3fc1ebd8b2d1953) center/contain no-repeat}
@@ -636,10 +636,11 @@ Continue with Discord
 </div>
 </sc-if>
 
-<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div role="status" class="toast" style="position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); padding: 14px 22px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 12px 40px var(--shadow)">{{ toast }}</div></sc-if>
+
 </sc-if>
 
 </main>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div role="status" class="toast" style="position: fixed; z-index: 50; left: 50%; bottom: 32px; transform: translateX(-50%); padding: 14px 22px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 12px 40px var(--shadow)">{{ toast }}</div></sc-if>
 <sc-if value="{{ hasGroup }}" hint-placeholder-val="{{ false }}">
 <div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
 <div role="dialog" aria-modal="true" aria-label="Group intel" class="pop" style="width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
@@ -658,13 +659,16 @@ Continue with Discord
 </sc-if>
 <sc-if value="{{ hasIForm }}" hint-placeholder-val="{{ false }}">
 <div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
-<form onSubmit="{{ saveIntel }}" role="dialog" aria-modal="true" aria-label="{{ iTitle }}" class="pop" style="display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
+<form onSubmit="{{ saveIntel }}" onPaste="{{ pasteImage }}" role="dialog" aria-modal="true" aria-label="{{ iTitle }}" class="pop" style="display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
 <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><h2 style="margin: 0; font-size: 24px; font-weight: 700">{{ iTitle }}</h2><button type="button" onClick="{{ closeIForm }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
 <sc-if value="{{ iIsRequest }}" hint-placeholder-val="{{ false }}"><p style="margin: -6px 0 0; color: var(--muted); font-size: 14px">An admin reviews every report before it goes on the Intel page.</p></sc-if>
 <label class="lb">Name<input class="f" aria-label="Group name" value="{{ iName }}" onChange="{{ setIName }}" placeholder="e.g. Falconi Crime Family"></label>
 <div class="lb"><span>Image</span>
-<sc-if value="{{ iHasImage }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 12px"><img src="{{ iImage }}" alt="Chosen image" style="width: 96px; height: 72px; object-fit: cover; border-radius: 12px"><button type="button" onClick="{{ clearImage }}" class="gb">Remove image</button></div></sc-if>
-<label class="gb" style="position: relative; align-self: flex-start; display: inline-flex; align-items: center; cursor: pointer">Upload a picture<input type="file" accept="image/*" aria-label="Upload a picture" onChange="{{ readImage }}" style="position: absolute; width: 1px; height: 1px; opacity: 0"></label>
+<div class="dz" onDragEnter="{{ dragOn }}" onDragOver="{{ dragOn }}" onDragLeave="{{ dragOff }}" onDrop="{{ dropImage }}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 140px; padding: 20px; border-radius: 20px; border: 2px dashed var(--border); background: var(--soft); text-align: center">
+<sc-if value="{{ iHasImage }}" hint-placeholder-val="{{ false }}"><img src="{{ iImage }}" alt="Chosen image" style="max-width: 100%; max-height: 180px; object-fit: contain; border-radius: 12px"></sc-if>
+<span style="color: var(--muted); font-size: 14px">{{ iDropText }}</span>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px"><label class="gb" style="position: relative; display: inline-flex; align-items: center; cursor: pointer">Upload a picture<input type="file" accept="image/*" aria-label="Upload a picture" onChange="{{ readImage }}" style="position: absolute; width: 1px; height: 1px; opacity: 0"></label><sc-if value="{{ iHasImage }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ clearImage }}" class="gb">Remove image</button></sc-if></div>
+</div>
 <input class="f" aria-label="Or paste an image link" placeholder="Or paste an image link (https://…)" value="{{ iImageUrl }}" onChange="{{ setIImageUrl }}"></div>
 <label class="lb">Description<textarea class="f" aria-label="Description" rows="4" onChange="{{ setIDesc }}" style="padding: 12px 16px; resize: vertical" value="{{ iDesc }}" placeholder="What do they do, who are they tied to, anything we should know"></textarea></label>
 <label class="lb">Territory<input class="f" aria-label="Territory" value="{{ iArea }}" onChange="{{ setIArea }}" placeholder="e.g. Shoreline County"></label>
@@ -1068,14 +1072,35 @@ class Component extends DCLogic {
       : { mode, name: '', image: '', desc: '', area: '', threat: 'low', activity: 'active', leader: '', est: '' } });
     const iD = s.iDraft || null;
     const setI = (o) => this.setState({ iDraft: { ...this.state.iDraft, ...o } });
-    const readImage = (e) => {
-      const f = e.target.files && e.target.files[0]; if (!f) return;
-      if (!/^image\//.test(f.type)) { say('Pick an image file'); return; }
+    const loadImageFile = (f) => {
+      if (!f) return;
+      if (!/^image\//.test(f.type)) { say('That file isn\'t a picture'); return; }
+      if (f.size > 20 * 1024 * 1024) { say('That picture is too big (20 MB max)'); return; }
       const url = URL.createObjectURL(f), img = new Image();
       img.onload = () => { const k = Math.min(1, 720 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); setI({ image: c.toDataURL('image/jpeg', 0.82) }); };
       img.onerror = () => { URL.revokeObjectURL(url); say("Couldn't read that image"); };
       img.src = url;
+    };
+    const readImage = (e) => { loadImageFile(e.target.files && e.target.files[0]); try { e.target.value = ''; } catch (x) {} };
+    // drag a picture onto the box, or paste one; a dragged web image comes in as its https link
+    const dragOn = (e) => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'; if (e.currentTarget && e.currentTarget.classList) e.currentTarget.classList.add('dz-on'); };
+    const dragOff = (e) => { if (e.currentTarget && e.currentTarget.classList && !e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('dz-on'); };
+    const dropImage = (e) => {
+      e.preventDefault();
+      if (e.currentTarget && e.currentTarget.classList) e.currentTarget.classList.remove('dz-on');
+      const dt = e.dataTransfer; if (!dt) return;
+      const f = Array.from(dt.files || []).find((x) => /^image\//.test(x.type));
+      if (f) { loadImageFile(f); return; }
+      if (dt.files && dt.files.length) { say('That file isn\'t a picture'); return; }
+      const link = (dt.getData('text/uri-list') || dt.getData('text/plain') || '').split('\n').map((x) => x.trim()).find((x) => x && !x.startsWith('#'));
+      if (link && /^https:\/\/\S+$/.test(link)) { setI({ image: link }); return; }
+      say('Drop a picture file or an image from a website');
+    };
+    const pasteImage = (e) => {
+      const items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+      const it = items.find((x) => x.kind === 'file' && /^image\//.test(x.type));
+      if (it) { e.preventDefault(); loadImageFile(it.getAsFile()); }
     };
     const saveIntel = (e) => {
       e.preventDefault();
@@ -1135,11 +1160,11 @@ class Component extends DCLogic {
       hasIForm: !!iD, iTitle: iD ? (iD.mode === 'request' ? 'Report a group' : iD.mode === 'edit' ? 'Edit ' + (iD.name || 'group') : 'Add a group') : '',
       iIsRequest: !!iD && iD.mode === 'request', iSubmit: iD && iD.mode === 'request' ? (s.sending ? 'Sending…' : 'Send report') : iD && iD.mode === 'edit' ? 'Save changes' : 'Add group',
       iName: iD ? iD.name : '', iDesc: iD ? iD.desc : '', iArea: iD ? iD.area : '', iLeader: iD ? iD.leader : '', iEst: iD ? iD.est : '',
-      iImage: iD ? iD.image : '', iHasImage: !!(iD && iD.image), iImageUrl: iD && iD.image && !/^data:/.test(iD.image) ? iD.image : '',
+      iImage: iD ? iD.image : '', iHasImage: !!(iD && iD.image), iDropText: iD && iD.image ? 'Drop or paste another picture to replace it' : 'Drop a picture here, paste one, or', iImageUrl: iD && iD.image && !/^data:/.test(iD.image) ? iD.image : '',
       iThreats: THREATS.map((t) => ({ label: t, style: chip(iD && iD.threat === t), on: iD && iD.threat === t ? 'true' : 'false', go: () => setI({ threat: t }) })),
       iActs: ACTS.map((t) => ({ label: t, style: chip(iD && iD.activity === t), on: iD && iD.activity === t ? 'true' : 'false', go: () => setI({ activity: t }) })),
       setIName: (e) => setI({ name: e.target.value }), setIDesc: (e) => setI({ desc: e.target.value }), setIArea: (e) => setI({ area: e.target.value }),
-      setILeader: (e) => setI({ leader: e.target.value }), setIEst: (e) => setI({ est: e.target.value }), readImage,
+      setILeader: (e) => setI({ leader: e.target.value }), setIEst: (e) => setI({ est: e.target.value }), readImage, dragOn, dragOff, dropImage, pasteImage,
       setIImageUrl: (e) => { const v = e.target.value.trim(); if (!v) return; if (!/^https:\/\/\S+$/.test(v)) { say('Image links must start with https://'); return; } setI({ image: v }); },
       clearImage: () => setI({ image: '' }), saveIntel, closeIForm: () => this.setState({ iDraft: null }),
       // bounty form
