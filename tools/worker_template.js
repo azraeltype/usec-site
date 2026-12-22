@@ -131,7 +131,24 @@ export default {
       const guestOk = !user && req.method === "GET" && (path === "/api/data" || path === "/api/roblox") && !(await shieldOn(env));
       if (!user && !guestOk) return Response.json({ error: "sign in first" }, { status: 401 });
 
-      if (path === "/api/data" && req.method === "GET") return Response.json(await loadAll(env));
+      if (path === "/api/data" && req.method === "GET") return Response.json(await loadAll(env, user));
+
+      // A signed-in mercenary asks for a bounty or reports a group; admins review it in Manage
+      if (path === "/api/request" && req.method === "POST") {
+        if (!user) return Response.json({ error: "Sign in to send requests." }, { status: 401 });
+        const body = await req.json().catch(() => ({}));
+        const clean = cleanRequest(body.kind, body.data || {});
+        if (clean.error) return Response.json({ error: clean.error }, { status: 400 });
+        const list = JSON.parse((await env.USEC.get("requests")) || "[]");
+        if (list.filter((r) => r.status === "pending" && r.by && r.by.id === user.id).length >= 10)
+          return Response.json({ error: "You have 10 requests waiting already. Wait for an admin to review them." }, { status: 429 });
+        const entry = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), kind: body.kind, status: "pending", at: new Date().toISOString(),
+          by: { id: user.id, name: user.name || "Mercenary" }, data: clean.data };
+        // keep every pending request and the 150 most recent decided ones
+        const pending = list.filter((r) => r.status === "pending"), decided = list.filter((r) => r.status !== "pending").slice(0, 150);
+        await env.USEC.put("requests", JSON.stringify([entry, ...pending, ...decided]));
+        return Response.json(entry);
+      }
 
       if (path === "/api/roblox") {
         const names = (url.searchParams.get("users") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 50);
@@ -146,6 +163,15 @@ export default {
         if (kind === "promote") {
           const ok = await setRank(env, body.discordId, body.rank);
           return Response.json(ok ? { ok: true } : { error: "Couldn't change roles. Is the bot's role above the rank roles?" }, { status: ok ? 200 : 400 });
+        }
+        if (kind === "requests") { // { id, status: "approved" | "denied" }
+          if (!["approved", "denied"].includes(body.status)) return Response.json({ error: "bad status" }, { status: 400 });
+          const list = JSON.parse((await env.USEC.get("requests")) || "[]");
+          const r = list.find((x) => x.id === body.id);
+          if (!r) return Response.json({ error: "That request is gone." }, { status: 404 });
+          Object.assign(r, { status: body.status, decidedAt: new Date().toISOString(), decidedBy: user.name || user.id });
+          await env.USEC.put("requests", JSON.stringify(list));
+          return Response.json({ ok: true });
         }
         if (kind === "settings") {
           await env.USEC.put("settings", JSON.stringify({ shield: body.shield !== false }));
@@ -265,12 +291,36 @@ function rankOf(roles) {
   return r ? r.name : null;
 }
 
-async function loadAll(env) {
+// Check what a mercenary sent: plain text with length limits, a known threat/activity/priority, and a safe image
+function cleanRequest(kind, d) {
+  const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const tl = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n); // keeps line breaks
+  if (kind === "bounty") {
+    const data = { title: t(d.title, 80), roblox: t(d.roblox, 40), alias: t(d.alias, 60), reason: tl(d.reason, 1000), assoc: t(d.assoc, 80),
+      prio: ["low", "medium", "high", "critical"].includes(d.prio) ? d.prio : "medium" };
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(data.roblox)) return { error: "That isn't a valid Roblox username." };
+    if (!data.reason) return { error: "Say why they should get a bounty." };
+    return { data };
+  }
+  if (kind === "intel") {
+    let image = String(d.image || "");
+    if (image && !(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) && image.length <= 400000) && !/^https:\/\/[^\s"'<>]{1,500}$/.test(image)) return { error: "That image can't be used. Try a smaller picture or an https link." };
+    const data = { name: t(d.name, 80), image, desc: tl(d.desc, 1500), area: t(d.area, 80), leader: t(d.leader, 40), est: t(d.est, 10),
+      threat: ["low", "medium", "high", "severe"].includes(d.threat) ? d.threat : "low", activity: ["dormant", "inactive", "active"].includes(d.activity) ? d.activity : "active" };
+    if (!data.name) return { error: "Give the group a name." };
+    return { data };
+  }
+  return { error: "Unknown request type." };
+}
+
+async function loadAll(env, user) {
   const get = async (k) => JSON.parse((await env.USEC.get(k)) || "null");
   const synced = (await get("roster")) || [], signins = (await get("signins")) || [], ov = await getOverrides(env);
   const fix = (m) => (ov[m.discordId] && ov[m.discordId] !== m.roblox ? { ...m, roblox: ov[m.discordId], robloxAvatar: null, robloxProfile: null } : m);
   return {
     rbxnames: (await get("rbxnames")) || [],
+    // admins see every request; everyone else only their own
+    requests: user && !user.guest ? ((await get("requests")) || []).filter((r) => user.admin || (r.by && r.by.id === user.id)).slice(0, 200) : [],
     shield: await shieldOn(env),
     roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank).map(fix),
     rosterFull: synced.length > 0,

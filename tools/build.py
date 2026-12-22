@@ -84,7 +84,7 @@ seeds = {"contracts": grab("BRAW"), "ledger": grab("LRAW")}
 import json as _json
 seeds["names"] = _json.dumps(sorted(set(re.findall(r"roblox: '([^']+)', rank: '[^']+', joined:", script))))
 assert len(_json.loads(seeds["names"])) > 5, seeds["names"]
-gi = script.index("const GRAW = "); gj = script.index("; const G = ", gi)
+gi = script.index("const GRAW = "); gj = script.index("]];", gi) + 2
 seeds["groups"] = script[gi + len("const GRAW = "): gj]
 
 RUNTIME = r"""
@@ -122,6 +122,8 @@ function el(node, sc) {
 let comp, lastKey, frame;
 const toast = (msg) => comp.setState({ toast: msg });
 const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules', invRaw: 'inventory', rbxNames: 'rbxnames' };
+window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) })
+  .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't send that request"); return j; }));
 function save(kind, payload) {
   if (!LIVE) return;
   fetch('/api/manage/' + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
@@ -130,6 +132,7 @@ function save(kind, payload) {
 function persist(prev, next, changed) {
   for (const k in changed) if (KMAP[k] && prev[k] !== next[k]) save(KMAP[k], { list: next[k] });
   if ('shield' in changed && prev.shield !== next.shield) save('settings', { shield: next.shield !== false });
+  if (changed.requests && prev.requests !== next.requests && next.admin !== false) (next.requests || []).forEach((r) => { const old = (prev.requests || []).find((x) => x.id === r.id); if (old && old.status === 'pending' && r.status !== 'pending') save('requests', { id: r.id, status: r.status }); });
   if (changed.members && prev.members !== next.members) {
     next.members.forEach((m) => { const old = (prev.members || []).find((x) => x.id === m.id); if (old && old.rank !== m.rank && m.discordId) save('promote', { discordId: m.discordId, rank: m.rank }); });
     const manual = (ms) => JSON.stringify(ms.filter((m) => !m.discordId && !m.seed));
@@ -178,7 +181,7 @@ window.__boot = function (Component) {
     comp.setState({ authed: true, admin: !!me.admin, me }, true);
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests;
       const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
       if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
       else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name

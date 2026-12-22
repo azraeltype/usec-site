@@ -36,7 +36,7 @@ main>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}main>*:nth-child(2){ani
 article,.lift{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,border-color .3s}article:hover,.lift:hover{transform:translateY(-3px);box-shadow:0 16px 40px var(--shadow)}
 button,a,select,input{transition:background-color .2s,color .2s,opacity .2s,box-shadow .2s,transform .15s,border-color .2s}button:active{transform:scale(.97)}.pop{animation:pop .6s cubic-bezier(.2,.7,.2,1) both}.toast{animation:toast .35s cubic-bezier(.2,.7,.2,1) both}
 .f{width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit}.lb{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.pb{min-height:52px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}.gb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}.gb:hover{background:var(--soft)}.nav-full{display:flex}.nav-btn{display:none}@media (max-width:1180px){.nav-full{display:none}.nav-btn{display:inline-flex}}@media (min-width:1181px){.nav-drop{display:none!important}}@media (max-width:640px){.f{font-size:16px}.rgrid{gap:10px!important}.rcard{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:12px 10px!important;padding:16px!important;border-radius:20px!important}.rcard>span:first-child{grid-column:1/-1}.rlink{width:40px;min-height:40px!important;padding:0;font-size:0!important}.rlink::after{content:'↗';font-size:16px}section h3+span{white-space:nowrap}.rvac{flex-direction:row!important;min-height:56px!important;padding:12px 16px!important;border-radius:20px!important;gap:8px!important}.itile{padding:20px!important;border-radius:22px!important}.itile p:nth-child(2){font-size:28px!important}main h1{margin-bottom:8px!important}.hero{padding:24px!important}[role=group],[role=tablist]{flex-wrap:wrap;border-radius:22px!important}form{padding:20px!important;min-width:0}form *{min-width:0}}@media (max-width:640px){.hrow{flex-wrap:nowrap!important;column-gap:8px!important;padding:12px 16px!important}.pname{display:none}.pchip{padding:4px!important}.nav-drop{padding:0 16px 16px!important}}@media (max-width:360px){.lword{display:none}}.lrow:hover{background:var(--soft)!important}
+.pb{min-height:52px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}.gb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}.gb:hover{background:var(--soft)}.nav-full{display:flex}.nav-btn{display:none}@media (max-width:1180px){.nav-full{display:none}.nav-btn{display:inline-flex}}@media (min-width:1181px){.nav-drop{display:none!important}}@media (max-width:640px){.f{font-size:16px}.rgrid{gap:10px!important}.rcard{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:12px 10px!important;padding:16px!important;border-radius:20px!important}.rcard>span:first-child{grid-column:1/-1}.rlink{width:40px;min-height:40px!important;padding:0;font-size:0!important}.rlink::after{content:'↗';font-size:16px}section h3+span{white-space:nowrap}.rvac{flex-direction:row!important;min-height:56px!important;padding:12px 16px!important;border-radius:20px!important;gap:8px!important}.itile{padding:20px!important;border-radius:22px!important}.itile p:nth-child(2){font-size:28px!important}main h1{margin-bottom:8px!important}.hero{padding:24px!important}[role=group],[role=tablist]{flex-wrap:wrap;border-radius:22px!important}form{padding:20px!important;min-width:0}form *{min-width:0}}@media (max-width:640px){.hrow{flex-wrap:nowrap!important;column-gap:8px!important;padding:12px 16px!important}.pname{display:none}.pchip{padding:4px!important}.nav-drop{padding:0 16px 16px!important}}@media (max-width:360px){.lword{display:none}}.lrow:hover{background:var(--soft)!important}.gcard:hover{border-color:var(--text)!important}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .ri{display:inline-block;width:22px;height:22px;background:var(--text);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .ri-cadet{-webkit-mask:none;mask:none;background:url(/_blob/1720f9cc6c21a7d3d3fc1ebd8b2d1953) center/contain no-repeat}
@@ -174,7 +174,12 @@ Continue with Discord
 
 <sc-if value="{{ pContracts }}" hint-placeholder-val="{{ false }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Contracts</h1>
-<p style="margin: 0 0 40px; max-width: 560px; color: var(--muted); font-size: 18px">Approved contracts, open and completed. Confirm each one when it's done to keep the board current.</p>
+<p style="margin: 0 0 24px; max-width: 560px; color: var(--muted); font-size: 18px">Approved contracts, open and completed. Confirm each one when it's done to keep the board current.</p>
+<sc-if value="{{ canRequest }}" hint-placeholder-val="{{ true }}"><button onClick="{{ requestBounty }}" class="pb" style="margin-bottom: 32px; padding: 0 24px">Request a bounty</button></sc-if>
+<sc-if value="{{ hasMyBounty }}" hint-placeholder-val="{{ false }}"><div style="margin: 0 0 32px; padding: 20px 24px; border-radius: 24px; background: var(--soft)"><p style="margin: 0 0 6px; font-weight: 700">Your requests</p>
+<sc-for list="{{ myBounty }}" as="r" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border)"><span style="min-width: 0">{{ r.label }} <span style="color: var(--muted); font-size: 14px">· {{ r.when }}</span></span><span style="{{ r.statusPill }}">{{ r.status }}</span></div></sc-for>
+</div></sc-if>
+
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 32px">
 <div role="group" aria-label="Show contracts" style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft)"><sc-for list="{{ bChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }} <span style="margin-left: 4px; font-weight: 500">{{ c.n }}</span></button></sc-for></div>
 <input aria-label="Search contracts" placeholder="Search by Roblox name, alias or group" value="{{ bq }}" onChange="{{ setBq }}" style="flex: 1 1 280px; min-height: 52px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text)">
@@ -204,18 +209,25 @@ Continue with Discord
 
 <sc-if value="{{ pIntel }}" hint-placeholder-val="{{ false }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Intel</h1>
-<p style="margin: 0 0 40px; max-width: 560px; color: var(--muted); font-size: 18px">Groups we keep an eye on: who leads them, where they operate and how active they are.</p>
+<p style="margin: 0 0 24px; max-width: 560px; color: var(--muted); font-size: 18px">Groups we keep an eye on: who leads them, where they operate and how active they are. Open a group to see everything we know.</p>
+<sc-if value="{{ canRequest }}" hint-placeholder-val="{{ true }}"><button onClick="{{ reportGroup }}" class="pb" style="margin-bottom: 32px; padding: 0 24px">Report a group</button></sc-if>
+<sc-if value="{{ hasMyIntel }}" hint-placeholder-val="{{ false }}"><div style="margin: 0 0 32px; padding: 20px 24px; border-radius: 24px; background: var(--soft)"><p style="margin: 0 0 6px; font-weight: 700">Your requests</p>
+<sc-for list="{{ myIntel }}" as="r" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border)"><span style="min-width: 0">{{ r.label }} <span style="color: var(--muted); font-size: 14px">· {{ r.when }}</span></span><span style="{{ r.statusPill }}">{{ r.status }}</span></div></sc-for>
+</div></sc-if>
+
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 32px">
 <div role="group" aria-label="Show groups" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ gChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }} <span style="margin-left: 4px; font-weight: 500">{{ c.n }}</span></button></sc-for></div>
 <input aria-label="Search groups" placeholder="Search by name, leader or area" value="{{ gq }}" onChange="{{ setGq }}" style="flex: 1 1 260px; min-height: 52px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text)">
 </div>
 <div style="display: flex; flex-direction: column; gap: 20px">
 <sc-for list="{{ gRows }}" as="g" hint-placeholder-count="3">
-<article style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px 40px; padding: 32px 36px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px var(--shadow)">
-<div style="flex: 2 1 280px"><div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px"><span style="{{ g.threatPill }}">{{ g.threat }} threat</span><span style="{{ g.statePill }}">{{ g.state }}</span></div><h2 style="margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.01em">{{ g.name }}</h2><p style="margin: 0; color: var(--muted)">Led by {{ g.leader }}</p></div>
-<div style="flex: 1 1 140px"><p style="margin: 0; color: var(--muted); font-size: 14px">Members</p><p style="margin: 0; font-size: 32px; font-weight: 700">{{ g.est }}</p></div>
-<div style="flex: 1 1 160px"><p style="margin: 0; color: var(--muted); font-size: 14px">Area</p><p style="margin: 4px 0 0; font-size: 18px; font-weight: 600">{{ g.areaLabel }}</p></div>
-</article>
+<button onClick="{{ g.open }}" aria-label="{{ g.openLabel }}" class="gcard" style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px 36px; width: 100%; padding: 28px 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px var(--shadow); color: var(--text); font: inherit; text-align: left; cursor: pointer">
+<span style="flex: 0 0 auto; width: 76px; height: 76px; border-radius: 20px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--soft); font-size: 28px; font-weight: 700"><sc-if value="{{ g.hasImage }}" hint-placeholder-val="{{ false }}"><img src="{{ g.image }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ g.noImage }}" hint-placeholder-val="{{ true }}">{{ g.initial }}</sc-if></span>
+<span style="flex: 2 1 240px; min-width: 0"><span style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px"><span style="{{ g.threatPill }}">{{ g.threat }} threat</span><span style="{{ g.statePill }}">{{ g.state }}</span></span><span style="display: block; font-size: 24px; font-weight: 700; letter-spacing: -0.01em">{{ g.name }}</span><span style="display: block; margin-top: 2px; color: var(--muted)">{{ g.ledBy }}</span></span>
+<span style="flex: 1 1 120px"><span style="display: block; color: var(--muted); font-size: 14px">Members</span><span style="display: block; font-size: 28px; font-weight: 700">{{ g.estLabel }}</span></span>
+<span style="flex: 1 1 150px"><span style="display: block; color: var(--muted); font-size: 14px">Territory</span><span style="display: block; margin-top: 4px; font-size: 18px; font-weight: 600">{{ g.areaLabel }}</span></span>
+<span aria-hidden="true" style="color: var(--muted); font-size: 20px">›</span>
+</button>
 </sc-for>
 </div>
 <sc-if value="{{ gEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 64px; text-align: center; color: var(--muted)">No groups match your search.</p></sc-if>
@@ -492,24 +504,40 @@ Continue with Discord
 </div>
 </sc-if>
 
+<sc-if value="{{ mRequests }}" hint-placeholder-val="{{ false }}">
+<h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Waiting for review</h2>
+<p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">Bounty requests and intel reports from mercenaries. Approving posts a bounty to Contracts or adds the group to Intel; you can edit it there afterwards.</p>
+<sc-if value="{{ noPending }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 40px; padding: 40px; border-radius: 24px; background: var(--soft); text-align: center; color: var(--muted)">Nothing waiting. New requests show up here.</p></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; margin-bottom: 48px">
+<sc-for list="{{ pendingReqs }}" as="r" hint-placeholder-count="2">
+<article style="display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="{{ r.statusPill }}">{{ r.kindLabel }}</span><span style="color: var(--muted); font-size: 13px">{{ r.when }}</span></div>
+<sc-if value="{{ r.hasImage }}" hint-placeholder-val="{{ false }}"><img src="{{ r.image }}" alt="" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 16px"></sc-if>
+<div><p style="margin: 0; font-size: 19px; font-weight: 700">{{ r.label }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 14px">From {{ r.by }}</p></div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14px"><sc-for list="{{ r.lines }}" as="l" hint-placeholder-count="4"><dt style="color: var(--muted)">{{ l.k }}</dt><dd style="margin: 0; overflow-wrap: anywhere; text-transform: none">{{ l.v }}</dd></sc-for></dl>
+<div style="display: flex; gap: 10px; margin-top: auto"><button onClick="{{ r.approve }}" aria-label="{{ r.lApprove }}" class="pb" style="flex: 1">Approve</button><button onClick="{{ r.deny }}" aria-label="{{ r.lDeny }}" class="gb" style="flex: 1">Deny</button></div>
+</article>
+</sc-for>
+</div>
+<sc-if value="{{ hasDone }}" hint-placeholder-val="{{ false }}"><h2 style="margin: 0 0 12px; font-size: 20px; font-weight: 700">Recently decided</h2>
+<sc-for list="{{ doneReqs }}" as="r" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border)"><span style="min-width: 0"><span style="font-weight: 600">{{ r.label }}</span> <span style="color: var(--muted); font-size: 14px">· {{ r.kindLabel }} from {{ r.by }} · {{ r.when }}</span></span><span style="{{ r.statusPill }}">{{ r.status }}</span></div></sc-for></sc-if>
+</sc-if>
+
 <sc-if value="{{ mIntel }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<form onSubmit="{{ addGroup }}" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
 <h2 style="margin: 0; font-size: 20px; font-weight: 700">Add a group</h2>
-<label class="lb">Group name<input class="f" name="name" required></label>
-<label class="lb">Leader<input class="f" name="leader" placeholder="Roblox username"></label>
-<label class="lb">Area<input class="f" name="area" placeholder="e.g. Shoreline County"></label>
-<label class="lb">Estimated members<input class="f" name="est" inputmode="numeric"></label>
-<label class="lb">Threat<select class="f" name="threat"><option>low</option><option>moderate</option><option>elevated</option><option>high</option><option>severe</option></select></label>
-<button type="submit" class="pb">Add group</button>
-</form>
+<p style="margin: 0; color: var(--muted); font-size: 14px">Name, picture, description, territory, threat and activity. Reports from mercenaries arrive in the Requests tab.</p>
+<button onClick="{{ addGroupOpen }}" class="pb">Add a group</button>
+</div>
 <div style="flex: 2 1 460px; min-width: 0">
 <h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 700">Watchlist</h2>
 <sc-for list="{{ groupRows }}" as="g" hint-placeholder-count="3">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--border)">
-<div style="flex: 1 1 200px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ g.name }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ g.leader }} · {{ g.est }} members · {{ g.state }}</p></div>
-<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Threat<select class="f" style="width: auto; min-height: 44px" value="{{ g.threat }}" onChange="{{ g.setThreat }}"><sc-for list="{{ g.threatOpts }}" as="o" hint-placeholder-count="5"><option>{{ o.t }}</option></sc-for></select></label>
-<button onClick="{{ g.toggle }}" class="gb">{{ g.stateLabel }}</button>
+<div style="flex: 1 1 200px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ g.name }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ g.leaderLabel }} · {{ g.estLabel }} members · {{ g.areaLabel }}</p></div>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Threat<select class="f" style="width: auto; min-height: 44px" aria-label="{{ g.lThreat }}" value="{{ g.threat }}" onChange="{{ g.setThreat }}"><sc-for list="{{ g.threatOpts }}" as="o" hint-placeholder-count="4"><option>{{ o.t }}</option></sc-for></select></label>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Activity<select class="f" style="width: auto; min-height: 44px" aria-label="{{ g.lAct }}" value="{{ g.state }}" onChange="{{ g.setAct }}"><sc-for list="{{ g.actOpts }}" as="o" hint-placeholder-count="3"><option>{{ o.t }}</option></sc-for></select></label>
+<button onClick="{{ g.edit }}" aria-label="{{ g.lEdit }}" class="gb">Edit</button>
 <button onClick="{{ g.remove }}" class="gb">Remove</button>
 </div>
 </sc-for>
@@ -625,6 +653,56 @@ Continue with Discord
 </sc-if>
 
 </main>
+<sc-if value="{{ hasGroup }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
+<div role="dialog" aria-modal="true" aria-label="Group intel" class="pop" style="width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px"><div style="min-width: 0"><p style="margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--muted)">Group intel</p><h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere">{{ grp.name }}</h2></div><button onClick="{{ closeGroup }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
+<sc-if value="{{ grp.hasImage }}" hint-placeholder-val="{{ false }}"><img src="{{ grp.image }}" alt="" style="display: block; width: 100%; max-height: 320px; object-fit: cover; margin-top: 20px; border-radius: 20px; background: var(--soft)"></sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0"><span style="{{ grp.threatPill }}">{{ grp.threat }} threat</span><span style="{{ grp.statePill }}">{{ grp.state }}</span></div>
+<sc-if value="{{ grp.hasDesc }}" hint-placeholder-val="{{ true }}"><p style="margin: 0 0 20px; font-size: 16px; line-height: 1.6; white-space: pre-line">{{ grp.desc }}</p></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; padding-top: 20px; border-top: 1px solid var(--soft)">
+<div><p style="margin: 0; color: var(--muted); font-size: 14px">Territory</p><p style="margin: 4px 0 0; font-weight: 600">{{ grp.areaLabel }}</p></div>
+<div><p style="margin: 0; color: var(--muted); font-size: 14px">Leader</p><p style="margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere">{{ grp.leaderLabel }}</p></div>
+<div><p style="margin: 0; color: var(--muted); font-size: 14px">Members</p><p style="margin: 4px 0 0; font-weight: 600">{{ grp.estLabel }}</p></div>
+</div>
+<sc-if value="{{ isAdminView }}" hint-placeholder-val="{{ true }}"><button onClick="{{ editGroup }}" class="gb" style="margin-top: 24px">Edit this group</button></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ hasIForm }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
+<form onSubmit="{{ saveIntel }}" role="dialog" aria-modal="true" aria-label="{{ iTitle }}" class="pop" style="display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><h2 style="margin: 0; font-size: 24px; font-weight: 700">{{ iTitle }}</h2><button type="button" onClick="{{ closeIForm }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
+<sc-if value="{{ iIsRequest }}" hint-placeholder-val="{{ false }}"><p style="margin: -6px 0 0; color: var(--muted); font-size: 14px">An admin reviews every report before it goes on the Intel page.</p></sc-if>
+<label class="lb">Name<input class="f" aria-label="Group name" value="{{ iName }}" onChange="{{ setIName }}" placeholder="e.g. Falconi Crime Family"></label>
+<div class="lb"><span>Image</span>
+<sc-if value="{{ iHasImage }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 12px"><img src="{{ iImage }}" alt="Chosen image" style="width: 96px; height: 72px; object-fit: cover; border-radius: 12px"><button type="button" onClick="{{ clearImage }}" class="gb">Remove image</button></div></sc-if>
+<label class="gb" style="position: relative; align-self: flex-start; display: inline-flex; align-items: center; cursor: pointer">Upload a picture<input type="file" accept="image/*" aria-label="Upload a picture" onChange="{{ readImage }}" style="position: absolute; width: 1px; height: 1px; opacity: 0"></label>
+<input class="f" aria-label="Or paste an image link" placeholder="Or paste an image link (https://…)" value="{{ iImageUrl }}" onChange="{{ setIImageUrl }}"></div>
+<label class="lb">Description<textarea class="f" aria-label="Description" rows="4" onChange="{{ setIDesc }}" style="padding: 12px 16px; resize: vertical" value="{{ iDesc }}" placeholder="What do they do, who are they tied to, anything we should know"></textarea></label>
+<label class="lb">Territory<input class="f" aria-label="Territory" value="{{ iArea }}" onChange="{{ setIArea }}" placeholder="e.g. Shoreline County"></label>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px"><label class="lb">Leader<input class="f" aria-label="Leader" value="{{ iLeader }}" onChange="{{ setILeader }}" placeholder="Roblox username"></label><label class="lb">Members<input class="f" aria-label="Members" inputmode="numeric" value="{{ iEst }}" onChange="{{ setIEst }}" placeholder="About how many"></label></div>
+<div class="lb"><span>Threat level</span><div role="group" aria-label="Threat level" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 22px; background: var(--soft)"><sc-for list="{{ iThreats }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<div class="lb"><span>Activity level</span><div role="group" aria-label="Activity level" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 22px; background: var(--soft)"><sc-for list="{{ iActs }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<button type="submit" class="pb">{{ iSubmit }}</button>
+</form>
+</div>
+</sc-if>
+<sc-if value="{{ hasBForm }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
+<form onSubmit="{{ saveBounty }}" role="dialog" aria-modal="true" aria-label="Request a bounty" class="pop" style="display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><h2 style="margin: 0; font-size: 24px; font-weight: 700">Request a bounty</h2><button type="button" onClick="{{ closeBForm }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
+<p style="margin: -6px 0 0; color: var(--muted); font-size: 14px">An admin reviews every request before it goes on the Contracts board.</p>
+<label class="lb">Target's Roblox username<input class="f" aria-label="Target's Roblox username" value="{{ bRoblox }}" onChange="{{ setBRoblox }}" placeholder="Exact username" autocomplete="off"></label>
+<label class="lb">Alias or display name<input class="f" aria-label="Alias" value="{{ bAlias }}" onChange="{{ setBAlias }}" placeholder="Optional"></label>
+<label class="lb">Why should they get a bounty?<textarea class="f" aria-label="Reason" rows="4" onChange="{{ setBReason }}" style="padding: 12px 16px; resize: vertical" value="{{ bReason }}" placeholder="What happened, when, and any proof"></textarea></label>
+<label class="lb">Group they're with<input class="f" aria-label="Group they're with" value="{{ bAssoc }}" onChange="{{ setBAssoc }}" placeholder="Optional"></label>
+<label class="lb">Contract title<input class="f" aria-label="Contract title" value="{{ bTitle }}" onChange="{{ setBTitle }}" placeholder="Optional, e.g. Robbery at the docks"></label>
+<div class="lb"><span>Suggested priority</span><div role="group" aria-label="Suggested priority" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 22px; background: var(--soft)"><sc-for list="{{ bPrios }}" as="c" hint-placeholder-count="4"><button type="button" onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<button type="submit" class="pb">{{ sendLabel }}</button>
+</form>
+</div>
+</sc-if>
 <sc-if value="{{ hasEntry }}" hint-placeholder-val="{{ false }}">
 <div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
 <div role="dialog" aria-modal="true" aria-label="Bank entry" class="pop" style="width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
@@ -661,7 +739,7 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state, set = (o) => () => { this.setState(o); try { window.scrollTo(0, 0); } catch (e) {} };
     const solid = 'background: var(--text); color: var(--bg)', line = 'background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--text)', soft = 'background: var(--soft); color: var(--text2)';
-    const tone = { critical: solid, severe: solid, active: solid, high: line, open: line };
+    const tone = { critical: solid, severe: solid, active: solid, high: line, open: line, inactive: line, pending: line, approved: solid };
     const pill = (k) => 'display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; text-transform: capitalize; white-space: nowrap; ' + (tone[k] || soft);
     const chip = (on) => 'min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; text-transform: capitalize; white-space: nowrap; ' + (on ? 'background: var(--surface); color: var(--text); box-shadow: 0 1px 3px var(--shadow)' : 'background: transparent; color: var(--muted)');
     const pages = [['home', 'Home'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
@@ -687,12 +765,19 @@ class Component extends DCLogic {
     const bRows = B.filter((b) => (s.bf === 'all' || b.state === s.bf) && (!bq || (b.roblox + ' ' + b.alias + ' ' + b.assoc + ' ' + b.title).toLowerCase().includes(bq)));
     const bChips = ['all', 'open', 'completed'].map((k) => ({ label: k, n: k === 'all' ? B.length : B.filter((b) => b.state === k).length, style: chip(s.bf === k), go: () => this.setState({ bf: k }) }));
 
-    const GRAW = [['Falconi Crime Family', 'KingJuam11', '—', '16', 'severe', 'active'], ['Kia Boys', 'kingjosh45t', '—', '7', 'low', 'dormant'], ['Payday', 'Habloya', 'Shoreline County', '21', 'low', 'dormant']]; const G = (s.gRaw || GRAW)
-      .map(([name, leader, area, est, threat, state], gi) => ({ gi, name, leader, area, est, threat, state, threatPill: pill(threat), statePill: pill(state), areaLabel: area === '—' ? 'Not known' : area }));
+    const GRAW = [['Falconi Crime Family', 'KingJuam11', '—', '16', 'severe', 'active'], ['Kia Boys', 'kingjosh45t', '—', '7', 'low', 'dormant'], ['Payday', 'Habloya', 'Shoreline County', '21', 'low', 'dormant']]; const THREATS = ['low', 'medium', 'high', 'severe'], ACTS = ['dormant', 'inactive', 'active'];
+    const normT = (t) => ({ moderate: 'medium', elevated: 'high' })[t] || (THREATS.includes(t) ? t : 'low');
+    const normA = (a) => (ACTS.includes(a) ? a : 'active');
+    const G = (s.gRaw || GRAW)
+      .map(([name, leader, area, est, threat, state, x], gi) => { const t = normT(threat), a = normA(state), X = x || {};
+        return { gi, name, leader, area, est, threat: t, state: a, image: X.image || '', desc: X.desc || '', hasImage: !!X.image, noImage: !X.image, hasDesc: !!X.desc,
+          initial: String(name || '?').charAt(0).toUpperCase(), threatPill: pill(t), statePill: pill(a), areaLabel: area === '—' || !area ? 'Not known' : area,
+          leaderLabel: leader && leader !== 'Unknown' ? leader : 'Not known', ledBy: leader && leader !== 'Unknown' ? 'Led by ' + leader : 'Leader not known', estLabel: est && est !== '?' ? est : '—', openLabel: 'Open ' + name,
+          open: () => this.setState({ openGroup: gi }) }; });
     const gq = s.gq.toLowerCase();
     const gRows = G.filter((g) => (s.gf === 'all' || g.state === s.gf) && (!gq || (g.name + ' ' + g.leader + ' ' + g.area).toLowerCase().includes(gq)));
-    const gChips = ['all', 'active', 'dormant'].map((k) => ({ label: k, n: k === 'all' ? G.length : G.filter((g) => g.state === k).length, style: chip(s.gf === k), go: () => this.setState({ gf: k }) }));
-    const posture = ['severe', 'high', 'elevated', 'moderate', 'low'].map((k) => { const n = G.filter((g) => g.threat === k).length; return { k, n, bar: 'height: 100%; border-radius: 3px; width: ' + (n / 3 * 100) + '%; background: var(--text)' }; });
+    const gChips = ['all', 'active', 'inactive', 'dormant'].map((k) => ({ label: k, n: k === 'all' ? G.length : G.filter((g) => g.state === k).length, style: chip(s.gf === k), go: () => this.setState({ gf: k }) }));
+    const posture = ['severe', 'high', 'medium', 'low'].map((k) => { const n = G.filter((g) => g.threat === k).length; return { k, n, bar: 'height: 100%; border-radius: 3px; width: ' + (n / 3 * 100) + '%; background: var(--text)' }; });
 
     const LRAW = [
       ['Gun Transfer - ARHKE', '2 itemized lines', 'item', 'Dec 20', 1, 9500, 0, { party: 'ARKHE Members', partyLabel: 'Sold to', notes: 'ARKHE paid 7225', lines: [{ item: 'Colt M1911', cat: 'Pistol', qty: 3, unit: 1300, atts: [] }, { item: 'M9', cat: 'Pistol', qty: 7, unit: 800, atts: [] }] }], ['Gun Sale', '4 itemized lines', 'item', 'Dec 12', 1, 14140, 1, { party: 'Faded3077', partyLabel: 'Sold to', notes: 'Captain R, Corporal J, PFC M', lines: [{ item: 'G3A3', cat: 'Rifle', qty: 1, unit: 5700, atts: [{ n: 'Supressor', p: 350 }] }, { item: 'CZ Skorpion', cat: 'SMG', qty: 1, unit: 2000, atts: [{ n: 'Red Dot', p: 525 }, { n: 'Supressor', p: 350 }, { n: 'Extended Mag', p: 15 }] }, { item: 'Kevlar Vest', cat: 'Equipment', qty: 5, unit: 900, atts: [] }, { item: 'Unnamed item', cat: 'Other', qty: 1, unit: 700, atts: [] }] }], ['2 guns plus personal mod', '3 itemized lines', 'item', 'Dec 9', 1, 10190, 2],
@@ -892,10 +977,10 @@ class Component extends DCLogic {
     const tierOf = (r) => { const i = RANKS.indexOf(r); return i < 4 ? 'Base rank' : i < 6 ? 'Field supervisor' : i < 7 ? 'High rank' : i < 9 ? 'Command' : i < 11 ? 'Admin' : 'Advisor'; };
     const nameOf = (m) => String(m.roblox || m.discord || 'Member');
     const rslug = (r) => String(r || '').toLowerCase().replace(/[^a-z]/g, '');
-    const mtList = [['members', 'Members & ranks'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook']];
+    const mtList = [['members', 'Members & ranks'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook']];
     const manage = {
-      mTabs: mtList.map(([k, label]) => ({ label, on: s.mt === k ? 'true' : 'false', style: chip(s.mt === k), go: () => this.setState({ mt: k }) })),
-      mMembers: s.mt === 'members', mContracts: s.mt === 'contracts', mIntel: s.mt === 'intel', mTreasury: s.mt === 'treasury', mInventory: s.mt === 'inventory', mHandbook: s.mt === 'handbook',
+      mTabs: mtList.map(([k, label]) => ({ label: k === 'requests' && (s.requests || []).some((r) => r.status === 'pending') ? label + ' (' + (s.requests || []).filter((r) => r.status === 'pending').length + ')' : label, on: s.mt === k ? 'true' : 'false', style: chip(s.mt === k), go: () => this.setState({ mt: k }) })),
+      mMembers: s.mt === 'members', mRequests: s.mt === 'requests', mContracts: s.mt === 'contracts', mIntel: s.mt === 'intel', mTreasury: s.mt === 'treasury', mInventory: s.mt === 'inventory', mHandbook: s.mt === 'handbook',
       toast: s.toast, hasToast: !!s.toast,
       rankOptions: RANKS.map((r) => ({ r })), sectionOptions: policy.map((p) => ({ id: p.id, title: p.title })),
       addMember: (e) => { const [o, f] = fields(e); if (!o.discord && !o.roblox) return; this.setState({ members: [...s.members, { id: Date.now(), discord: o.discord, roblox: o.roblox, rank: o.rank || 'Cadet', joined: today + ', 2026' }] }); f.reset(); say('Added ' + (o.roblox || o.discord)); },
@@ -908,9 +993,10 @@ class Component extends DCLogic {
         toggle: () => { const r = bRawNow.slice(); const row = r[b.bi].slice(); row[6] = row[6] === 'open' ? 'completed' : 'open'; r[b.bi] = row; this.setState({ bRaw: r }); say(b.title + (row[6] === 'open' ? ' reopened' : ' completed')); },
         remove: () => { this.setState({ bRaw: bRawNow.filter((_, i) => i !== b.bi) }); say('Contract deleted'); } })),
       addGroup: (e) => { const [o, f] = fields(e); if (!o.name) return; this.setState({ gRaw: [...gRawNow, [o.name, o.leader || 'Unknown', o.area || '—', o.est || '?', o.threat || 'low', 'active']] }); f.reset(); say('Group added'); },
-      groupRows: G.map((g) => ({ ...g, threatOpts: ['low', 'moderate', 'elevated', 'high', 'severe'].map((t) => ({ t, sel: t === g.threat })), stateLabel: g.state === 'active' ? 'Set dormant' : 'Set active',
+      groupRows: G.map((g) => ({ ...g, threatOpts: ['low', 'medium', 'high', 'severe'].map((t) => ({ t, sel: t === g.threat })), actOpts: ['dormant', 'inactive', 'active'].map((t) => ({ t })),
+        lThreat: 'Threat of ' + g.name, lAct: 'Activity of ' + g.name, lEdit: 'Edit ' + g.name, edit: () => openIntel('edit', g),
         setThreat: (e) => { const v = e.target.value; const r = gRawNow.slice(); const row = r[g.gi].slice(); row[4] = v; r[g.gi] = row; this.setState({ gRaw: r }); say(g.name + ' threat set to ' + v); },
-        toggle: () => { const r = gRawNow.slice(); const row = r[g.gi].slice(); row[5] = row[5] === 'active' ? 'dormant' : 'active'; r[g.gi] = row; this.setState({ gRaw: r }); },
+        setAct: (e) => { const v = e.target.value; const r = gRawNow.slice(); const row = r[g.gi].slice(); row[5] = v; r[g.gi] = row; this.setState({ gRaw: r }); say(g.name + ' set to ' + v); },
         remove: () => { this.setState({ gRaw: gRawNow.filter((_, i) => i !== g.gi) }); say('Group removed'); } })),
       addEntry: (e) => { const [o, f] = fields(e); const amt = Math.abs(parseFloat((o.amount || '').replace(/[$,]/g, ''))); if (!o.name || !isFinite(amt)) return; const minI = Math.min(...lRawNow.map((x) => x[6])); this.setState({ lRaw: [[o.name, o.detail || 'Logged from Manage', o.type || 'item', today, o.dir === 'out' ? -1 : 1, amt, minI - 1], ...lRawNow] }); f.reset(); say('Entry logged'); },
       entryRows: L.slice().sort((a, b) => a.i - b.i).map((l) => ({ ...l, remove: () => { this.setState({ lRaw: lRawNow.filter((x) => x[6] !== l.i) }); say('Entry removed'); } })),
@@ -926,9 +1012,102 @@ class Component extends DCLogic {
           const filled = people.filter((p) => p.filled).length; return { title, people, groups, count: filled + (open ? ' · ' + open + ' open' : ''), show: people.length > 0 }; }).filter((t) => t.show); })()
     };
     policy.forEach((p) => { s.extraRules.filter((r) => r.sec === p.id).forEach((r) => p.rules.push({ n: r.n, t: r.t, b: r.b })); });
+
+    // ---------- requests from mercenaries, intel popups ----------
+    const canRequest = !(s.me && s.me.guest);
+    const fmtDay = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
+    const sendRequest = (kind, data) => {
+      const send = (typeof window !== 'undefined' && window.USEC_SEND) || ((r) => Promise.resolve({ ...r, id: 'r' + Date.now(), status: 'pending', at: new Date().toISOString(), by: { id: (s.me && s.me.id) || 'me', name: (s.me && s.me.name) || 'You' } }));
+      this.setState({ sending: true });
+      send({ kind, data }).then((saved) => { this.setState({ sending: false, iDraft: null, bDraft: null, requests: [saved, ...(this.state.requests || [])] }); say('Request sent. An admin will review it.'); })
+        .catch((err) => { this.setState({ sending: false }); say((err && err.message) || "Couldn't send that request"); });
+    };
+    const openIntel = (mode, g) => this.setState({ openGroup: null, iDraft: g
+      ? { mode, gi: g.gi, name: g.name, image: g.image, desc: g.desc, area: g.area === '—' ? '' : g.area, threat: g.threat, activity: g.state, leader: g.leader === 'Unknown' ? '' : g.leader, est: g.est === '?' ? '' : g.est }
+      : { mode, name: '', image: '', desc: '', area: '', threat: 'low', activity: 'active', leader: '', est: '' } });
+    const iD = s.iDraft || null;
+    const setI = (o) => this.setState({ iDraft: { ...this.state.iDraft, ...o } });
+    const readImage = (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      if (!/^image\//.test(f.type)) { say('Pick an image file'); return; }
+      const url = URL.createObjectURL(f), img = new Image();
+      img.onload = () => { const k = Math.min(1, 720 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); setI({ image: c.toDataURL('image/jpeg', 0.82) }); };
+      img.onerror = () => { URL.revokeObjectURL(url); say("Couldn't read that image"); };
+      img.src = url;
+    };
+    const saveIntel = (e) => {
+      e.preventDefault();
+      const d0 = this.state.iDraft; if (!d0) return;
+      const t = (v) => String(v || '').trim();
+      if (!t(d0.name)) { say('Give the group a name'); return; }
+      const clean = { name: t(d0.name), image: d0.image || '', desc: t(d0.desc), area: t(d0.area), threat: normT(d0.threat), activity: normA(d0.activity), leader: t(d0.leader), est: t(d0.est) };
+      const row = [clean.name, clean.leader || 'Unknown', clean.area || '—', clean.est || '?', clean.threat, clean.activity, { image: clean.image, desc: clean.desc }];
+      if (d0.mode === 'request') { sendRequest('intel', clean); return; }
+      if (d0.mode === 'edit') { const r = gRawNow.slice(); r[d0.gi] = row; this.setState({ gRaw: r, iDraft: null }); say(clean.name + ' updated'); return; }
+      this.setState({ gRaw: [...gRawNow, row], iDraft: null }); say(clean.name + ' added');
+    };
+    const bD = s.bDraft || null;
+    const setB = (o) => this.setState({ bDraft: { ...this.state.bDraft, ...o } });
+    const saveBounty = (e) => {
+      e.preventDefault();
+      const d0 = this.state.bDraft; if (!d0) return;
+      const t = (v) => String(v || '').trim();
+      if (!t(d0.roblox)) { say("Add the target's Roblox username"); return; }
+      if (!t(d0.reason)) { say('Say why they should get a bounty'); return; }
+      sendRequest('bounty', { title: t(d0.title), roblox: t(d0.roblox), alias: t(d0.alias), reason: t(d0.reason), assoc: t(d0.assoc), prio: ['low', 'medium', 'high', 'critical'].includes(d0.prio) ? d0.prio : 'medium' });
+    };
+    const reqs = s.requests || [];
+    const myId = s.me && s.me.id;
+    const reqView = (r) => {
+      const x = r.data || {};
+      const isB = r.kind === 'bounty';
+      const lines = isB
+        ? [['Target', x.roblox], ['Alias', x.alias], ['Group', x.assoc], ['Priority', x.prio], ['Reason', x.reason]]
+        : [['Territory', x.area], ['Leader', x.leader], ['Members', x.est], ['Threat', x.threat], ['Activity', x.activity], ['Description', x.desc]];
+      return { id: r.id, label: isB ? (x.title || 'Bounty on ' + (x.roblox || '?')) : (x.name || 'Unnamed group'), kindLabel: isB ? 'Bounty request' : 'Intel report',
+        status: r.status, statusPill: pill(r.status), when: fmtDay(r.at), by: (r.by && r.by.name) || 'A mercenary', isPending: r.status === 'pending',
+        hasImage: !isB && !!x.image, image: x.image || '', lines: lines.filter(([, v]) => v).map(([k, v]) => ({ k, v: String(v) })),
+        lApprove: 'Approve ' + (x.title || x.roblox || x.name || 'request'), lDeny: 'Deny ' + (x.title || x.roblox || x.name || 'request'),
+        approve: () => {
+          const o = { requests: reqs.map((q) => (q.id === r.id ? { ...q, status: 'approved', decidedAt: new Date().toISOString() } : q)) };
+          if (isB) o.bRaw = [[x.title || 'Bounty on ' + x.roblox, x.reason || '', x.roblox, x.alias || '', x.assoc || '—', x.prio || 'medium', 'open', today, 'offline'], ...bRawNow];
+          else o.gRaw = [...gRawNow, [x.name, x.leader || 'Unknown', x.area || '—', x.est || '?', normT(x.threat), normA(x.activity), { image: x.image || '', desc: x.desc || '' }]];
+          this.setState(o); say(isB ? 'Approved: contract posted' : 'Approved: group added to Intel');
+        },
+        deny: () => { this.setState({ requests: reqs.map((q) => (q.id === r.id ? { ...q, status: 'denied', decidedAt: new Date().toISOString() } : q)) }); say('Request denied'); } };
+    };
+    const mine = (k) => reqs.filter((r) => r.kind === k && (!myId || (r.by && r.by.id === myId))).slice(0, 5).map(reqView);
+    const og = s.openGroup == null ? null : G.find((g) => g.gi === s.openGroup);
+    const requestsUI = {
+      canRequest, sending: !!s.sending, sendLabel: s.sending ? 'Sending…' : 'Send request',
+      requestBounty: () => this.setState({ bDraft: { title: '', roblox: '', alias: '', reason: '', assoc: '', prio: 'medium' } }),
+      reportGroup: () => openIntel('request'), addGroupOpen: () => openIntel('add'),
+      myBounty: mine('bounty'), hasMyBounty: mine('bounty').length > 0, myIntel: mine('intel'), hasMyIntel: mine('intel').length > 0,
+      pendingReqs: reqs.filter((r) => r.status === 'pending').map(reqView), noPending: !reqs.some((r) => r.status === 'pending'),
+      doneReqs: reqs.filter((r) => r.status !== 'pending').slice(0, 12).map(reqView), hasDone: reqs.some((r) => r.status !== 'pending'),
+      // intel popup
+      hasGroup: !!og, grp: og || {}, closeGroup: () => this.setState({ openGroup: null }), editGroup: () => og && openIntel('edit', og), isAdminView: s.admin !== false && !(s.me && s.me.guest),
+      // intel form
+      hasIForm: !!iD, iTitle: iD ? (iD.mode === 'request' ? 'Report a group' : iD.mode === 'edit' ? 'Edit ' + (iD.name || 'group') : 'Add a group') : '',
+      iIsRequest: !!iD && iD.mode === 'request', iSubmit: iD && iD.mode === 'request' ? (s.sending ? 'Sending…' : 'Send report') : iD && iD.mode === 'edit' ? 'Save changes' : 'Add group',
+      iName: iD ? iD.name : '', iDesc: iD ? iD.desc : '', iArea: iD ? iD.area : '', iLeader: iD ? iD.leader : '', iEst: iD ? iD.est : '',
+      iImage: iD ? iD.image : '', iHasImage: !!(iD && iD.image), iImageUrl: iD && iD.image && !/^data:/.test(iD.image) ? iD.image : '',
+      iThreats: THREATS.map((t) => ({ label: t, style: chip(iD && iD.threat === t), on: iD && iD.threat === t ? 'true' : 'false', go: () => setI({ threat: t }) })),
+      iActs: ACTS.map((t) => ({ label: t, style: chip(iD && iD.activity === t), on: iD && iD.activity === t ? 'true' : 'false', go: () => setI({ activity: t }) })),
+      setIName: (e) => setI({ name: e.target.value }), setIDesc: (e) => setI({ desc: e.target.value }), setIArea: (e) => setI({ area: e.target.value }),
+      setILeader: (e) => setI({ leader: e.target.value }), setIEst: (e) => setI({ est: e.target.value }), readImage,
+      setIImageUrl: (e) => { const v = e.target.value.trim(); if (!v) return; if (!/^https:\/\/\S+$/.test(v)) { say('Image links must start with https://'); return; } setI({ image: v }); },
+      clearImage: () => setI({ image: '' }), saveIntel, closeIForm: () => this.setState({ iDraft: null }),
+      // bounty form
+      hasBForm: !!bD, bTitle: bD ? bD.title : '', bRoblox: bD ? bD.roblox : '', bAlias: bD ? bD.alias : '', bReason: bD ? bD.reason : '', bAssoc: bD ? bD.assoc : '',
+      bPrios: ['low', 'medium', 'high', 'critical'].map((t) => ({ label: t, style: chip(bD && bD.prio === t), on: bD && bD.prio === t ? 'true' : 'false', go: () => setB({ prio: t }) })),
+      setBTitle: (e) => setB({ title: e.target.value }), setBRoblox: (e) => setB({ roblox: e.target.value }), setBAlias: (e) => setB({ alias: e.target.value }),
+      setBReason: (e) => setB({ reason: e.target.value }), setBAssoc: (e) => setB({ assoc: e.target.value }), saveBounty, closeBForm: () => this.setState({ bDraft: null }),
+    };
     const shieldOn = s.shield !== false;
     return {
-      ...manage, ...inventory, ...builder,
+      ...manage, ...inventory, ...builder, ...requestsUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',
