@@ -123,13 +123,18 @@ function el(node, sc) {
 }
 let comp, lastKey, frame;
 const toast = (msg) => comp.setState({ toast: msg });
-const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules', invRaw: 'inventory', rbxNames: 'rbxnames' };
+const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules', invRaw: 'inventory', rbxNames: 'rbxnames', hbDocs: 'handbook' };
 window.USEC_LOG = (entry) => fetch('/api/ledger-entry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't log that entry"); return j; }));
 window.USEC_ADDITEM = (item) => fetch('/api/inventory-item', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't add that item"); return j; }));
 window.USEC_DECIDE = (id, status) => fetch('/api/manage/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status }) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't save that decision"); return j; }));
+window.USEC_RBX = (names) => fetch('/api/roblox?users=' + encodeURIComponent(names.join(','))).then((r) => r.json()).then((list) => {
+  const rbx = Object.assign({}, comp.state.rbx || {});
+  names.forEach((n) => { const x = (list || []).find((y) => y.found && String(y.name).toLowerCase() === n.toLowerCase()); rbx[n.toLowerCase()] = x || { found: false }; });
+  comp.setState({ rbx }, true);
+}).catch(() => {});
 window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't send that request"); return j; }));
 function save(kind, payload) {
@@ -212,6 +217,8 @@ function syncAddress() {
   }
   routing = false;
 }
+// keep the clock on Home current (only redraw when nothing is being typed or opened)
+setInterval(() => { const s = comp && comp.state; if (!s || !s.authed || s.page !== 'home' || s.bDraft || s.iDraft || s.logOpen) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; comp.setState({ now: Date.now() }, true); }, 15000);
 window.addEventListener('popstate', () => { routing = true; comp.setState(Object.assign({ menu: false, openGroup: null, openEntry: null }, routeFromPath(location.pathname)), true); });
 window.__boot = function (Component) {
   const denied = new URLSearchParams(location.search).get('denied');
@@ -229,7 +236,7 @@ window.__boot = function (Component) {
     comp.setState({ authed: true, admin: !!me.admin, perms: me.perms || [], me }, true);
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook;
       const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
       if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
       else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name
@@ -241,7 +248,7 @@ window.__boot = function (Component) {
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);
       return fetch('/api/roblox?users=' + encodeURIComponent(names.join(','))).then((r) => r.json()).then((list) => {
         const rbx = {}; (list || []).forEach((x) => { if (x.found) rbx[String(x.name).toLowerCase()] = x; });
-        names.forEach((n) => { const x = (list || []).find((y) => y.found && String(y.name).toLowerCase() === n.toLowerCase()); if (x) rbx[n.toLowerCase()] = x; });
+        names.forEach((n) => { const x = (list || []).find((y) => y.found && String(y.name).toLowerCase() === n.toLowerCase()); rbx[n.toLowerCase()] = x || rbx[n.toLowerCase()] || { found: false }; });
         comp.setState({ rbx }, true);
       });
     });

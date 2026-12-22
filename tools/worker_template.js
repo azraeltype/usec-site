@@ -207,6 +207,17 @@ export default {
         const area = AREA_OF[kind];
         if (!user.admin && !(area && (await permsFor(env, user)).includes(area))) return Response.json({ error: "You don't have permission to change that." }, { status: 403 });
         const body = await req.json().catch(() => ({}));
+        if (kind === "handbook") { // { list: [docs] } — checked and trimmed
+          const docs = cleanHandbook(body.list);
+          if (docs.error) return Response.json({ error: docs.error }, { status: 400 });
+          await env.USEC.put("handbook", JSON.stringify(docs));
+          return Response.json({ ok: true });
+        }
+        if (kind === "rbxnames") { // [[discordId, robloxName]]
+          const list = (Array.isArray(body.list) ? body.list : []).filter((x) => Array.isArray(x) && /^\d{5,25}$/.test(String(x[0])) && /^[A-Za-z0-9_]{3,20}$/.test(String(x[1]))).slice(0, 500).map((x) => [String(x[0]), String(x[1])]);
+          await env.USEC.put("rbxnames", JSON.stringify(list));
+          return Response.json({ ok: true });
+        }
         if (kind === "permissions") {
           await env.USEC.put("permissions", JSON.stringify(cleanPermConfig(body.config)));
           return Response.json({ ok: true, config: await getPermConfig(env) });
@@ -371,7 +382,7 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 const AREAS = ["members", "requests", "contracts", "intel", "treasury", "inventory", "handbook"];
-const AREA_OF = { contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "members", rbxnames: "members", inventory: "inventory", requests: "requests" };
+const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "members", rbxnames: "members", inventory: "inventory", requests: "requests" };
 async function getPermConfig(env) {
   try { const c = JSON.parse((await env.USEC.get("permissions")) || "{}"); return { byRank: c.byRank || {}, byUser: c.byUser || {} }; } catch (e) { return { byRank: {}, byUser: {} }; }
 }
@@ -381,6 +392,17 @@ async function permsFor(env, user) {
   const cfg = await getPermConfig(env), rank = await currentRank(env, user);
   const set = new Set([...(cfg.byRank[rank] || []), ...((cfg.byUser[user.id] && cfg.byUser[user.id].areas) || [])]);
   return AREAS.filter((a) => set.has(a));
+}
+function cleanHandbook(list) {
+  if (!Array.isArray(list) || !list.length) return { error: "The handbook needs at least one doc." };
+  if (list.length > 20) return { error: "Too many docs (20 at most)." };
+  const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").slice(0, n);
+  const id = (v, i, p) => (/^[A-Za-z0-9_-]{1,40}$/.test(String(v || "")) ? String(v) : p + i);
+  const docs = list.map((d, i) => ({ id: id(d && d.id, i, "d"), title: t(d && d.title, 60).trim() || "Untitled", intro: t(d && d.intro, 2000), noteTitle: t(d && d.noteTitle, 80), note: t(d && d.note, 2000), signed: t(d && d.signed, 600),
+    sections: (Array.isArray(d && d.sections) ? d.sections : []).slice(0, 60).map((s, j) => ({ id: id(s && s.id, j, "s"), title: t(s && s.title, 120),
+      rules: (Array.isArray(s && s.rules) ? s.rules : []).slice(0, 150).map((r) => ({ n: t(r && r.n, 12), t: t(r && r.t, 160), b: t(r && r.b, 4000) })) })) }));
+  if (JSON.stringify(docs).length > 900000) return { error: "The handbook is too long to save." };
+  return docs;
 }
 function cleanPermConfig(c) {
   const areas = (l) => [...new Set((Array.isArray(l) ? l : []).filter((a) => AREAS.includes(a)))];
@@ -459,6 +481,7 @@ async function loadAll(env, user, perms) {
   const fix = (m) => (ov[m.discordId] && ov[m.discordId] !== m.roblox ? { ...m, roblox: ov[m.discordId], robloxAvatar: null, robloxProfile: null } : m);
   return {
     rbxnames: (await get("rbxnames")) || [],
+    handbook: (await get("handbook")) || undefined,
     // admins see every request; everyone else only their own
     requests: user && !user.guest ? ((await get("requests")) || []).filter((r) => user.admin || (perms || []).includes("requests") || (r.by && r.by.id === user.id)).slice(0, 200) : [],
     permissions: user && user.admin ? await getPermConfig(env) : undefined,

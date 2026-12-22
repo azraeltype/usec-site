@@ -120,14 +120,28 @@ Continue with Discord
 </button>
 </sc-for>
 </div>
+<sc-if value="{{ hasPriority }}" hint-placeholder-val="{{ false }}">
 <section style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 32px; padding: 40px; border-radius: 32px; background: var(--soft); margin-bottom: 64px">
-<div style="flex: 1 1 420px">
+<div style="flex: 1 1 420px; min-width: 0">
 <p style="margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--muted)">Priority contract</p>
-<h2 style="margin: 0 0 8px; font-size: 32px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em">Snitches Get Stitches, Part 2</h2>
-<p style="margin: 0; color: var(--muted)">Target KiethSnyder · Snitched on USEC · High priority</p>
+<h2 style="margin: 0 0 8px; font-size: 32px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere">{{ prio.title }}</h2>
+<p style="margin: 0; color: var(--muted)">{{ prio.line }}</p>
 </div>
 <button onClick="{{ goContracts }}" style="min-height: 52px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--text); color: var(--bg); font: 600 15px Inter, sans-serif; cursor: pointer">View contract</button>
 </section>
+</sc-if>
+<sc-if value="{{ noPriority }}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 28px; padding: 40px; border-radius: 32px; background: var(--soft); margin-bottom: 64px">
+<div style="flex: 1 1 320px; min-width: 0">
+<p style="margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--muted)">{{ clockDate }}</p>
+<h2 style="margin: 0 0 6px; font-size: 34px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere">Welcome, {{ welcomeName }}</h2>
+<p style="margin: 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums">{{ clockTime }}</p>
+</div>
+<div style="flex: 1 1 380px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
+<sc-for list="{{ quickLinks }}" as="q" hint-placeholder-count="6"><button onClick="{{ q.go }}" class="{{ q.cls }}" style="padding: 0 18px">{{ q.label }}</button></sc-for>
+</div>
+</section>
+</sc-if>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 48px 40px">
 <section>
 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px"><h2 style="margin: 0; font-size: 22px; font-weight: 700">Recent contracts</h2><button onClick="{{ goContracts }}" style="min-height: 40px; border: 0; background: transparent; color: var(--muted); font: 600 14px Inter, sans-serif; cursor: pointer">See all</button></div>
@@ -298,58 +312,68 @@ Continue with Discord
 
 <sc-if value="{{ pHandbook }}" hint-placeholder-val="{{ false }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Handbook</h1>
-<p style="margin: 0 0 32px; max-width: 600px; color: var(--muted); font-size: 18px">Everything you need on shift: our policies and vehicle regulations. For use inside Oceanpoint Roleplay only.</p>
-<div role="tablist" aria-label="Handbook sections" style="display: inline-flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft); margin-bottom: 56px"><sc-for list="{{ hbTabs }}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div>
+<p style="margin: 0 0 32px; max-width: 600px; color: var(--muted); font-size: 18px">Everything you need on shift: our policies, regulations and guides. For use inside Oceanpoint Roleplay only.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 48px">
+<div role="tablist" aria-label="Handbook docs" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 22px; background: var(--soft)"><sc-for list="{{ hbDocTabs }}" as="t" hint-placeholder-count="2"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div>
+<sc-if value="{{ canEditHb }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-if value="{{ hbViewing }}" hint-placeholder-val="{{ true }}"><button onClick="{{ startHbEdit }}" class="gb">Edit handbook</button><button onClick="{{ newDoc }}" class="pb" style="padding: 0 20px">+ New doc</button></sc-if>
+<sc-if value="{{ hbEditing }}" hint-placeholder-val="{{ false }}"><button onClick="{{ newDoc }}" class="gb">+ New doc</button><button onClick="{{ cancelHbEdit }}" class="gb">Cancel</button><button onClick="{{ saveHb }}" class="pb" style="padding: 0 22px">Save changes</button></sc-if>
+</div></sc-if>
+</div>
 
-<sc-if value="{{ hbPolicy }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ hbViewing }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
-<nav aria-label="Policy sections" style="flex: 1 1 220px; position: sticky; top: 112px; display: flex; flex-direction: column; gap: 2px">
+<nav aria-label="Sections" class="hbnav" style="flex: 1 1 220px; position: sticky; top: 112px; display: flex; flex-direction: column; gap: 2px">
 <p style="margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--muted)">On this page</p>
-<sc-for list="{{ policyNav }}" as="sec" hint-placeholder-count="10"><a href="#{{ sec.id }}" style="display: block; padding: 8px 14px; border-radius: 12px; color: var(--text); text-decoration: none; font-size: 15px">{{ sec.title }}</a></sc-for>
-<div style="margin-top: 24px; padding: 20px; border-radius: 20px; background: var(--soft); font-size: 14px"><p style="margin: 0 0 8px; font-weight: 600">Signed by</p><p style="margin: 0; color: var(--muted); line-height: 1.8">Afrokid2002x, Division Leader<br>Engi4321, High Command<br>AzraelType, Captain</p></div>
+<sc-for list="{{ hbSections }}" as="sec" hint-placeholder-count="8"><a href="#{{ sec.anchor }}" style="display: block; padding: 8px 14px; border-radius: 12px; color: var(--text); text-decoration: none; font-size: 15px">{{ sec.title }}</a></sc-for>
+<sc-if value="{{ hbDoc.hasSigned }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 24px; padding: 20px; border-radius: 20px; background: var(--soft); font-size: 14px"><p style="margin: 0 0 8px; font-weight: 600">Signed by</p><sc-for list="{{ hbDoc.signedLines }}" as="x" hint-placeholder-count="3"><p style="margin: 0; color: var(--muted); line-height: 1.8">{{ x.l }}</p></sc-for></div></sc-if>
 </nav>
 <div style="flex: 999 1 560px; min-width: 0; max-width: 720px">
-<div style="padding: 24px 28px; border-radius: 24px; background: var(--soft); margin-bottom: 56px"><p style="margin: 0 0 6px; font-weight: 700">Roleplay only</p><p style="margin: 0; color: var(--muted)">Information in this guide is used only inside Oceanpoint Roleplay, never in any other server or real life. Any resemblance to real life is coincidental. Only accepted USEC members and CID informants authorized by High Command may use it.</p></div>
-<sc-for list="{{ policyNav }}" as="sec" hint-placeholder-count="9">
-<sc-if value="{{ sec.isRules }}" hint-placeholder-val="{{ true }}">
-<section id="{{ sec.id }}" style="margin-bottom: 72px">
+<sc-if value="{{ hbDoc.hasIntro }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 40px; color: var(--muted); font-size: 17px; line-height: 1.6; white-space: pre-line">{{ hbDoc.intro }}</p></sc-if>
+<sc-if value="{{ hbDoc.hasNote }}" hint-placeholder-val="{{ true }}"><div style="padding: 24px 28px; border-radius: 24px; background: var(--soft); margin-bottom: 56px"><p style="margin: 0 0 6px; font-weight: 700">{{ hbDoc.noteTitle }}</p><p style="margin: 0; color: var(--muted); white-space: pre-line">{{ hbDoc.note }}</p></div></sc-if>
+<sc-if value="{{ hbDoc.noSections }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 48px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">This doc is empty.</p></sc-if>
+<sc-for list="{{ hbSections }}" as="sec" hint-placeholder-count="3">
+<section id="{{ sec.anchor }}" style="margin-bottom: 72px; scroll-margin-top: 100px">
 <p style="margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--muted)">Section {{ sec.num }}</p>
 <h2 style="margin: 0 0 28px; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">{{ sec.title }}</h2>
 <div style="display: flex; flex-direction: column; gap: 32px">
 <sc-for list="{{ sec.rules }}" as="r" hint-placeholder-count="4">
-<div><h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 700"><span style="color: var(--muted); font-weight: 600; margin-right: 10px">{{ r.n }}</span>{{ r.t }}</h3><p style="margin: 0; color: var(--text2); line-height: 1.75">{{ r.b }}</p></div>
+<div><h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 700"><sc-if value="{{ r.hasN }}" hint-placeholder-val="{{ true }}"><span style="color: var(--muted); font-weight: 600; margin-right: 10px">{{ r.n }}</span></sc-if>{{ r.t }}</h3><p style="margin: 0; color: var(--text2); line-height: 1.75; white-space: pre-line">{{ r.b }}</p></div>
 </sc-for>
 </div>
 </section>
-</sc-if>
 </sc-for>
-<section id="reference">
-<p style="margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--muted)">Section 10</p>
-<h2 style="margin: 0 0 28px; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">Chain of command &amp; infractions</h2>
-<div style="padding: 28px 32px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 20px">
-<p style="margin: 0 0 12px; font-weight: 700">Chain of command</p>
-<sc-for list="{{ chain }}" as="x" hint-placeholder-count="4"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 14px 0; border-top: 1px solid var(--soft)"><span style="font-weight: 600">{{ x.k }}</span><span style="color: var(--muted)">{{ x.v }}</span></div></sc-for>
-</div>
-<div style="padding: 28px 32px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
-<p style="margin: 0 0 12px; font-weight: 700">Infraction types</p>
-<sc-for list="{{ infractions }}" as="x" hint-placeholder-count="7"><div style="padding: 14px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; font-weight: 600">{{ x.k }}</p><p style="margin: 4px 0 0; color: var(--muted); font-size: 15px">{{ x.v }}</p></div></sc-for>
-</div>
-</section>
 </div>
 </div>
 </sc-if>
 
-<sc-if value="{{ hbGear }}" hint-placeholder-val="{{ false }}">
-<div style="max-width: 760px">
-<p style="margin: 0 0 32px; color: var(--muted); font-size: 17px">All vehicles used while on United Security business must follow these regulations. Only these vehicles may be driven on a deployment and carry USEC markings.</p>
-<div style="padding: 8px 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 20px">
-<sc-for list="{{ vehSpec }}" as="x" hint-placeholder-count="5"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding: 18px 0; border-bottom: 1px solid var(--soft)"><span style="color: var(--muted)">{{ x.k }}</span><span style="max-width: 420px; text-align: right; font-weight: 600">{{ x.v }}</span></div></sc-for>
+<sc-if value="{{ hbEditing }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 860px; display: flex; flex-direction: column; gap: 24px">
+<p style="margin: 0; padding: 16px 20px; border-radius: 18px; background: var(--soft); color: var(--muted); font-size: 14px">You're editing. Nothing changes for anyone else until you press Save changes.</p>
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end"><label class="lb" style="flex: 1 1 260px">Doc name<input class="f" aria-label="Doc name" value="{{ hbDoc.title }}" onBlur="{{ setDocTitle }}"></label>
+<button onClick="{{ moveDocLeft }}" class="gb" aria-label="Move doc left">←</button><button onClick="{{ moveDocRight }}" class="gb" aria-label="Move doc right">→</button><button onClick="{{ delDoc }}" class="gb">Delete doc</button></div>
+<label class="lb">Intro (optional)<textarea class="f" aria-label="Doc intro" rows="2" onBlur="{{ setDocIntro }}" style="padding: 12px 16px; resize: vertical" value="{{ hbDoc.intro }}"></textarea></label>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px"><label class="lb">Notice title (optional)<input class="f" aria-label="Notice title" value="{{ hbDoc.noteTitle }}" onBlur="{{ setNoteTitle }}" placeholder="e.g. Roleplay only"></label>
+<label class="lb">Signed by (one per line)<textarea class="f" aria-label="Signed by" rows="2" onBlur="{{ setSigned }}" style="padding: 12px 16px; resize: vertical" value="{{ hbDoc.signed }}"></textarea></label></div>
+<label class="lb">Notice text (optional)<textarea class="f" aria-label="Notice text" rows="2" onBlur="{{ setNote }}" style="padding: 12px 16px; resize: vertical" value="{{ hbDoc.note }}"></textarea></label>
 </div>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px">
-<div style="padding: 28px; border-radius: 24px; background: var(--soft)"><p style="margin: 0 0 6px; font-weight: 700">Registered vehicle</p><p style="margin: 0; color: var(--muted)">Stuttgart Landshaft 2022 · SUV · all ranks</p></div>
-<div style="padding: 28px; border-radius: 24px; background: var(--soft)"><p style="margin: 0 0 6px; font-weight: 700">Plain clothes deployments</p><p style="margin: 0; color: var(--muted)">Any vehicle that does not look like a marked USEC vehicle.</p></div>
-<div style="padding: 28px; border-radius: 24px; background: var(--soft)"><p style="margin: 0 0 6px; font-weight: 700">On the road</p><p style="margin: 0; color: var(--muted)">Follow all traffic laws in a USEC vehicle unless the HC leading the deployment says otherwise.</p></div>
+<sc-for list="{{ hbSections }}" as="sec" hint-placeholder-count="2">
+<section style="display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end"><label class="lb" style="flex: 1 1 260px">Section {{ sec.num }}<input class="f" aria-label="{{ sec.lTitle }}" value="{{ sec.rawTitle }}" onBlur="{{ sec.setTitle }}" style="font-weight: 700"></label>
+<button onClick="{{ sec.up }}" aria-label="{{ sec.lUp }}" class="gb">↑</button><button onClick="{{ sec.down }}" aria-label="{{ sec.lDown }}" class="gb">↓</button><button onClick="{{ sec.del }}" aria-label="{{ sec.lDel }}" class="gb">Delete</button></div>
+<sc-for list="{{ sec.rules }}" as="r" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 18px; background: var(--soft)">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><input class="f" aria-label="{{ r.lN }}" value="{{ r.n }}" onBlur="{{ r.setN }}" placeholder="No." style="width: 84px"><input class="f" aria-label="{{ r.lT }}" value="{{ r.t }}" onBlur="{{ r.setT }}" placeholder="Rule title" style="flex: 1 1 200px; font-weight: 600">
+<button onClick="{{ r.up }}" aria-label="{{ r.lUp }}" class="gb" style="width: 44px; padding: 0">↑</button><button onClick="{{ r.down }}" aria-label="{{ r.lDown }}" class="gb" style="width: 44px; padding: 0">↓</button><button onClick="{{ r.del }}" aria-label="{{ r.lDel }}" class="gb" style="width: 44px; padding: 0">✕</button></div>
+<textarea class="f" aria-label="{{ r.lB }}" rows="3" onBlur="{{ r.setB }}" placeholder="What the rule says" style="padding: 12px 16px; resize: vertical" value="{{ r.b }}"></textarea>
 </div>
+</sc-for>
+<button onClick="{{ sec.addRule }}" aria-label="{{ sec.lAdd }}" class="gb" style="align-self: flex-start">+ Add rule</button>
+</section>
+</sc-for>
+<button onClick="{{ addSection }}" class="gb" style="align-self: flex-start">+ Add section</button>
+<div style="display: flex; gap: 10px; justify-content: flex-end"><button onClick="{{ cancelHbEdit }}" class="gb">Cancel</button><button onClick="{{ saveHb }}" class="pb" style="padding: 0 22px">Save changes</button></div>
 </div>
 </sc-if>
 </sc-if>
@@ -456,13 +480,15 @@ Continue with Discord
 <button type="submit" class="pb">Add member</button>
 </form>
 <div style="flex: 2 1 460px; min-width: 0">
-<h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 700">Members</h2>
+<h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Roster</h2>
+<p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Fix anyone showing the wrong Roblox profile by typing their real username and clicking out of the box. Their Discord link from the bot stays as it is, and the bot won't overwrite your fix.</p>
 <sc-if value="{{ noMembersYet }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 48px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No members yet. Add one, or they'll appear after their first Discord sign-in.</p></sc-if>
 <sc-for list="{{ memberRows }}" as="m" hint-placeholder-count="0">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--border)">
-<span style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--soft)"><span class="{{ m.rankIcon }}" aria-hidden="true"></span></span>
-<div style="flex: 1 1 160px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ m.name }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ m.tier }} · since {{ m.joined }}</p></div>
-<sc-if value="{{ m.linked }}" hint-placeholder-val="{{ false }}"><label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Roblox<input class="f" style="width: 150px; min-height: 44px" aria-label="{{ m.rbxLabel }}" value="{{ m.rbxVal }}" onBlur="{{ m.setRbx }}"></label></sc-if>
+<span style="position: relative; width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: var(--soft)"><sc-if value="{{ m.hasRbxAvatar }}" hint-placeholder-val="{{ false }}"><img src="{{ m.rbxAvatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover; border-radius: 16px"></sc-if><sc-if value="{{ m.noRbxAvatar }}" hint-placeholder-val="{{ true }}"><span class="{{ m.rankIcon }}" aria-hidden="true"></span></sc-if><sc-if value="{{ m.hasDiscAv }}" hint-placeholder-val="{{ false }}"><img src="{{ m.discAv }}" alt="" style="position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 999px; border: 2px solid var(--bg)"></sc-if></span>
+<div style="flex: 1 1 180px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ m.name }} <span style="margin-left: 4px; color: var(--muted); font-size: 13px; font-weight: 500">{{ m.rank }}</span></p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px">{{ m.discordLine }} · since {{ m.joined }}</p></div>
+<sc-if value="{{ m.canSetRbx }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 4px"><label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Roblox<input class="f" style="width: 170px; min-height: 44px" aria-label="{{ m.rbxLabel }}" value="{{ m.rbxVal }}" onBlur="{{ m.setRbx }}" autocomplete="off"></label>
+<span style="font-size: 12px; text-align: right"><sc-if value="{{ m.rbxFound }}" hint-placeholder-val="{{ false }}"><a href="{{ m.rbxProfile }}" target="_blank" rel="noopener" aria-label="{{ m.rbxProfileLabel }}" style="color: var(--text)">✓ Found · View profile ↗</a></sc-if><sc-if value="{{ m.rbxMissing }}" hint-placeholder-val="{{ false }}"><span style="color: var(--muted)">Not found on Roblox, check the spelling</span></sc-if></span></div></sc-if>
 <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Rank<select class="f" style="width: auto; min-height: 44px" value="{{ m.rank }}" onChange="{{ m.setRank }}"><sc-for list="{{ m.rankOpts }}" as="o" hint-placeholder-count="12"><option>{{ o.r }}</option></sc-for></select></label>
 <button onClick="{{ m.remove }}" class="gb">Remove</button>
 </div>
@@ -614,25 +640,10 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ mHandbook }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<form onSubmit="{{ addRule }}" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
-<h2 style="margin: 0; font-size: 20px; font-weight: 700">Add a rule</h2>
-<label class="lb">Section<select class="f" name="sec"><sc-for list="{{ sectionOptions }}" as="o" hint-placeholder-count="9"><option value="{{ o.id }}">{{ o.title }}</option></sc-for></select></label>
-<label class="lb">Number<input class="f" name="n" placeholder="e.g. 2.14"></label>
-<label class="lb">Title<input class="f" name="t" required></label>
-<label class="lb">Rule<textarea class="f" name="b" required rows="5" style="padding: 12px 16px; resize: vertical"></textarea></label>
-<button type="submit" class="pb">Add to handbook</button>
-</form>
-<div style="flex: 2 1 460px; min-width: 0">
-<h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 700">Added rules</h2>
-<sc-if value="{{ noRulesYet }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 48px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">Rules you add appear here and at the end of their section in the Handbook.</p></sc-if>
-<sc-for list="{{ ruleRows }}" as="r" hint-placeholder-count="0">
-<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--border)">
-<div style="flex: 1 1 240px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ r.n }} {{ r.t }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 14px">{{ r.secTitle }} · {{ r.b }}</p></div>
-<button onClick="{{ r.remove }}" class="gb">Remove</button>
-</div>
-</sc-for>
-</div>
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 560px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Edit the handbook</h2>
+<p style="margin: 0; color: var(--muted); font-size: 14px">The handbook is edited right on its page: change any rule, add or reorder rules and sections, and add new docs as new tabs. Anyone with Handbook permission can do it.</p>
+<button onClick="{{ openHbEditor }}" class="pb">Open the handbook editor</button>
 </div>
 </sc-if>
 
@@ -1029,9 +1040,18 @@ class Component extends DCLogic {
       toast: s.toast, hasToast: !!s.toast,
       rankOptions: RANKS.map((r) => ({ r })), sectionOptions: policy.map((p) => ({ id: p.id, title: p.title })),
       addMember: (e) => { const [o, f] = fields(e); if (!o.discord && !o.roblox) return; this.setState({ members: [...s.members, { id: Date.now(), discord: o.discord, roblox: o.roblox, rank: o.rank || 'Cadet', joined: today + ', 2026' }] }); f.reset(); say('Added ' + (o.roblox || o.discord)); },
-      memberRows: s.members.map((m) => ({ ...m, linked: !!m.discordId, rbxVal: m.roblox || '', rbxLabel: 'Roblox name for ' + nameOf(m), setRbx: (e) => { const v = e.target.value.trim(); if (!v || v === m.roblox) return; this.setState({ rbxNames: (s.rbxNames || []).filter((x) => x[0] !== m.discordId).concat([[m.discordId, v]]), members: s.members.map((x) => (x === m ? { ...x, roblox: v, robloxAvatar: '', robloxProfile: '' } : x)) }); say('Roblox name set to ' + v + '. Their avatar updates on the next refresh'); }, name: nameOf(m), initial: nameOf(m)[0].toUpperCase(), tier: tierOf(m.rank), rankIcon: 'ri ri-' + rslug(m.rank), rankOpts: RANKS.map((r) => ({ r, sel: r === m.rank })),
+      memberRows: s.members.map((m) => { const rb = (s.rbx || {})[String(m.roblox || '').toLowerCase()]; const av = m.robloxAvatar || (rb && rb.avatar) || '';
+        return { ...m, linked: !!m.discordId, notLinked: !m.discordId, discordLine: m.discordId ? (m.discord ? '@' + m.discord + ' · linked to Discord' : 'Linked to Discord') : 'Not linked to Discord yet',
+        canSetRbx: !!m.discordId || (!m.seed && !m.discordId), rbxVal: m.roblox || '', rbxLabel: 'Roblox username for ' + nameOf(m),
+        rbxAvatar: av, hasRbxAvatar: !!av, noRbxAvatar: !av, hasDiscAv: !!m.discordAvatar, discAv: m.discordAvatar || '',
+        rbxFound: !!(rb && rb.found) || !!m.robloxProfile, rbxMissing: !!(rb && rb.found === false) && !m.robloxProfile, rbxProfile: m.robloxProfile || (rb && rb.profile) || 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || ''),
+        rbxProfileLabel: 'View Roblox profile of ' + nameOf(m),
+        setRbx: (e) => { const v = e.target.value.trim(); if (!v || v === m.roblox) return; if (!/^[A-Za-z0-9_]{3,20}$/.test(v)) { say("That isn't a valid Roblox username"); return; }
+          const o = { members: s.members.map((x) => (x === m ? { ...x, roblox: v, robloxAvatar: '', robloxProfile: '' } : x)) };
+          if (m.discordId) o.rbxNames = (s.rbxNames || []).filter((x) => x[0] !== m.discordId).concat([[m.discordId, v]]);
+          this.setState(o); if (typeof window !== 'undefined' && window.USEC_RBX) window.USEC_RBX([v]); say('Roblox username set to ' + v + (m.discordId ? '. Their Discord link stays.' : '')); }, name: nameOf(m), initial: nameOf(m)[0].toUpperCase(), tier: tierOf(m.rank), rankIcon: 'ri ri-' + rslug(m.rank), rankOpts: RANKS.map((r) => ({ r, sel: r === m.rank })),
         setRank: (e) => { const v = e.target.value; this.setState({ members: s.members.map((x) => x.id === m.id ? { ...x, rank: v } : x) }); say(nameOf(m) + ' is now ' + v); },
-        remove: () => { this.setState({ members: s.members.filter((x) => x.id !== m.id) }); say('Removed ' + nameOf(m)); } })),
+        remove: () => { this.setState({ members: s.members.filter((x) => x.id !== m.id) }); say('Removed ' + nameOf(m)); } }; }),
       noMembersYet: s.members.length === 0,
       addContract: (e) => { const [o, f] = fields(e); if (!o.title || !o.roblox) return; this.setState({ bRaw: [[o.title, o.reason || '', o.roblox, '', o.assoc || '—', o.prio || 'medium', 'open', today, 'offline'], ...bRawNow] }); f.reset(); say('Contract posted'); },
       contractRows: B.map((b) => ({ ...b, toggleLabel: b.state === 'open' ? 'Mark completed' : 'Reopen',
@@ -1192,9 +1212,81 @@ class Component extends DCLogic {
       noLinkedPeople: linkedPeople.length === 0,
     };
     const emptyTexts = { bEmptyText: B.length ? 'No contracts match your search.' : 'No contracts yet. Approved bounties show up here.', gEmptyText: G.length ? 'No groups match your search.' : 'No groups on watch yet. Approved intel reports show up here.' };
+
+    // ---------- Handbook docs (editable by admins and anyone with Handbook permission) ----------
+    const hbRule = (n, t, b) => ({ n: n || '', t: t || '', b: b || '' });
+    const kvRules = (list) => list.map((x) => hbRule('', x.k, x.v));
+    const HB_DEFAULT = [
+      { id: 'policy', title: 'Policy guide', intro: '', noteTitle: 'Roleplay only', note: 'Information in this guide is used only inside Oceanpoint Roleplay, never in any other server or real life. Any resemblance to real life is coincidental. Only accepted USEC members and CID informants authorized by High Command may use it.',
+        signed: 'Afrokid2002x, Division Leader\nEngi4321, High Command\nAzraelType, Captain',
+        sections: policy.map((p) => ({ id: p.id, title: p.title, rules: p.rules.map((r) => hbRule(r.n, r.t, r.b)).concat((s.extraRules || []).filter((x) => x.sec === p.id).map((x) => hbRule(x.n, x.t, x.b))) }))
+          .concat([{ id: 'reference', title: 'Command & infractions', rules: kvRules([KV('Command', 'Division Leader, High Command'), KV('High Rank', 'Captain'), KV('Field Supervisors', 'Sergeant, Deployment Lead (during deployments)'), KV('Base Rank', 'Corporal, Private')]).map((r) => ({ ...r, t: 'Chain of command: ' + r.t })).concat(kvRules([KV('Deployment dismissal', 'Dismissed during a deployment. Further punishment can follow a report and investigation by the deployment lead.'), KV('Warning', 'General misconduct. After 2 warnings they become strikes. Expire after 1 month.'), KV('Strike', '3 strikes become a suspension. Expire after 3 months.'), KV('Suspension', 'No representing USEC at Oceanpoint or OCO: Factions events and banned from deployments for 1.5 weeks. 2 within 6 months → demotion or termination.'), KV('Probation', 'Follows a suspension, for 1 month. Misconduct can go from a strike straight to termination.'), KV('Termination', 'Exiled from USEC. 3 suspensions within 2 years result in termination. 2 terminations result in a blacklist.'), KV('Blacklist', 'Never welcome back unless given unanimous permission from all Command and High Ranks.')])) }]) },
+      { id: 'vehicles', title: 'Vehicle regulations', intro: 'All vehicles used while on United Security business must follow these regulations. Only these vehicles may be driven on a deployment and carry USEC markings.', noteTitle: '', note: '', signed: '',
+        sections: [{ id: 'specs', title: 'Specifications', rules: kvRules([KV('Vehicles', 'Falcon Advance (Beast), Falcon Advance, 2021 Chevron Camion, Bullhorn Prancer & Prancer Widebody, Vellfire Evertt'), KV('Color', 'Smoky Gray (second row)'), KV('Plate design', 'Thin Red/Blue Line'), KV('License plate', 'USEC'), KV('Rim color', 'Black')]) },
+          { id: 'driving', title: 'Vehicles and driving', rules: [hbRule('', 'Registered vehicle', 'Stuttgart Landshaft 2022 · SUV · all ranks'), hbRule('', 'Plain clothes deployments', 'Any vehicle that does not look like a marked USEC vehicle.'), hbRule('', 'On the road', 'Follow all traffic laws in a USEC vehicle unless the HC leading the deployment says otherwise.')] }] },
+    ];
+    const hbDocs = Array.isArray(s.hbDocs) && s.hbDocs.length ? s.hbDocs : HB_DEFAULT;
+    const canEditHb = s.admin !== false || (s.perms || []).includes('handbook');
+    const hbEditing = !!(s.hbEdit && s.hbDraft && canEditHb);
+    const docsNow = hbEditing ? s.hbDraft : hbDocs;
+    const hbSel = ({ gear: 'vehicles' })[s.hb] || s.hb;
+    const curDoc = docsNow.find((x) => x.id === hbSel) || docsNow[0] || { id: '', title: '', sections: [] };
+    const di = docsNow.indexOf(curDoc);
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+    const editHb = (fn) => { const cur = clone(this.state.hbDraft || hbDocs); const doc = cur.find((x) => x.id === curDoc.id) || cur[0]; fn(doc, cur); this.setState({ hbDraft: cur }); };
+    const val = (e) => e.target.value;
+    const moveIn = (list, i, by) => { const j = i + by; if (j < 0 || j >= list.length) return; const t = list[i]; list[i] = list[j]; list[j] = t; };
+    const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const handbookUI = {
+      canEditHb, hbEditing, hbViewing: !hbEditing,
+      hbDocTabs: docsNow.map((x) => ({ label: x.title || 'Untitled', on: x.id === curDoc.id ? 'true' : 'false', style: chip(x.id === curDoc.id), go: () => this.setState({ hb: x.id }) })),
+      hbDoc: { title: curDoc.title, intro: curDoc.intro || '', hasIntro: !!curDoc.intro, noteTitle: curDoc.noteTitle || '', note: curDoc.note || '', hasNote: !!curDoc.note, signedLines: String(curDoc.signed || '').split('\n').filter(Boolean).map((l) => ({ l })), hasSigned: !!String(curDoc.signed || '').trim(), signed: curDoc.signed || '',
+        noSections: !(curDoc.sections || []).length },
+      hbSections: (curDoc.sections || []).map((sec, si) => ({ anchor: 'hb-' + curDoc.id + '-' + si, num: String(si + 1).padStart(2, '0'), title: sec.title || 'Untitled section', rawTitle: sec.title || '',
+        lTitle: 'Section ' + (si + 1) + ' title', lUp: 'Move section ' + (si + 1) + ' up', lDown: 'Move section ' + (si + 1) + ' down', lDel: 'Delete section ' + (si + 1), lAdd: 'Add a rule to section ' + (si + 1),
+        noRules: !(sec.rules || []).length,
+        setTitle: (e) => editHb((doc) => { doc.sections[si].title = val(e).slice(0, 120); }),
+        up: () => editHb((doc) => moveIn(doc.sections, si, -1)), down: () => editHb((doc) => moveIn(doc.sections, si, 1)),
+        del: () => { if (typeof confirm === 'function' && (sec.rules || []).length && !confirm('Delete "' + (sec.title || 'this section') + '" and its ' + sec.rules.length + ' rules?')) return; editHb((doc) => { doc.sections.splice(si, 1); }); },
+        addRule: () => editHb((doc) => { const rs = doc.sections[si].rules = doc.sections[si].rules || []; const last = rs[rs.length - 1]; const m = last && /^(\d+)\.(\d+)$/.exec(last.n || ''); rs.push(hbRule(m ? m[1] + '.' + (Number(m[2]) + 1) : '', '', '')); }),
+        rules: (sec.rules || []).map((r, ri) => ({ n: r.n, t: r.t, b: r.b, hasN: !!r.n, lN: 'Section ' + (si + 1) + ' rule ' + (ri + 1) + ' number', lT: 'Section ' + (si + 1) + ' rule ' + (ri + 1) + ' title', lB: 'Section ' + (si + 1) + ' rule ' + (ri + 1) + ' text',
+          lUp: 'Move rule ' + (ri + 1) + ' of section ' + (si + 1) + ' up', lDown: 'Move rule ' + (ri + 1) + ' of section ' + (si + 1) + ' down', lDel: 'Delete rule ' + (ri + 1) + ' of section ' + (si + 1),
+          setN: (e) => editHb((doc) => { doc.sections[si].rules[ri].n = val(e).slice(0, 12); }), setT: (e) => editHb((doc) => { doc.sections[si].rules[ri].t = val(e).slice(0, 160); }), setB: (e) => editHb((doc) => { doc.sections[si].rules[ri].b = val(e).slice(0, 4000); }),
+          up: () => editHb((doc) => moveIn(doc.sections[si].rules, ri, -1)), down: () => editHb((doc) => moveIn(doc.sections[si].rules, ri, 1)), del: () => editHb((doc) => { doc.sections[si].rules.splice(ri, 1); }) })) })),
+      startHbEdit: () => this.setState({ hbEdit: true, hbDraft: clone(hbDocs) }),
+      cancelHbEdit: () => { if (typeof confirm === 'function' && this.state.hbDraft && JSON.stringify(this.state.hbDraft) !== JSON.stringify(hbDocs) && !confirm('Throw away your handbook changes?')) return; this.setState({ hbEdit: false, hbDraft: null }); },
+      saveHb: () => { const draft = this.state.hbDraft; if (!draft) return; const bad = draft.find((x) => !String(x.title || '').trim()); if (bad) { say('Every doc needs a name'); return; } this.setState({ hbDocs: draft, hbEdit: false, hbDraft: null }); say('Handbook saved'); },
+      setDocTitle: (e) => editHb((doc) => { doc.title = val(e).slice(0, 60); }), setDocIntro: (e) => editHb((doc) => { doc.intro = val(e).slice(0, 2000); }),
+      setNoteTitle: (e) => editHb((doc) => { doc.noteTitle = val(e).slice(0, 80); }), setNote: (e) => editHb((doc) => { doc.note = val(e).slice(0, 2000); }), setSigned: (e) => editHb((doc) => { doc.signed = val(e).slice(0, 600); }),
+      addSection: () => editHb((doc) => { doc.sections = doc.sections || []; doc.sections.push({ id: newId('s'), title: 'New section', rules: [hbRule('', '', '')] }); }),
+      newDoc: () => { const id = newId('d'); const cur = clone(this.state.hbDraft || hbDocs); cur.push({ id, title: 'New doc', intro: '', noteTitle: '', note: '', signed: '', sections: [{ id: newId('s'), title: 'First section', rules: [hbRule('', '', '')] }] }); this.setState({ hbEdit: true, hbDraft: cur, hb: id }); say('New doc added. Name it, then save.'); },
+      delDoc: () => { const cur = clone(this.state.hbDraft || hbDocs); if (cur.length <= 1) { say('The handbook needs at least one doc'); return; } if (typeof confirm === 'function' && !confirm('Delete the doc "' + (curDoc.title || 'Untitled') + '"? It goes away when you save.')) return; const next = cur.filter((x) => x.id !== curDoc.id); this.setState({ hbDraft: next, hb: next[0].id }); },
+      moveDocLeft: () => { const cur = clone(this.state.hbDraft || hbDocs); moveIn(cur, di, -1); this.setState({ hbDraft: cur }); }, moveDocRight: () => { const cur = clone(this.state.hbDraft || hbDocs); moveIn(cur, di, 1); this.setState({ hbDraft: cur }); },
+      openHbEditor: () => this.setState({ page: 'handbook', hbEdit: true, hbDraft: clone(hbDocs) }),
+    };
+    // ---------- Home banner: priority contract, or a welcome with the time and quick actions ----------
+    const PRIO_RANK = { critical: 0, high: 1 };
+    const topPrio = B.filter((b) => b.state === 'open' && b.prio in PRIO_RANK).sort((x, y) => PRIO_RANK[x.prio] - PRIO_RANK[y.prio])[0];
+    const nowD = new Date(s.now || Date.now());
+    const meRow = (s.members || []).find((m) => s.me && m.discordId && m.discordId === s.me.id);
+    const welcomeName = (meRow && meRow.roblox) || String((s.me && s.me.name) || 'mercenary').split(/[\s|(]/)[0] || 'mercenary';
+    const go = (o) => () => { this.setState(o); try { window.scrollTo(0, 0); } catch (e) {} };
+    const homeUI = {
+      hasPriority: !!topPrio, noPriority: !topPrio,
+      prio: topPrio ? { title: topPrio.title, line: ['Target ' + topPrio.roblox, topPrio.reason, (topPrio.prio === 'critical' ? 'Critical' : 'High') + ' priority'].filter(Boolean).join(' · ') } : {},
+      welcomeName, clockDate: nowD.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }), clockTime: nowD.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+      quickLinks: [
+        canRequest && { label: 'Request a bounty', cls: 'pb', go: go({ page: 'contracts', bDraft: { title: '', roblox: '', alias: '', reason: '', assoc: '', prio: 'medium' } }) },
+        canRequest && { label: 'Report a group', cls: 'gb', go: () => { this.setState({ page: 'intel' }); openIntel('request'); } },
+        (s.admin !== false || ['Sergeant', 'Deployment Lead', 'Captain', 'High Command', 'Division Leader', 'Administration', 'Inspector', 'Advisor'].includes((s.me && s.me.rank) || '')) && { label: 'Log a bank entry', cls: 'gb', go: go({ page: 'treasury', logOpen: true }) },
+        { label: 'Contracts', cls: 'gb', go: go({ page: 'contracts' }) },
+        { label: 'Handbook', cls: 'gb', go: go({ page: 'handbook' }) },
+        { label: 'Roster', cls: 'gb', go: go({ page: 'roster' }) },
+      ].filter(Boolean),
+    };
     const shieldOn = s.shield !== false;
     return {
-      ...manage, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts,
+      ...manage, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',
