@@ -542,8 +542,8 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ mPromotions }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; margin-bottom: 56px">
-<form onSubmit="{{ doPromote }}" style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<form onSubmit="{{ doPromote }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 32px; align-items: start; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 48px">
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
 <h2 style="margin: 0; font-size: 20px; font-weight: 700">Promote a member</h2>
 <label class="lb">Member<select class="f" aria-label="Member to promote" value="{{ pWho }}" onChange="{{ setPWho }}"><sc-for list="{{ pWhoOpts }}" as="o" hint-placeholder-count="6"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
 <sc-if value="{{ pNoMembers }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted); font-size: 14px">Nobody is linked to Discord yet. People appear here once they sign in or the bot syncs the roster.</p></sc-if>
@@ -551,35 +551,66 @@ Continue with Discord
 <p style="margin: 0; display: flex; align-items: center; gap: 10px; font-size: 15px"><span class="{{ pFromIcon }}" aria-hidden="true"></span>{{ pFrom }}<span aria-hidden="true" style="color: var(--muted)">→</span><span class="{{ pToIcon }}" aria-hidden="true"></span><b>{{ pRank }}</b></p>
 <p style="margin: -6px 0 0; color: var(--muted); font-size: 13px">{{ pRoleLine }}</p>
 <button type="button" role="switch" aria-checked="{{ pAnnounceOn }}" aria-label="Announce in Discord and celebrate on the site" onClick="{{ togglePAnnounce }}" style="display: flex; gap: 14px; align-items: flex-start; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer"><span aria-hidden="true" style="{{ pSwitchTrack }}"><span style="{{ pSwitchKnob }}"></span></span><span><b>Announce it</b><br><span style="color: var(--muted)">{{ pAnnounceNote }}</span></span></button>
-<sc-if value="{{ pShowPreview }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 18px; border-radius: 18px; background: var(--soft); font-size: 14px"><p style="margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase">{{ pChannelLabel }}</p><p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere">{{ pPreview }}</p></div></sc-if>
-<button type="submit" class="pb">{{ pBtn }}</button>
-<button type="button" onClick="{{ simulate }}" class="gb" style="min-height: 48px">Simulate promotion</button>
-<p style="margin: -8px 0 0; color: var(--muted); font-size: 13px; text-align: center">Shows you the congrats popup and the Discord message. Nothing is changed or posted.</p>
+<sc-if value="{{ pShowPreview }}" hint-placeholder-val="{{ true }}">
+<label class="lb">Message for this promotion<textarea class="f" aria-label="Message for this promotion" rows="5" style="padding: 12px 16px; min-height: 130px; resize: vertical; line-height: 1.5; font-weight: 400" onChange="{{ setPMsg }}">{{ pMsg }}</textarea></label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px" role="group" aria-label="Insert a fill-in"><sc-for list="{{ pVars }}" as="v" hint-placeholder-count="10"><button type="button" onClick="{{ v.go }}" title="{{ v.tip }}" style="min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 500 13px Inter, sans-serif; cursor: pointer">{{ v.label }}</button></sc-for></div>
+<sc-if value="{{ pMsgEdited }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ resetPMsg }}" class="gb" style="align-self: flex-start">Go back to the saved message</button></sc-if>
+</sc-if>
+</div>
+<div style="position: sticky; top: 96px; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 14px; font-weight: 600">{{ pv.title }}</p>
+<div role="img" aria-label="{{ pv.aria }}" style="padding: 18px 16px 20px; border-radius: 18px; background: #313338; color: #dbdee1; font: 15px/1.4 'gg sans', 'Noto Sans', Inter, sans-serif; text-transform: none">
+<p style="margin: 0 0 12px; color: #949ba4; font-size: 13px; font-weight: 600"># {{ pv.channel }}</p>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<span style="flex: none; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #111"><sc-if value="{{ pv.hasAvatar }}" hint-placeholder-val="{{ false }}"><img src="{{ pv.avatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ pv.noAvatar }}" hint-placeholder-val="{{ true }}"><span style="color: #fff; font-weight: 700">{{ pv.initial }}</span></sc-if></span>
+<div style="min-width: 0; flex: 1">
+<p style="margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><b style="color: #f2f3f5; font-weight: 600">{{ pv.bot }}</b><span style="padding: 0 5px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px">APP</span><span style="color: #949ba4; font-size: 12px">{{ pv.when }}</span></p>
+<p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere"><sc-for list="{{ pv.segs }}" as="g" hint-placeholder-count="6"><span style="{{ g.style }}">{{ g.text }}</span></sc-for></p>
+</div></div></div>
+<p style="margin: 0; color: var(--muted); font-size: 13px">{{ pv.note }}</p>
+</div>
+<div style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding-top: 8px; border-top: 1px solid var(--border)">
+<button type="submit" class="pb" style="flex: 1 1 240px; padding: 0 28px">{{ pBtn }}</button>
+<button type="button" onClick="{{ simulate }}" class="gb" style="flex: 1 1 200px; min-height: 52px">Simulate promotion</button>
+<p style="flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 13px">Simulate shows you the congrats popup and confetti. Nothing is changed or posted.</p>
+</div>
 </form>
-<div style="flex: 1 1 360px; min-width: 0">
 <h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Recent promotions</h2>
 <p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">The member sees the congrats popup once, the first time they open the site after their promotion.</p>
-<sc-if value="{{ noPromos }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 40px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No promotions yet.</p></sc-if>
-<sc-for list="{{ promoRows }}" as="p" hint-placeholder-count="3">
+<sc-if value="{{ noPromos }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 56px; padding: 40px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No promotions yet.</p></sc-if>
+<div style="margin-bottom: 56px"><sc-for list="{{ promoRows }}" as="p" hint-placeholder-count="3">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 0; border-top: 1px solid var(--border)">
 <span class="{{ p.icon }}" aria-hidden="true"></span>
 <div style="flex: 1 1 200px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ p.name }} <span style="color: var(--muted); font-weight: 500">{{ p.move }}</span></p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px">{{ p.meta }}</p></div>
 <span style="{{ p.pill }}">{{ p.state }}</span>
 </div>
-</sc-for>
-</div>
-</div>
+</sc-for></div>
 <sc-if value="{{ isFullAdmin }}" hint-placeholder-val="{{ true }}">
 <h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Promotion settings</h2>
 <p style="margin: 0 0 20px; max-width: 680px; color: var(--muted); font-size: 14px">{{ psNote }}</p>
 <sc-if value="{{ psLoading }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 24px; color: var(--muted)">Loading your Discord channels and roles…</p></sc-if>
 <sc-if value="{{ psReady }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<div style="flex: 1 1 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 32px; align-items: start; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
 <label class="lb">Promotions channel<select class="f" aria-label="Promotions channel" value="{{ psChannel }}" onChange="{{ setPsChannel }}"><sc-for list="{{ psChannelOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
-<label class="lb">Message<textarea class="f" aria-label="Promotion message" rows="4" style="padding: 12px 16px; min-height: 110px; resize: vertical; line-height: 1.5" onChange="{{ setPsMessage }}">{{ psMessage }}</textarea></label>
-<p style="margin: -8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6">Fill-ins: <code>{mention}</code> pings them, <code>{name}</code> their name, <code>{rank}</code> the new rank, <code>{oldRank}</code> the old one, <code>{by}</code> who promoted them.</p>
+<label class="lb">Saved message<textarea class="f" aria-label="Promotion message" rows="5" style="padding: 12px 16px; min-height: 130px; resize: vertical; line-height: 1.5; font-weight: 400" onChange="{{ setPsMessage }}">{{ psMessage }}</textarea></label>
+<div style="display: flex; flex-wrap: wrap; gap: 6px" role="group" aria-label="Insert a fill-in"><sc-for list="{{ psVars }}" as="v" hint-placeholder-count="10"><button type="button" onClick="{{ v.go }}" title="{{ v.tip }}" style="min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 500 13px Inter, sans-serif; cursor: pointer">{{ v.label }}</button></sc-for></div>
+<p style="margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6">Click a fill-in to add it where your cursor is, or type it in square brackets. Discord formatting works too: <code>**bold**</code>, <code>*italics*</code>, <code>__underline__</code>. Mentions of a rank show the role without pinging everyone in it.</p>
 <button type="button" onClick="{{ resetPsMessage }}" class="gb" style="align-self: flex-start">Use the default message</button>
+</div>
+<div style="position: sticky; top: 96px; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0; font-size: 14px; font-weight: 600">{{ sv.title }}</p>
+<div role="img" aria-label="{{ sv.aria }}" style="padding: 18px 16px 20px; border-radius: 18px; background: #313338; color: #dbdee1; font: 15px/1.4 'gg sans', 'Noto Sans', Inter, sans-serif; text-transform: none">
+<p style="margin: 0 0 12px; color: #949ba4; font-size: 13px; font-weight: 600"># {{ sv.channel }}</p>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<span style="flex: none; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #111"><sc-if value="{{ sv.hasAvatar }}" hint-placeholder-val="{{ false }}"><img src="{{ sv.avatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ sv.noAvatar }}" hint-placeholder-val="{{ true }}"><span style="color: #fff; font-weight: 700">{{ sv.initial }}</span></sc-if></span>
+<div style="min-width: 0; flex: 1">
+<p style="margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><b style="color: #f2f3f5; font-weight: 600">{{ sv.bot }}</b><span style="padding: 0 5px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px">APP</span><span style="color: #949ba4; font-size: 12px">{{ sv.when }}</span></p>
+<p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere"><sc-for list="{{ sv.segs }}" as="g" hint-placeholder-count="6"><span style="{{ g.style }}">{{ g.text }}</span></sc-for></p>
+</div></div></div>
+<p style="margin: 0; color: var(--muted); font-size: 13px">{{ sv.note }}</p>
+</div>
 </div>
 <div style="flex: 1 1 420px; min-width: 0">
 <h3 style="margin: 0 0 4px; font-size: 17px; font-weight: 700">Roles for each rank</h3>
@@ -1298,7 +1329,7 @@ class Component extends DCLogic {
     // ---------- Manage → Promotions ----------
     const LADDER = ['Private', 'Private First Class', 'Corporal', 'Sergeant', 'Deployment Lead', 'Captain', 'High Command', 'Division Leader', 'Administration', 'Inspector', 'Advisor'];
     const PROMO_RANKS = ['Private', 'Corporal', 'Sergeant', 'Captain', 'High Command', 'Division Leader', 'Inspector', 'Advisor']; // ranks with a Discord role
-    const DEFAULT_MSG = '🎖️ Congratulations {mention} on your promotion to **{rank}**! Promoted from {oldRank} by {by}.';
+    const DEFAULT_MSG = '🎖️ Congratulations [mention user] on your promotion to **[mention new rank]**!\nPromoted from [old rank] by [promoted by] on [date].';
     const LIVEP = typeof window !== 'undefined' && !!window.USEC_LIVE;
     const SAMPLE_SETUP = { rolesOk: true, channelsOk: true, channels: [{ id: '1', name: 'promotions' }, { id: '2', name: 'announcements' }, { id: '3', name: 'general' }],
       roles: [{ id: 'r1', name: 'Command' }, { id: 'r2', name: 'High Rank' }, { id: 'r3', name: 'Field Supervisor' }, { id: 'r4', name: 'Base Rank' }, { id: 'r5', name: 'Mercenary' }],
@@ -1327,7 +1358,8 @@ class Component extends DCLogic {
     const announce = up && s.pAnnounce !== false;
     const fill = (t, v) => String(t).replace(/\{(mention|name|rank|oldRank|by)\}/g, (_, k) => v[k] || '');
     const whoName = who ? (who.discord ? who.discord : nameOf(who)) : 'Member';
-    const preview = fill(cfg.message || DEFAULT_MSG, { mention: '@' + whoName, name: whoName, rank: to || 'Sergeant', oldRank: from || 'no rank', by: (s.me && s.me.name) || 'AzraelType' });
+    const savedMsg = cfg.message || DEFAULT_MSG, pMsg = typeof s.pMsg === 'string' ? s.pMsg : savedMsg;
+    const pvVals = { name: whoName, roblox: who ? nameOf(who) : '', to: to || 'Sergeant', from: from || '', by: (s.me && s.me.name) || 'AzraelType' };
     const ex = cfg.extra || {};
     const gets = [to].concat((ex[to] || []).map(roleName)).filter(Boolean), loses = [from].concat((ex[from] || []).filter((id) => !(ex[to] || []).includes(id)).map(roleName)).filter(Boolean);
     const track = (on) => 'flex: none; position: relative; width: 46px; height: 28px; margin-top: 1px; border-radius: 999px; transition: background-color .2s; background: ' + (on ? 'var(--text)' : 'var(--border)');
@@ -1336,7 +1368,70 @@ class Component extends DCLogic {
     const promos = s.promos || [];
     const celebrate = (c) => { this.setState({ celebrate: c }, true); this.party(); };
     const dirty = !!s.psDraft;
+    // Fill-ins, written [like this]. Case, spaces, dashes and underscores don't matter. Mirrors the server's list.
+    const PVARS = [
+      ['mention', 'Mention user', 'mention user', 'Pings them', ['mention user', 'mention', 'user mention', 'ping', 'ping user']],
+      ['name', 'User name', 'user name', 'Their Discord name, no ping', ['user', 'name', 'user name', 'username', 'display name']],
+      ['roblox', 'Roblox name', 'roblox name', 'Their Roblox username', ['roblox', 'roblox name', 'roblox username']],
+      ['rank', 'New rank', 'new rank', 'The rank as text', ['rank', 'new rank', 'rank promoted to', 'promoted to']],
+      ['rankMention', 'Mention new rank', 'mention new rank', 'The rank role, shown highlighted, without pinging the role', ['mention rank', 'mention new rank', 'mention rank promoted to', 'mention promoted to']],
+      ['oldRank', 'Old rank', 'old rank', 'Their rank before', ['old rank', 'previous rank', 'rank promoted from', 'promoted from', 'oldrank']],
+      ['oldRankMention', 'Mention old rank', 'mention old rank', 'The old rank role, highlighted, no ping', ['mention old rank', 'mention previous rank', 'mention rank promoted from']],
+      ['by', 'Promoted by', 'promoted by', 'Who promoted them', ['promoted by', 'by', 'promoter']],
+      ['byMention', 'Mention promoter', 'mention promoted by', 'Mentions who promoted them, no ping', ['mention promoted by', 'mention promoter', 'mention by']],
+      ['date', 'Date', 'date', "Discord timestamp, shown in each reader's own timezone", ['date', 'today']],
+      ['dateTime', 'Date & time', 'date and time', 'Discord timestamp with the time', ['date and time', 'date time', 'datetime', 'timestamp']],
+      ['time', 'Time', 'time', 'Discord timestamp, time only', ['time']],
+      ['ago', 'Time ago', 'time ago', 'Discord relative timestamp, like "2 minutes ago"', ['time ago', 'relative time', 'relative']],
+      ['server', 'Group name', 'group', 'United Security', ['server', 'group', 'unit']],
+    ];
+    const VKEY = {}; PVARS.forEach(([k, , , , names]) => names.forEach((n) => { VKEY[n.replace(/ /g, '')] = k; }));
+    const OLDV = { mention: 'mention', name: 'name', rank: 'rank', oldRank: 'oldRank', by: 'by' };
+    const rankRoleInfo = (setup && setup.rankRoles) || {};
+    const hexOf = (n) => (n ? '#' + Number(n).toString(16).padStart(6, '0') : '');
+    const at0 = new Date();
+    const fmtD = (o) => at0.toLocaleString('en-US', o);
+    // Discord message → pieces for the preview (bold, italics, underline, mentions, timestamps)
+    const renderDiscord = (tpl, v) => {
+      const out = []; let b = false, it = false, u = false;
+      const base = () => (b ? 'font-weight: 700; color: #f2f3f5; ' : '') + (it ? 'font-style: italic; ' : '') + (u ? 'text-decoration: underline; ' : '');
+      const push = (text, extra) => { if (text) out.push({ text, style: base() + (extra || '') + (b ? 'font-weight: 700; ' : '') }); };
+      const ment = 'padding: 0 2px; border-radius: 3px; background: rgba(88,101,242,.3); color: #c9cdfb; font-weight: 500; ';
+      const stamp = 'padding: 0 2px; border-radius: 3px; background: rgba(255,255,255,.06); ';
+      const role = (n) => { const c = hexOf((rankRoleInfo[n] || {}).color); return c ? 'padding: 0 2px; border-radius: 3px; color: ' + c + '; background: ' + c + '26; font-weight: 500; ' : ment; };
+      const val = (k) => ({
+        mention: ['@' + v.name, ment], name: [v.name], roblox: [v.roblox || v.name], rank: [v.to], rankMention: ['@' + v.to, role(v.to)],
+        oldRank: [v.from || 'no rank'], oldRankMention: [v.from ? '@' + v.from : 'no rank', v.from ? role(v.from) : ''], by: [v.by], byMention: ['@' + v.by, ment],
+        date: [fmtD({ month: 'long', day: 'numeric', year: 'numeric' }), stamp], dateTime: [fmtD({ month: 'long', day: 'numeric', year: 'numeric' }) + ' ' + fmtD({ hour: 'numeric', minute: '2-digit' }), stamp],
+        time: [fmtD({ hour: 'numeric', minute: '2-digit' }), stamp], ago: ['just now', stamp], server: ['United Security'],
+      }[k]);
+      String(tpl || '').split(/(\[[^\]\n]{1,40}\]|\{(?:mention|name|rank|oldRank|by)\}|\*\*|__|\*)/).forEach((part, i) => {
+        if (i % 2 === 0) return push(part);
+        if (part === '**') { b = !b; return; } if (part === '__') { u = !u; return; } if (part === '*') { it = !it; return; }
+        const k = part[0] === '{' ? OLDV[part.slice(1, -1)] : VKEY[part.slice(1, -1).toLowerCase().replace(/[\s_-]+/g, '')];
+        if (!k) return push(part);
+        const [text, extra] = val(k); push(text, extra);
+      });
+      return out;
+    };
+    // Clicking a fill-in puts it where the cursor is in that message box
+    const insertVar = (label, cur, write) => () => {
+      const ta = typeof document !== 'undefined' && document.querySelector('textarea[aria-label="' + label + '"]');
+      const tok = '[' + (PVARS.find((x) => x[1] === cur) || [])[2] + ']';
+      const text = ta ? ta.value : '';
+      const a = ta && typeof ta.selectionStart === 'number' ? ta.selectionStart : text.length, z = ta && typeof ta.selectionEnd === 'number' ? ta.selectionEnd : text.length;
+      write(text.slice(0, a) + tok + text.slice(z));
+      if (ta) setTimeout(() => { const t = document.querySelector('textarea[aria-label="' + label + '"]'); if (t) { t.focus(); t.setSelectionRange(a + tok.length, a + tok.length); } }, 30);
+    };
+    const varChips = (label, write) => PVARS.map(([, name, , tip]) => ({ label: name, tip, go: insertVar(label, name, write) }));
+    const preview = (title, tpl, v, chan, note) => {
+      const bot = (setup && setup.bot) || { name: 'USEC', avatar: '' };
+      const segs = renderDiscord(tpl, v);
+      return { title, aria: 'Discord preview: ' + segs.map((x) => x.text).join(''), channel: chan || 'promotions', bot: bot.name || 'USEC', hasAvatar: !!bot.avatar, noAvatar: !bot.avatar, avatar: bot.avatar, initial: String(bot.name || 'U')[0].toUpperCase(),
+        when: 'Today at ' + fmtD({ hour: 'numeric', minute: '2-digit' }), segs, note };
+    };
     const promoUI = {
+
       canRankHere: canArea('promotions'),
       pWhoOpts: people.map((m) => ({ id: keyOf(m), label: nameOf(m) + ' · ' + m.rank })), pWho: who ? keyOf(who) : '', pNoMembers: !people.length,
       setPWho: (e) => this.setState({ pWho: e.target.value, pRank: null, pWhoFor: e.target.value }, true),
@@ -1346,17 +1441,21 @@ class Component extends DCLogic {
       pAnnounceOn: announce ? 'true' : 'false', pSwitchTrack: track(announce), pSwitchKnob: knob(announce),
       togglePAnnounce: () => { if (up) this.setState({ pAnnounce: !announce }, true); else say('Moving someone down is never announced'); },
       pAnnounceNote: !up ? 'Moving someone down only swaps their roles. Nothing is posted.' : announce ? 'Posts the message below' + (cfg.channel ? ' in ' + chanName(cfg.channel) : '') + ' and shows them confetti and a congrats popup next time they open the site.' : 'Only swaps their roles. Nothing is posted and no popup.',
-      pShowPreview: announce, pPreview: preview, pChannelLabel: cfg.channel && !(setup && setup.config && !setup.config.saved && !s.psDraft) ? 'Discord · ' + chanName(cfg.channel) : 'Discord · save Promotion settings below to pick the channel',
+      pShowPreview: announce, pMsg, pMsgEdited: typeof s.pMsg === 'string' && s.pMsg !== savedMsg,
+      setPMsg: (e) => this.setState({ pMsg: e.target.value }, true), resetPMsg: () => this.setState({ pMsg: null }, true),
+      pVars: varChips('Message for this promotion', (t) => this.setState({ pMsg: t }, true)),
+      pv: preview(announce ? 'What Discord will show' : 'Nothing will be posted', announce ? pMsg : '', pvVals, (chanName(cfg.channel) || '').replace('#', '') || 'promotions',
+        !announce ? (up ? 'Turn on Announce it to post a message.' : 'Moving someone down is never announced.') : setup && setup.config && !setup.config.saved && !s.psDraft ? 'No channel is saved yet, so nothing will post until you save Promotion settings below.' : !cfg.channel ? 'No promotions channel is set, so nothing will post.' : 'Timestamps show in each reader\'s own timezone.'),
       pBtn: s.promoting ? 'Saving…' : up ? 'Promote to ' + to : to ? 'Change rank to ' + to : 'Promote',
       doPromote: (e) => {
         e.preventDefault();
         if (s.promoting || !who || !to) return;
         const done = (entry, promosNext) => {
-          this.setState({ promoting: false, members: this.state.members.map((m) => (keyOf(m) === keyOf(who) ? { ...m, rank: to } : m)), promos: promosNext || [entry, ...(this.state.promos || [])], pRank: null }, true);
+          this.setState({ pMsg: null, promoting: false, members: this.state.members.map((m) => (keyOf(m) === keyOf(who) ? { ...m, rank: to } : m)), promos: promosNext || [entry, ...(this.state.promos || [])], pRank: null }, true);
         };
         if (LIVEP && window.USEC_PROMOTE) {
           this.setState({ promoting: true }, true);
-          window.USEC_PROMOTE({ discordId: who.discordId, rank: to, announce }).then((res) => { done(res.entry, res.promotions); say(res.messageError || (up ? nameOf(who) + ' promoted to ' + to : nameOf(who) + ' is now ' + to)); })
+          window.USEC_PROMOTE({ discordId: who.discordId, rank: to, announce, message: pMsg !== savedMsg ? pMsg : undefined }).then((res) => { done(res.entry, res.promotions); say(res.messageError || (up ? nameOf(who) + ' promoted to ' + to : nameOf(who) + ' is now ' + to)); })
             .catch((err) => { this.setState({ promoting: false }, true); say((err && err.message) || "Couldn't promote them"); });
         } else { done({ id: 'p' + Date.now(), name: nameOf(who), from, to, by: (s.me && s.me.name) || 'AzraelType', at: new Date().toISOString(), up, celebrate: announce, seen: !announce, posted: announce && !!cfg.channel }); say(up ? nameOf(who) + ' promoted to ' + to : nameOf(who) + ' is now ' + to); }
       },
@@ -1370,6 +1469,8 @@ class Component extends DCLogic {
       psChannel: cfg.channel || '', psChannelOpts: [{ id: '', label: "Don't post in Discord" }].concat(channels.map((c) => ({ id: c.id, label: '#' + c.name }))),
       setPsChannel: (e) => setCfg({ channel: e.target.value }),
       psMessage: cfg.message || DEFAULT_MSG, setPsMessage: (e) => setCfg({ message: e.target.value }), resetPsMessage: () => setCfg({ message: DEFAULT_MSG }),
+      psVars: varChips('Promotion message', (t) => setCfg({ message: t })),
+      sv: preview('Preview', cfg.message || DEFAULT_MSG, { name: 'cplguy', roblox: 'CplGuy', to: 'Sergeant', from: 'Corporal', by: (s.me && s.me.name) || 'AzraelType' }, (chanName(cfg.channel) || '').replace('#', '') || 'promotions', 'An example Corporal → Sergeant promotion. Timestamps show in each reader\'s own timezone.'),
       psRankRows: PROMO_RANKS.map((r) => {
         const mine = ex[r] || [];
         return { rank: r, icon: 'ri ri-' + rslug(r), baseRole: r + ' role', basePill: pill('x'), addLabel: 'Add a role for ' + r,

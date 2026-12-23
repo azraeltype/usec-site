@@ -231,7 +231,7 @@ export default {
           return Response.json({ ok: true, config: await getPermConfig(env) });
         }
         if (kind === "promote") { // { discordId, rank, announce }
-          const out = await promote(env, { userId: String(body.discordId || ""), rankName: body.rank, by: user.name || "Command", announce: body.announce === true, limitRank: user.admin ? null : await currentRank(env, user) });
+          const out = await promote(env, { userId: String(body.discordId || ""), rankName: body.rank, by: user.name || "Command", byId: user.id, message: body.message, announce: body.announce === true, limitRank: user.admin ? null : await currentRank(env, user) });
           if (out.error) return Response.json({ error: out.error }, { status: 400 });
           return Response.json({ ok: true, entry: out.entry, messageError: out.messageError, promotions: JSON.parse((await env.USEC.get("promotions")) || "[]").slice(0, 30) });
         }
@@ -573,7 +573,7 @@ async function interactions(req, env) {
     const target = opts.member;
     const to = RANKS.find((r) => r.name === opts.rank);
     if (!to) return reply("Unknown rank.");
-    const out = await promote(env, { userId: target, rankName: to.name, by: who.nick || who.user.global_name || who.user.username, announce: true, limitRank: ADMIN_USER_IDS.includes(who.user.id) ? null : rank });
+    const out = await promote(env, { userId: target, rankName: to.name, by: who.nick || who.user.global_name || who.user.username, byId: who.user.id, announce: true, limitRank: ADMIN_USER_IDS.includes(who.user.id) ? null : rank });
     if (out.error) return reply(out.error);
     return reply(`🎖️ <@${target}> is now **${to.name}**.` + (out.messageError ? "\n" + out.messageError : ""), false);
   }
@@ -585,7 +585,28 @@ async function interactions(req, env) {
 const LADDER = ["Private", "Private First Class", "Corporal", "Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector", "Advisor"];
 // Rank groups, used to guess the extra Discord role that comes with each rank (e.g. "Field Supervisor" for Sergeant)
 const RANK_GROUP = { Private: "Base rank", Corporal: "Base rank", Sergeant: "Field supervisor", Captain: "High rank", "High Command": "Command", "Division Leader": "Command" };
-const DEFAULT_PROMO_MSG = "🎖️ Congratulations {mention} on your promotion to **{rank}**! Promoted from {oldRank} by {by}.";
+const DEFAULT_PROMO_MSG = "🎖️ Congratulations [mention user] on your promotion to **[mention new rank]**!\nPromoted from [old rank] by [promoted by] on [date].";
+// Fill-ins for the promotion message. Written [like this]; case, spaces, dashes and underscores don't matter,
+// so [mention-rank-promoted-to] and [Mention Rank Promoted To] both work. The old {mention} style still works.
+const PROMO_VARS = {
+  mention: ["mention user", "mention", "user mention", "ping", "ping user"],
+  name: ["user", "name", "user name", "username", "display name"],
+  roblox: ["roblox", "roblox name", "roblox username"],
+  rank: ["rank", "new rank", "rank promoted to", "promoted to"],
+  rankMention: ["mention rank", "mention new rank", "mention rank promoted to", "mention promoted to"],
+  oldRank: ["old rank", "previous rank", "rank promoted from", "promoted from", "oldrank"],
+  oldRankMention: ["mention old rank", "mention previous rank", "mention rank promoted from"],
+  by: ["promoted by", "by", "promoter"],
+  byMention: ["mention promoted by", "mention promoter", "mention by"],
+  date: ["date", "today"],
+  dateTime: ["date and time", "date time", "datetime", "timestamp"],
+  time: ["time"],
+  ago: ["time ago", "relative time", "relative"],
+  server: ["server", "group", "unit"],
+};
+const VAR_KEY = {};
+Object.entries(PROMO_VARS).forEach(([k, names]) => names.forEach((n) => { VAR_KEY[n.replace(/ /g, "")] = k; }));
+const varKey = (raw) => VAR_KEY[String(raw).toLowerCase().replace(/[\s_-]+/g, "")];
 const isId = (x) => /^\d{5,25}$/.test(String(x || ""));
 async function getPromoConfig(env) {
   let c = {};
@@ -615,13 +636,24 @@ async function promoSetup(env) {
   const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
   const channels = cr.ok ? (await cr.json()).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).map((c) => ({ id: c.id, name: c.name })) : null;
   if (!cfg.extra) cfg.extra = roles ? guessExtra(roles) : {};
+  let bot = null;
+  try { const br = await discord(env, "/users/@me"); if (br.ok) { const u = await br.json(); bot = { name: u.global_name || u.username, avatar: u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : "" }; } } catch (e) {}
   if (!cfg.channel && channels) { const g = channels.find((c) => /promot/i.test(c.name)); if (g) cfg.guessedChannel = g.id; }
-  return { roles: roles || [], channels: channels || [], config: cfg, rolesOk: !!roles, channelsOk: !!channels };
+  const rankRoles = Object.fromEntries(RANKS.map((r) => { const g = (roles || []).find((x) => x.id === r.role) || {}; return [r.name, { id: r.role, color: g.color || 0 }]; }));
+  return { roles: roles || [], channels: channels || [], config: cfg, rolesOk: !!roles, channelsOk: !!channels, bot, rankRoles };
 }
-const fillPromo = (t, v) => String(t).replace(/\{(mention|name|rank|oldRank|by)\}/g, (_, k) => v[k] || "");
+function fillPromo(t, v) {
+  const val = (k) => {
+    const unix = Math.floor(new Date(v.at || Date.now()).getTime() / 1000);
+    const rr = (n) => { const r = RANKS.find((x) => x.name === n); return r ? `<@&${r.role}>` : n || "no rank"; };
+    return { mention: `<@${v.userId}>`, name: v.name, roblox: v.roblox || v.name, rank: v.to, rankMention: rr(v.to), oldRank: v.from || "no rank", oldRankMention: rr(v.from),
+      by: v.by || "Command", byMention: v.byId ? `<@${v.byId}>` : v.by || "Command", date: `<t:${unix}:D>`, dateTime: `<t:${unix}:f>`, time: `<t:${unix}:t>`, ago: `<t:${unix}:R>`, server: "United Security" }[k];
+  };
+  return String(t).replace(/\[([^\]\n]{1,40})\]|\{(mention|name|rank|oldRank|by)\}/g, (all, b, c) => { const k = c || varKey(b); return k ? val(k) || "" : all; });
+}
 // Change someone's rank: swap the rank role and its extra roles, save it, and (when announcing) post in Discord
 // and celebrate on the website. limitRank: someone who isn't a full admin can only work below their own rank.
-async function promote(env, { userId, rankName, by, announce, limitRank }) {
+async function promote(env, { userId, rankName, by, byId, announce, limitRank, message }) {
   const to = RANKS.find((r) => r.name === rankName);
   if (!to || !isId(userId)) return { error: "Pick a member and a rank." };
   const mRes = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`);
@@ -652,7 +684,9 @@ async function promote(env, { userId, rankName, by, announce, limitRank }) {
   const entry = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), discordId: userId, name, from: from || "", to: to.name, by: by || "", at: new Date().toISOString(), up, celebrate: !!announce, seen: !announce, posted: false };
   let messageError = "";
   if (announce && cfg.channel) {
-    const content = fillPromo(cfg.message, { mention: `<@${userId}>`, name, rank: to.name, oldRank: from || "no rank", by: by || "Command" }).slice(0, 2000);
+    const ros = JSON.parse((await env.USEC.get("roster")) || "[]").concat(JSON.parse((await env.USEC.get("signins")) || "[]")).find((x) => x.discordId === userId);
+    const template = typeof message === "string" && message.trim() ? message.replace(/\r/g, "").slice(0, 1500) : cfg.message;
+    const content = fillPromo(template, { userId, name, roblox: ros && ros.roblox, to: to.name, from, by: by || "Command", byId, at: entry.at }).slice(0, 2000);
     const pr = await discord(env, `/channels/${cfg.channel}/messages`, { method: "POST", body: JSON.stringify({ content, allowed_mentions: { users: [userId] } }) });
     entry.posted = pr.ok;
     if (!pr.ok) messageError = "Roles changed, but the bot couldn't post in the promotions channel. Give it View Channel and Send Messages there.";
