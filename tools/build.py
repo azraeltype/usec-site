@@ -14,6 +14,8 @@ ASSET_FILES = {
     "1184a2cfaee151267cfb044e64c6d3a4": (f"{ROOT}/assets/reference/factions-logo.png", "image/png"),
     "0336a60023a808d36b0325cd3876d261": (f"{ROOT}/assets/reference/oceanpoint-civilian-operations-logo.png", "image/png"),
 }
+for name, bid in {'careers-1-now-hiring': '35e658b66e18e07404d95a8df80f549f', 'careers-2-requirements': '088f54b88b4d5f60ac91b0f6ce197a4b', 'careers-3-banner': 'c058de2d5ffbf34f6b68bbe19f5c0912', 'careers-4-story': '05262754e6c2677e025e56fa1fff18fc', 'careers-5-terms': '3eadc0acee17e426401b30c7e76aa802', 'priority-1-membership': 'fe77631f20109fb9090e517420a3d4ad', 'priority-2-savings': '75153639def55f7a7f0a9ed83e4333a1', 'priority-3-banner': 'c377e7c1eebe5db8a1aac73a3e356ea9', 'priority-4-story': 'ab47cf057f45736d06d7dd33bcd749a7', 'priority-5-card': 'd2c3d993d87cac67963a08fc83b0bbfa'}.items():
+    ASSET_FILES[bid] = (f"{ROOT}/assets/graphics/{name}.png", "image/png")
 for name, bid in {"Trips410": "6b8a0f3adbc288fcd94be90a11316804", "noniesB2": "b223b8cd5e1dde3729818dfb7cc4a43e", "fishyw1mpy": "9c2e51c92228c93559cf3b4c51013193", "TheNathan444": "9d54dbcf87f3fe882d52770419e352e4", "Arxnel": "bc2b6fd050f879a114183c4dab3b21d7", "karuma1471": "7affe63fd2f9570431b691438c186d43", "grumpy_cat563": "8c2b222e6e5e039ff506381f8bd7d6f3"}.items():
     ASSET_FILES[bid] = (f"{ROOT}/assets/avatars/{name}.jpg", "image/jpeg")
 for name, bid in {'deploymentlead': '4944e2a4f6525206132bd0dc634454ea', 'administration': 'da0f1a85d409c20680eccf0eebf01979', 'inspector': '3197b2b03411c009415eecb33bcd203c', 'advisor': 'b269aa2f72c59fc0ca49cda243e1c7c3'}.items():
@@ -165,7 +167,7 @@ const postJSON = (url, body, fail) => fetch(url, { method: 'POST', headers: { 'C
 window.USEC_PROMOTE = (body) => postJSON('/api/manage/promote', body, "Couldn't promote them");
 window.USEC_PROMOSETUP = () => postJSON('/api/manage/promosetup', {}, "Couldn't load Discord settings");
 window.USEC_PROMOCFG = (config) => postJSON('/api/manage/promoconfig', { config }, "Couldn't save settings");
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && comp && comp.state.mercPop) { comp.setState({ mercPop: false }, true); try { sessionStorage.setItem('usec-stay', '1'); } catch (er) {} return; } if (e.key === 'Escape' && comp && comp.state.celebrate) comp.setState({ celebrate: null }, true); else if (e.key === 'Escape' && comp && comp.state.bSlug && !comp.state.searchOpen) comp.setState({ bSlug: null }); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && comp && comp.state.mercPop) { comp.setState({ mercPop: false }, true); return; } if (e.key === 'Escape' && comp && comp.state.celebrate) comp.setState({ celebrate: null }, true); else if (e.key === 'Escape' && comp && comp.state.bSlug && !comp.state.searchOpen) comp.setState({ bSlug: null }); });
 // "/" or Ctrl+K opens the site search (not while typing in a box)
 document.addEventListener('keydown', (e) => {
   if (!comp || !comp.state.authed || (comp.state.me && comp.state.me.guest)) return;
@@ -339,8 +341,8 @@ window.__boot = function (Component) {
   render();
   if (!LIVE) return;
   fetch('/api/front').then((r) => r.json()).then((f) => {
-    let stay = false; try { stay = sessionStorage.getItem('usec-stay') === '1'; } catch (e) {}
-    comp.setState({ front: f, mercPop: !!(f.me && f.me.merc) && FRONT_IDS.includes(comp.state.page) && !stay }, true);
+    // every time a mercenary opens the site on the public side, offer the portal
+    comp.setState({ front: f, mercPop: !!(f.me && f.me.merc) && FRONT_IDS.includes(comp.state.page) }, true);
   }).catch(() => {});
   fetch('/api/me').then((r) => r.json().then((j) => (r.ok ? j : { guest: true, shield: j && j.shield }))).catch(() => null).then((me) => {
     if (!me) return;
