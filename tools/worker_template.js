@@ -24,7 +24,10 @@
 const CLIENT_ID = "1571741751612411935";          // your Discord application
 const GUILD_ID = "1386976941206147122";           // United Security (U.S.E.C.) ORP Division
 const MERCENARY_ROLE = "1386976941269057547";
-const CLIENT_ROLE = "1585343022600560784";        // USEC Priority client: opens the Priority portal     // United Security Mercenary: required to sign in
+const CLIENT_ROLE = "1585343022600560784";
+const HELP_CHANNEL = "1585387893571067994";
+const APPS_CHANNEL = "1585405312502861895";       // applications to join USEC and to USEC Priority       // USEC Priority members asking for help
+const ERLC_JOIN = "https://www.roblox.com/games/start?placeId=2534724415"; // opens Emergency Response: Liberty County        // USEC Priority client: opens the Priority portal     // United Security Mercenary: required to sign in
 const ADMIN_USER_IDS = ["952733986646552617"];    // AzraelType: the only one allowed on Manage
 const SESSION_HOURS = 12;
 
@@ -215,7 +218,7 @@ export default {
           discordId: who.id, handle: String(who.handle || "").slice(0, 40), name: String(who.name || "").slice(0, 60), avatar: String(who.avatar || "").slice(0, 300), inServer: who.merc || !!who.inServer, answers: ans.answers, note: "" };
         apps.unshift(app);
         await saveApps(env, apps);
-        if (ctx && ctx.waitUntil) ctx.waitUntil(feedApplication(env, app, "new").catch(() => {}));
+        if (ctx && ctx.waitUntil) ctx.waitUntil((async () => { const out = await feedApplication(env, app, "new"); const st = JSON.parse((await env.USEC.get("appsBackfill:v1")) || "{}"); if (out && out.ok && !st.done) { st.sent = (st.sent || []).concat(app.id); await env.USEC.put("appsBackfill:v1", JSON.stringify(st)); } })().catch(() => {}));
         return Response.json({ app: publicApp(app) });
       }
       const app = apps.find((a) => a.id === String(body.id || "") && a.discordId === who.id);
@@ -742,6 +745,11 @@ export default {
       const one = async (k) => { const st = JSON.parse((await env.USEC.get("forum:" + k)) || "{}"); return { forum: st.type === 15 || st.type === 16, posts: Object.keys(st.items || {}).length, comments: Object.values(st.comments || {}).reduce((n, m) => n + Object.keys(m).length, 0), allPosted: !!st.done, problem: st.error || "", lastRun: st.at || null }; };
       return Response.json({ goi: await one("goi"), bounty: await one("bounty"), sampleTransactionSent: await env.USEC.get("sampleTx:v1") });
     }
+    if (path === "/applications-backfill") { // starts (or continues) the one-time post of existing applications; shows how far it got
+      if (ctx && ctx.waitUntil) ctx.waitUntil(backfillAppsOnce(env).catch(() => {}));
+      const st = JSON.parse((await env.USEC.get("appsBackfill:v1")) || '{"done":false}');
+      return Response.json({ done: !!st.done, posted: (st.sent || []).length, waiting: Math.max(0, (await getApps(env)).length - (st.sent || []).length), problem: st.error || "", lastTry: st.at || null });
+    }
     if (path === "/graphics-status") { // the one-time post of the ad graphics to the storage channel
       if (ctx && ctx.waitUntil) ctx.waitUntil(postGraphicsOnce(env).catch(() => {}));
       return Response.json(JSON.parse((await env.USEC.get("gfxPost:v1")) || '{"done":false}'));
@@ -768,6 +776,7 @@ export default {
     await uploadEmojis(env).catch(() => {});
     await sampleTransactionOnce(env).catch(() => {});
     await postGraphicsOnce(env).catch(() => {});
+    await backfillAppsOnce(env).catch(() => {});
     await forumSync(env, "goi").catch(() => {});
     await forumSync(env, "bounty").catch(() => {});
     const full = await syncRoster(env);
@@ -845,7 +854,7 @@ function cleanAppConfig(b) {
   const ticketUrl = t(b.ticketUrl, 200);
   if (ticketUrl && !/^https:\/\/[^\s"'<>]+$/.test(ticketUrl)) return { error: "The ticket link must start with https://" };
   const m = b.msgs || {};
-  return { mercOpen: b.mercOpen !== false, priorityOpen: b.priorityOpen !== false, price, benefits, ticketUrl: ticketUrl || APP_DEFAULTS.ticketUrl, helpRole: isId(b.helpRole) ? String(b.helpRole) : "",
+  return { mercOpen: b.mercOpen !== false, priorityOpen: b.priorityOpen !== false, price, benefits, ticketUrl: ticketUrl || APP_DEFAULTS.ticketUrl, helpRole: isId(b.helpRole) ? String(b.helpRole) : "", erlcCode: t(b.erlcCode, 30),
     msgs: Object.fromEntries(Object.keys(APP_DEFAULTS.msgs).map((k) => [k, t(m[k], 400) || APP_DEFAULTS.msgs[k]])) };
 }
 const getApps = async (env) => JSON.parse((await env.USEC.get("applications")) || "[]");
@@ -942,8 +951,20 @@ async function feedPriority(env, r, what, text) {
   if (r.kind === "assist") blocks = [TXT((ping ? "<@&" + ping + ">\n" : "") + "## " + e("threat") + (what === "new" ? md(r.client.name) + " needs help" : md(r.client.name) + " sent an update")), TXT(who + "\n**Where:** " + md(r.data.where) + "\n**Urgency:** " + (r.data.urgency === "now" ? "Right now" : "Soon")), TXT(md(what === "new" ? r.data.what : text || ""))];
   else if (r.kind === "contract") blocks = [TXT("## " + e("bounty") + "Contract request from " + md(r.client.name)), TXT(who + "\n**Target:** " + md(r.data.target) + " · **Priority:** " + r.data.prio + (r.data.deadline ? "\n**Needed by:** " + md(r.data.deadline) : "")), TXT(md(r.data.reason))];
   else blocks = [TXT("## " + e("inventory") + "Deal request from " + md(r.client.name)), TXT(who + "\n**When:** " + stamp(r.data.when) + (r.data.place ? "\n**Where:** " + md(r.data.place) : "")), TXT(r.data.items.map((i) => "• " + i.qty + "× " + md(i.name)).join("\n") + "\n**Total (10% off):** " + money(r.data.total))];
-  const payload = box(r.kind === "assist" ? 0xef4444 : 0xD9A441, [...blocks, TXT("-# " + stamp(r.at))], ["Open the request", link]);
-  if (ping) payload.allowed_mentions = { parse: [], roles: [ping] };
+  if (r.kind === "assist") { // to the help channel: join ERLC in one click, and the request on the website
+    if (cfg.erlcCode) blocks.push(TXT("**ERLC server code:** `" + String(cfg.erlcCode).replace(/[`\\]/g, "") + "`"));
+    blocks.push(TXT("[Open the help request on the website](" + link + ")"));
+    const payload = { flags: 1 << 15, allowed_mentions: ping ? { parse: [], roles: [ping] } : { parse: [] }, components: [{ type: 17, accent_color: 0xef4444, components: [...blocks, TXT("-# " + stamp(r.at)), { type: 1, components: [{ type: 2, style: 5, label: "Quick join ERLC", url: ERLC_JOIN }, { type: 2, style: 5, label: "Open the help request", url: link }] }] }] };
+    try {
+      const res = await discord(env, `/channels/${HELP_CHANNEL}/messages`, { method: "POST", body: JSON.stringify(payload) });
+      const errs = JSON.parse((await env.USEC.get("feedErrors")) || "{}");
+      if (res.ok) { if (errs.help) { delete errs.help; await env.USEC.put("feedErrors", JSON.stringify(errs)); } return { ok: true }; }
+      errs.help = (res.status === 403 || res.status === 404 ? "The bot can't post in the help channel. Give it View Channel and Send Messages there." : "Discord said no (" + res.status + ").") + " · " + new Date().toISOString();
+      await env.USEC.put("feedErrors", JSON.stringify(errs));
+      return { error: errs.help };
+    } catch (e) { return { error: String(e) }; }
+  }
+  const payload = box(0xD9A441, [...blocks, TXT("-# " + stamp(r.at))], ["Open the request", link]);
   return postFeed(env, "priority", payload);
 }
 // Everyone who signed in to the public side with Discord (not mercenaries): who they are, when they came, how often
@@ -989,14 +1010,23 @@ function cleanAnswers(type, a) {
 const APP_LABEL = { merc: "Application to join USEC", priority: "USEC Priority application" };
 async function feedApplication(env, app, what, by) {
   const e = await emojiOf(env), A = app.answers || {};
+  if (what === "backfill") { // one already sent before the channel existed: everything in one post, with where it stands
+    const label = { pending: "waiting for a decision", accepted: "accepted", denied: "denied", withdrawn: "withdrawn by them" }[app.status] || app.status;
+    const ans = app.type === "merc"
+      ? [A.experience ? "**Experience**\n" + md(String(A.experience).slice(0, 500)) : "", "**How they'd conduct the hit**\n" + md(String(A.hit || "").slice(0, 700)), A.extra ? "**Anything else**\n" + md(String(A.extra).slice(0, 400)) : ""]
+      : ["**Done a deal with USEC before:** " + (A.deal === "yes" ? "Yes" + (A.dealWhat ? ", " + md(String(A.dealWhat).slice(0, 200)) : "") : "No"), A.extra ? md(String(A.extra).slice(0, 400)) : ""];
+    const colour = { pending: 0xeab308, accepted: 0x22c55e, denied: 0xef4444, withdrawn: 0x71717a }[app.status] || 0x71717a;
+    return postTo(env, APPS_CHANNEL, "applications", box(colour, [TXT("## " + e(app.type === "priority" ? "star" : "operator") + APP_LABEL[app.type] + " · " + label), TXT("**" + md(A.roblox || app.name) + "** · <@" + app.discordId + "> (" + md(app.handle) + ")"), HR, ...ans.filter(Boolean).map(TXT),
+      TXT("-# Sent " + stamp(app.at) + (app.decidedAt && app.status !== "pending" ? " · " + label + " " + stamp(app.decidedAt) + (app.decidedBy && app.decidedBy.name ? " by " + md(app.decidedBy.name) : "") : ""))], ["Review on the website", SITE_URL + "/manage/applications"]));
+  }
   const colour = { pending: 0xeab308, accepted: 0x22c55e, denied: 0xef4444, withdrawn: 0x71717a }[app.status] || 0x71717a;
-  const head = what === "new" ? "## " + e(app.type === "priority" ? "star" : "operator") + "New " + APP_LABEL[app.type].toLowerCase().replace("usec", "USEC") : "## " + e(app.status === "accepted" ? "approve" : "deny") + APP_LABEL[app.type] + " " + app.status;
+  const head = what === "new" ? "## " + e(app.type === "priority" ? "star" : "operator") + "New " + (app.type === "priority" ? "USEC Priority application" : "application to join USEC") : "## " + e(app.status === "accepted" ? "approve" : "deny") + APP_LABEL[app.type] + " " + app.status;
   const who = "**" + md(A.roblox || app.name) + "** · <@" + app.discordId + "> (" + md(app.handle) + ")";
   const lines = app.type === "merc"
     ? [A.experience ? "**Experience**\n" + md(String(A.experience).slice(0, 500)) : "", "**How they'd conduct the hit**\n" + md(String(A.hit || "").slice(0, 700))]
     : ["**Done a deal with USEC before:** " + (A.deal === "yes" ? "Yes" + (A.dealWhat ? ", " + md(String(A.dealWhat).slice(0, 200)) : "") : "No"), A.extra ? md(String(A.extra).slice(0, 400)) : ""];
   const blocks = what === "new" ? [TXT(head), TXT(who), HR, ...lines.filter(Boolean).map(TXT), TXT("-# " + stamp(app.at))] : [TXT(head), TXT(who + (by ? "\n-# Reviewed by " + md(by) + " · " + stamp(app.decidedAt) : ""))];
-  return postFeed(env, "applications", box(colour, blocks, ["Review on the website", SITE_URL + "/manage/applications"]));
+  return postTo(env, APPS_CHANNEL, "applications", box(colour, blocks, ["Review on the website", SITE_URL + "/manage/applications"]));
 }
 const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority"];
 async function getFeeds(env) {
@@ -1018,6 +1048,35 @@ const stamp = (iso) => "<t:" + Math.floor(new Date(iso || Date.now()).getTime() 
 async function emojiOf(env) {
   const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}"), ids = st.ids || {};
   return (k) => (ids["usec_" + k] ? "<:usec_" + k + ":" + ids["usec_" + k] + "> " : "");
+}
+// Post to a fixed channel; remembers the last problem under that feed's name, like postFeed
+async function postTo(env, ch, key, payload) {
+  try {
+    const r = await discord(env, `/channels/${ch}/messages`, { method: "POST", body: JSON.stringify(payload) });
+    const errs = JSON.parse((await env.USEC.get("feedErrors")) || "{}");
+    if (r.ok) { if (errs[key]) { delete errs[key]; await env.USEC.put("feedErrors", JSON.stringify(errs)); } return { ok: true }; }
+    if (r.status === 429) return { retry: true };
+    errs[key] = (r.status === 403 || r.status === 404 ? "The bot can't post in that channel. Give it View Channel and Send Messages there." : "Discord said no (" + r.status + ").") + " · " + new Date().toISOString();
+    await env.USEC.put("feedErrors", JSON.stringify(errs));
+    return { error: errs[key] };
+  } catch (e) { return { error: String(e) }; }
+}
+// Every application sent before the applications channel was set up, posted there once (oldest first, a few at a time)
+async function backfillAppsOnce(env, budget = 12) {
+  const st = JSON.parse((await env.USEC.get("appsBackfill:v1")) || "{}");
+  if (st.done) return st;
+  st.sent = st.sent || []; st.at = new Date().toISOString(); st.error = "";
+  const todo = (await getApps(env)).slice().reverse().filter((a) => !st.sent.includes(a.id));
+  for (const a of todo.slice(0, budget)) {
+    const out = await feedApplication(env, a, "backfill");
+    if (out.retry) break;
+    if (!out.ok) { st.error = out.error || "Couldn't post."; break; }
+    st.sent.push(a.id);
+    await new Promise((res) => setTimeout(res, 1200)); // stays under Discord's limit for one channel
+  }
+  st.total = st.sent.length; st.done = !st.error && (await getApps(env)).every((a) => st.sent.includes(a.id));
+  await env.USEC.put("appsBackfill:v1", JSON.stringify(st));
+  return st;
 }
 // Post to one of the feed channels. Remembers the last problem so Site settings can show it.
 async function postFeed(env, kind, payload) {

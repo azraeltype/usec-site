@@ -75,6 +75,12 @@ ICONS = {
         '<path fill-rule="evenodd" d="M5 3h14a2.5 2.5 0 0 1 2.5 2.5v13A2.5 2.5 0 0 1 19 21H5a2.5 2.5 0 0 1-2.5-2.5v-13A2.5 2.5 0 0 1 5 3Zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 18.5h14l-4.6-6.3c-.4-.5-1.1-.5-1.5 0l-2.8 3.8-1.6-1.9c-.4-.5-1.1-.4-1.5 0L5 18.5Z"/>'),
 }
 
+# Measured from what each icon paints: moves the drawing so it sits in the middle of its 24×24 square
+CENTER_SHIFT = {"help": [-0.2, -0.8], "star": [0, 0.3], "territory": [0, -0.16], "map": [0, -0.3], "attach": [-0.76, 0], "settings": [0.5, 0.76], "threat": [0, 0.5], "search": [-0.34, -0.34], "arrow": [0.16, 0.06], "hq": [-0.24, 0], "operator": [-0.24, 0.5], "treasury": [0.76, 0], "promote": [0, 0.4], "announce": [-0.5, -0.76], "comment": [0, -0.4]}
+for _k, (_dx, _dy) in CENTER_SHIFT.items():
+    if _k in ICONS:
+        _v = list(ICONS[_k]); _v[2] = f'<g transform="translate({_dx} {_dy})">' + _v[2] + '</g>'; ICONS[_k] = tuple(_v) if isinstance(ICONS[_k], tuple) else _v
+
 def symbol_sprite():
     return '<svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden">' + "".join(
         f'<symbol id="ic-{k}" viewBox="0 0 24 24" fill="currentColor">{v[2]}</symbol>' for k, v in ICONS.items()) + "</svg>"
