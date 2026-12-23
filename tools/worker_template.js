@@ -40,6 +40,7 @@ const RANKS = [
 ];
 const SITE_HTML = /*SITE_HTML*/null;
 const ASSETS = /*ASSETS*/null;
+const EMOJIS = /*EMOJIS*/null; // { usec_name: base64 PNG } — the USEC icon set as Discord emojis
 // Starting data (used until something is saved)
 const SEED = { contracts: /*SEED_CONTRACTS*/null, groups: /*SEED_GROUPS*/null, ledger: /*SEED_LEDGER*/null, names: /*SEED_NAMES*/null, inventory: /*SEED_INVENTORY*/null };
 const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
@@ -338,6 +339,12 @@ export default {
       return page(res.ok ? "Slash commands added" : "Couldn't add commands", res.ok ? "Type /roster in your server to try them. The roster was refreshed too." : `Discord said: ${(await res.text()).slice(0, 200)}`);
     }
 
+    if (path === "/emoji-status") {
+      if (ctx && ctx.waitUntil) ctx.waitUntil(uploadEmojis(env).catch(() => {}));
+      const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}");
+      return Response.json({ total: Object.keys(EMOJIS || {}).length, added: (st.added || []).length, alreadyThere: (st.already || []).length, finished: !!st.finished, problem: st.error || "", lastTry: st.at || null });
+    }
+
     // ---------- Website ----------
     if (path.startsWith("/assets/")) {
       const a = ASSETS[path.slice(8)];
@@ -351,10 +358,44 @@ export default {
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
     await clearBoardsOnce(env);
+    await uploadEmojis(env).catch(() => {});
     const full = await syncRoster(env);
     if (!full) { await refreshKnown(env); await linkByName(env); }
   },
 };
+
+// ---------- USEC emojis → the Discord server (asked for on Dec 23, 2026) ----------
+// A few at a time (Discord limits how fast emojis can be added), until every one is there. Never uploads one twice.
+async function uploadEmojis(env) {
+  const names = Object.keys(EMOJIS || {});
+  if (!names.length) return;
+  const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}");
+  st.added = st.added || []; st.already = st.already || [];
+  if (st.finished) return st;
+  const lock = Number(await env.USEC.get("emojiUploadLock")) || 0;
+  if (Date.now() - lock < 60000) return st;
+  await env.USEC.put("emojiUploadLock", String(Date.now()));
+  const lr = await discord(env, `/guilds/${GUILD_ID}/emojis`);
+  if (!lr.ok) { st.error = "The bot can't read the server's emojis. Give its role the Manage Expressions permission."; }
+  else {
+    const have = new Set((await lr.json()).map((e) => e.name));
+    let tries = 0; st.error = "";
+    for (const n of names) {
+      if (st.added.includes(n) || st.already.includes(n)) continue;
+      if (have.has(n)) { st.already.push(n); continue; }
+      if (tries++ >= 15) break;
+      const r = await discord(env, `/guilds/${GUILD_ID}/emojis`, { method: "POST", body: JSON.stringify({ name: n, image: "data:image/png;base64," + EMOJIS[n] }) });
+      if (r.ok) { st.added.push(n); continue; }
+      const j = await r.json().catch(() => ({}));
+      st.error = r.status === 429 ? "" : r.status === 403 ? "The bot needs the Manage Expressions permission." : j.code === 30008 ? "The server is out of emoji slots." : (j.message || "Discord said no (" + r.status + ").");
+      break;
+    }
+  }
+  st.finished = names.every((n) => st.added.includes(n) || st.already.includes(n));
+  st.at = new Date().toISOString();
+  await env.USEC.put("emojiUpload", JSON.stringify(st));
+  return st;
+}
 
 // ---------- Roster sync ----------
 // Words in a nickname that could be a Roblox username

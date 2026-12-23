@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds usec-worker.js: the live website + sign-in + bot in one file to paste into Cloudflare.
 Also writes site_test.html (assets inlined) for checking the look without a server."""
-import base64, json, re, sys
+import glob, os, base64, json, re, sys
 import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(f"{ROOT}/design/Main.dc.html").read()
@@ -350,6 +350,7 @@ html = site(False)
 worker = open(f"{ROOT}/tools/worker_template.js").read()
 worker = worker.replace("/*SITE_HTML*/null", json.dumps(html))
 worker = worker.replace("/*ASSETS*/null", json.dumps({k: [t, d] for k, (t, d) in assets.items()}))
+worker = worker.replace("/*EMOJIS*/null", json.dumps({os.path.basename(f)[:-4]: base64.b64encode(open(f, "rb").read()).decode() for f in sorted(glob.glob(f"{ROOT}/assets/emojis/usec_*.png"))}))
 worker = worker.replace("/*SEED_CONTRACTS*/null", seeds["contracts"]).replace("/*SEED_GROUPS*/null", seeds["groups"]).replace("/*SEED_LEDGER*/null", seeds["ledger"]).replace("/*SEED_NAMES*/null", seeds["names"]).replace("/*SEED_INVENTORY*/null", seeds["inventory"])
 open(f"{ROOT}/src/worker.js", "w").write(worker)
 print("ok", len(html), len(worker))
