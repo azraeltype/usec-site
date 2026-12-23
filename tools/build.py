@@ -119,7 +119,7 @@ function el(node, sc) {
   if (value !== undefined) e.value = value;
   return e;
 }
-let comp, lastKey, frame;
+let comp, lastKey, frame, seenAnim = new Set();
 const toast = (msg) => comp.setState({ toast: msg });
 const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules', invRaw: 'inventory', rbxNames: 'rbxnames', hbDocs: 'handbook' };
 window.USEC_LOG = (entry) => fetch('/api/ledger-entry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) })
@@ -202,8 +202,12 @@ function render() {
   const typed = {}; app.querySelectorAll('form [name]').forEach((f) => { if (f.value) typed[f.name] = f.value; });
   app.replaceChildren(...out);
   app.querySelectorAll('form [name]').forEach((f) => { if (typed[f.name] && f.tagName !== 'SELECT') f.value = typed[f.name]; });
-  const s = comp.state, k = [s.authed, s.page, s.hb, s.mt].join('|');
+  const s = comp.state, k = [s.authed, s.page].join('|'); // only a new page plays the entrance animation, not tabs or docs inside it
   if (k !== lastKey) { app.querySelectorAll('main').forEach((m) => m.classList.add('anim')); lastKey = k; }
+  // popups and the toast play their entrance once, not again on every redraw (like each typed letter)
+  const shown = new Set();
+  app.querySelectorAll('.pop, .toast').forEach((el) => { const id = (el.classList.contains('toast') ? 'toast|' + el.textContent : 'pop|' + (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || '')); if (seenAnim.has(id)) el.style.animation = 'none'; shown.add(id); });
+  seenAnim = shown;
   lastVals = vals;
   if (LIVE) syncAddress();
   if (comp.state.hbScroll && comp.state.hbSec && comp.state.page === 'handbook') {
