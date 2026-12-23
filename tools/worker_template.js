@@ -49,6 +49,7 @@ const COMMAND_RANKS = ["Division Leader", "High Command"]; // may use the comman
 export default {
   async fetch(req, env, ctx) {
     await clearBoardsOnce(env);
+    try { await addHandbookDocsOnce(env); } catch (e) {}
     const url = new URL(req.url);
     const path = url.pathname;
 
@@ -90,10 +91,25 @@ export default {
       const memberRes = await fetch(`https://discord.com/api/users/@me/guilds/${GUILD_ID}/member`, {
         headers: { Authorization: `Bearer ${access_token}` },
       });
-      if (memberRes.status === 404) return redirect("/?denied=noserver", clearCookie("usec_state"));
-      if (!memberRes.ok) return page("Couldn't check your roles", "Discord is busy. Wait a minute and try again.");
-      const member = await memberRes.json();
-      if (!member.roles.includes(MERCENARY_ROLE)) return redirect("/?denied=norole", clearCookie("usec_state"));
+      if (!memberRes.ok && memberRes.status !== 404) return page("Couldn't check your roles", "Discord is busy. Wait a minute and try again.");
+      const member = memberRes.ok ? await memberRes.json() : null;
+      if (!member || !member.roles.includes(MERCENARY_ROLE)) {
+        // Not a mercenary: signed in as an applicant. That opens the public side (apply, application status) and nothing else.
+        let u = member && member.user;
+        if (!u) {
+          const ur = await fetch("https://discord.com/api/users/@me", { headers: { Authorization: `Bearer ${access_token}` } });
+          if (!ur.ok) return page("Sign-in failed", "Discord didn't share your account. Please try again.");
+          u = await ur.json();
+        }
+        try { await trackGuest(env, { id: u.id, name: String((member && member.nick) || u.global_name || u.username).slice(0, 60), handle: u.username, avatar: member ? memberAvatar(member) : avatarUrl(u), inServer: !!member }, true); } catch (e) {}
+        const session = await sign(env.SESSION_SECRET, { id: u.id, applicant: true, inServer: !!member, name: String((member && member.nick) || u.global_name || u.username).slice(0, 60), avatar: member ? memberAvatar(member) : avatarUrl(u), handle: u.username, exp: Date.now() + SESSION_HOURS * 3600 * 1000 });
+        const back = decodeURIComponent(readCookie(req, "usec_next") || "%2F");
+        const h = new Headers({ Location: FRONT_PATHS.includes(back) ? back : "/portal?denied=" + (member ? "norole" : "noserver") });
+        h.append("Set-Cookie", cookie("usec_session", session, SESSION_HOURS * 3600));
+        h.append("Set-Cookie", clearCookie("usec_next"));
+        h.append("Set-Cookie", clearCookie("usec_state"));
+        return new Response(null, { status: 302, headers: h });
+      }
 
       // Remember who signed in, so their card shows their Discord name and picture even before the bot sync runs
       try { await saveSignin(env, memberEntry(member, await getOverrides(env))); } catch (e) {}
@@ -118,7 +134,64 @@ export default {
     if (path === "/auth/logout") return redirect("/", clearCookie("usec_session"));
 
     // ---------- Data for the website ----------
-    const user = await verify(env.SESSION_SECRET, readCookie(req, "usec_session"));
+    let user = await verify(env.SESSION_SECRET, readCookie(req, "usec_session"));
+    // Applicants (signed in without the Mercenary role) only reach the public side: to everything else they're signed out
+    let applicant = null;
+    if (user && user.applicant) { applicant = user; user = null; }
+
+    // ---------- Public side: applications and USEC Priority ----------
+    if (path.startsWith("/api/front") || path.startsWith("/api/apply")) {
+      const who = user ? { id: user.id, name: user.name, avatar: user.avatar, handle: user.handle || "", merc: true } : applicant ? { id: applicant.id, name: applicant.name, avatar: applicant.avatar, handle: applicant.handle || "", merc: false, inServer: !!applicant.inServer } : null;
+      if (path === "/api/front") {
+        if (applicant && ctx && ctx.waitUntil) ctx.waitUntil(trackGuest(env, applicant, false).catch(() => {}));
+        const apps = who ? (await getApps(env)).filter((a) => a.discordId === who.id).slice(0, 20).map(publicApp) : [];
+        const cl = who ? (await getClients(env)).find((c) => c.discordId === who.id && c.status !== "ended") : null;
+        return Response.json({ me: who, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paidThrough: cl.paidThrough } : null });
+      }
+      if (!who) return Response.json({ error: "Sign in with Discord first." }, { status: 401 });
+      if (req.method !== "POST") return Response.json({ error: "Not found" }, { status: 404 });
+      const now = Date.now(), mine = (APPLY_HITS.get(who.id) || []).filter((t) => now - t < 3600000);
+      if (mine.length >= 12) return Response.json({ error: "Too many changes. Try again in an hour." }, { status: 429 });
+      APPLY_HITS.set(who.id, [...mine, now]);
+      const body = await req.json().catch(() => ({}));
+      const apps = await getApps(env), cfg = await appConfig(env);
+      if (path === "/api/apply") {
+        const type = body.type === "priority" ? "priority" : body.type === "merc" ? "merc" : "";
+        if (!type) return Response.json({ error: "Unknown application." }, { status: 400 });
+        if (type === "merc" && who.merc) return Response.json({ error: "You're already a USEC mercenary." }, { status: 400 });
+        if (type === "merc" && !cfg.mercOpen) return Response.json({ error: "Applications to join USEC are closed right now." }, { status: 400 });
+        if (type === "priority" && !cfg.priorityOpen) return Response.json({ error: "USEC Priority applications are closed right now." }, { status: 400 });
+        const mineOfType = apps.filter((a) => a.discordId === who.id && a.type === type);
+        if (mineOfType.some((a) => a.status === "pending")) return Response.json({ error: "You already have an application waiting. You can edit it on My applications." }, { status: 400 });
+        const lastDenied = mineOfType.find((a) => a.status === "denied");
+        if (lastDenied && now - new Date(lastDenied.decidedAt || lastDenied.at).getTime() < 7 * 86400000) return Response.json({ error: "You can apply again 7 days after a denied application." }, { status: 400 });
+        if (type === "priority" && (await getClients(env)).some((c) => c.discordId === who.id && c.status !== "ended")) return Response.json({ error: "You're already a USEC Priority client." }, { status: 400 });
+        const ans = cleanAnswers(type, body.answers);
+        if (ans.error) return Response.json({ error: ans.error }, { status: 400 });
+        const app = { id: "ap" + now.toString(36) + Math.random().toString(36).slice(2, 6), type, status: "pending", at: new Date(now).toISOString(), updated: new Date(now).toISOString(),
+          discordId: who.id, handle: String(who.handle || "").slice(0, 40), name: String(who.name || "").slice(0, 60), avatar: String(who.avatar || "").slice(0, 300), inServer: who.merc || !!who.inServer, answers: ans.answers, note: "" };
+        apps.unshift(app);
+        await saveApps(env, apps);
+        if (ctx && ctx.waitUntil) ctx.waitUntil(feedApplication(env, app, "new").catch(() => {}));
+        return Response.json({ app: publicApp(app) });
+      }
+      const app = apps.find((a) => a.id === String(body.id || "") && a.discordId === who.id);
+      if (!app) return Response.json({ error: "That application isn't yours or is gone." }, { status: 404 });
+      if (app.status !== "pending") return Response.json({ error: "That application has already been reviewed." }, { status: 400 });
+      if (path === "/api/apply-edit") {
+        const ans = cleanAnswers(app.type, body.answers);
+        if (ans.error) return Response.json({ error: ans.error }, { status: 400 });
+        app.answers = ans.answers; app.updated = new Date().toISOString(); app.edited = true;
+        await saveApps(env, apps);
+        return Response.json({ app: publicApp(app) });
+      }
+      if (path === "/api/apply-withdraw") {
+        app.status = "withdrawn"; app.decidedAt = new Date().toISOString(); app.updated = app.decidedAt;
+        await saveApps(env, apps);
+        return Response.json({ app: publicApp(app) });
+      }
+      return Response.json({ error: "Not found" }, { status: 404 });
+    }
 
     if (path === "/api/me") {
       if (user) {
@@ -140,7 +213,7 @@ export default {
 
     if (path.startsWith("/api/")) {
       // With the shield off, visitors may read the site (never change it)
-      const guestOk = !user && req.method === "GET" && (path === "/api/data" || path === "/api/roblox") && !(await shieldOn(env));
+      const guestOk = path === "/api/hit" || (!user && req.method === "GET" && (path === "/api/data" || path === "/api/roblox") && !(await shieldOn(env)));
       if (!user && !guestOk) return Response.json({ error: "sign in first" }, { status: 401 });
 
       // The congrats popup shows once: it's marked seen as soon as the site shows it
@@ -185,20 +258,35 @@ export default {
         const p = String(b.path || "/").split("?")[0].slice(0, 120);
         if (!/^\/[a-z0-9\/-]*$/.test(p)) return new Response(null, { status: 204 });
         const seg = p.split("/")[1] || "home";
-        const page = { "": "Home", home: "Home", contracts: "Contracts", intel: "Intel", treasury: "Treasury", inventory: "Inventory", handbook: "Handbook", roster: "Roster", manage: "Manage", profile: "Profile" }[seg] || cap(seg);
+        const page = { "": "Public home", home: "Public home", portal: "Portal home", apply: "Apply", priority: "USEC Priority", status: "My applications", clients: "Clients", contracts: "Contracts", intel: "Intel", treasury: "Treasury", inventory: "Inventory", handbook: "Handbook", roster: "Roster", manage: "Manage", profile: "Profile" }[seg] || cap(seg);
         const now = Date.now(), d = new Date(now);
         // signed-in people by their Discord id; visitors without a sign-in by a daily-changing fingerprint that can't be reversed
-        let visitor = user && !user.guest ? "u:" + user.id : "";
+        const who = user && !user.guest ? user : applicant; // mercenaries, and guests signed in with Discord
+        let visitor = who ? "u:" + who.id : "";
         if (!visitor) { const raw = (req.headers.get("CF-Connecting-IP") || "") + "|" + (req.headers.get("User-Agent") || "") + "|" + d.toISOString().slice(0, 10) + "|" + (env.SESSION_SECRET || ""); visitor = "g:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)))].slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join(""); }
         let ref = "";
         try { const r = new URL(String(b.ref || "")); ref = /discord/.test(r.hostname) ? "Discord" : /roblox/.test(r.hostname) ? "Roblox" : /google|bing|duckduckgo|yahoo/.test(r.hostname) ? "Search engines" : r.hostname === url.hostname ? "" : r.hostname.replace(/^www\./, "").slice(0, 60); } catch (e) {}
         const device = ["phone", "tablet", "desktop"].includes(b.device) ? b.device : "desktop";
-        const rank = user && !user.guest ? (await currentRank(env, user)) || "" : "";
-        const hit = { ts: now, day: d.toISOString().slice(0, 10), hour: d.getUTCHours(), path: p, page, visitor, uid: user && !user.guest ? user.id : "", uname: user && !user.guest ? String(user.name || "").slice(0, 60) : "", rank, device, ref };
+        const rank = user && !user.guest ? (await currentRank(env, user)) || "" : applicant ? "Guest" : "";
+        const hit = { ts: now, day: d.toISOString().slice(0, 10), hour: d.getUTCHours(), path: p, page, visitor, uid: who ? who.id : "", uname: who ? String(who.name || "").slice(0, 60) : "", rank, device, ref };
         const stub = env.ANALYTICS.get(env.ANALYTICS.idFromName("main"));
         const send = stub.fetch("https://analytics/hit", { method: "POST", body: JSON.stringify(hit) }).catch(() => {});
         if (ctx && ctx.waitUntil) ctx.waitUntil(send); else await send;
         return new Response(null, { status: 204 });
+      }
+      if ((path === "/api/guests" || path === "/api/guest-activity") && req.method === "GET") {
+        if (!user || !(user.admin || (await permsFor(env, user)).includes("applications"))) return Response.json({ error: "You don't have permission to see guests." }, { status: 403 });
+        if (path === "/api/guest-activity") {
+          const id = String(url.searchParams.get("id") || "");
+          if (!isId(id)) return Response.json({ error: "Unknown guest." }, { status: 400 });
+          if (!env.ANALYTICS) return Response.json({ recent: [], totals: {} });
+          const r = await env.ANALYTICS.get(env.ANALYTICS.idFromName("main")).fetch("https://analytics/person?uid=" + id);
+          return new Response(r.body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+        }
+        const apps = await getApps(env), clients = await getClients(env);
+        const guests = (await getGuests(env)).map((g) => ({ ...g, apps: apps.filter((a) => a.discordId === g.id).slice(0, 6).map((a) => ({ type: a.type, status: a.status, at: a.at })),
+          client: (() => { const c = clients.find((x) => x.discordId === g.id && x.status !== "ended"); return c ? clientStatus(c) : null; })() }));
+        return Response.json({ guests });
       }
       if (path === "/api/analytics" && req.method === "GET") {
         if (!user || !(user.admin || (await permsFor(env, user)).includes("analytics"))) return Response.json({ error: "You don't have permission to see analytics." }, { status: 403 });
@@ -343,6 +431,83 @@ export default {
           return Response.json({ ok: true, entry: out.entry, messageError: out.messageError, promotions: JSON.parse((await env.USEC.get("promotions")) || "[]").slice(0, 30) });
         }
         if (kind === "promosetup") return Response.json(await promoSetup(env));
+        if (kind === "appdecide") { // { id, status: accepted | denied | pending, note }
+          const st = ["accepted", "denied", "pending"].includes(body.status) ? body.status : "";
+          if (!st) return Response.json({ error: "Pick accept or deny." }, { status: 400 });
+          const apps = await getApps(env), app = apps.find((a) => a.id === String(body.id || ""));
+          if (!app) return Response.json({ error: "That application is gone." }, { status: 404 });
+          if (app.status === "withdrawn") return Response.json({ error: "They withdrew that application." }, { status: 400 });
+          app.status = st; app.note = String(body.note || "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 600);
+          app.decidedAt = st === "pending" ? null : new Date().toISOString(); app.updated = new Date().toISOString(); app.decidedBy = st === "pending" ? null : { id: user.id, name: user.name || "" };
+          await saveApps(env, apps);
+          let clients;
+          if (app.type === "priority" && st === "accepted") { // a new Priority client, waiting for their ticket
+            clients = await getClients(env);
+            if (!clients.some((c) => c.discordId === app.discordId && c.status !== "ended")) {
+              clients.unshift({ id: "cl" + Date.now().toString(36), roblox: app.answers.roblox, discordId: app.discordId, handle: app.handle, name: app.name, avatar: app.avatar, status: "waiting", since: new Date().toISOString(), paidThrough: null, notes: "", payments: [], appId: app.id });
+              await env.USEC.put("clients", JSON.stringify(clients));
+            }
+          }
+          await audit(env, user, (st === "pending" ? "Reopened " : st === "accepted" ? "Accepted " : "Denied ") + (app.type === "priority" ? "a USEC Priority application" : "an application to join"), app.answers.roblox + " (" + app.handle + ")", "people");
+          if (st !== "pending" && ctx && ctx.waitUntil) ctx.waitUntil(feedApplication(env, app, "decided", user.name).catch(() => {}));
+          return Response.json({ ok: true, applications: await getApps(env), clients });
+        }
+        if (kind === "appconfig") {
+          const c = cleanAppConfig(body.config || {});
+          if (c.error) return Response.json({ error: c.error }, { status: 400 });
+          await env.USEC.put("appConfig", JSON.stringify(c));
+          await audit(env, user, "Changed the application settings", "Join USEC " + (c.mercOpen ? "open" : "closed") + " · Priority " + (c.priorityOpen ? "open" : "closed") + " at " + money(c.price) + "/month", "settings");
+          return Response.json({ ok: true, appConfig: c });
+        }
+        if (kind === "clients") { // { op: add | edit | remove | pay, ... }
+          const clients = await getClients(env);
+          const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+          const c = clients.find((x) => x.id === String(body.id || ""));
+          let ledger;
+          if (body.op === "add" || body.op === "edit") {
+            const d = body.client || {};
+            const roblox = t(d.roblox, 20);
+            if (!/^[A-Za-z0-9_]{3,20}$/.test(roblox)) return Response.json({ error: "Enter their Roblox username." }, { status: 400 });
+            const fields = { roblox, handle: t(d.handle, 40).replace(/^@/, ""), discordId: isId(d.discordId) ? String(d.discordId) : (c && c.discordId) || "", notes: String(d.notes || "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 600) };
+            if (body.op === "add") {
+              if (clients.length >= 500) return Response.json({ error: "The client list is full." }, { status: 400 });
+              clients.unshift({ id: "cl" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ...fields, name: roblox, avatar: "", status: "waiting", since: new Date().toISOString(), paidThrough: null, payments: [] });
+            } else {
+              if (!c) return Response.json({ error: "That client is gone." }, { status: 404 });
+              Object.assign(c, fields);
+              if (["waiting", "active", "paused", "ended"].includes(d.status)) c.status = d.status;
+              if (d.paidThrough === null || d.paidThrough === "") c.paidThrough = null; else if (d.paidThrough && !isNaN(Date.parse(d.paidThrough))) c.paidThrough = new Date(d.paidThrough).toISOString();
+            }
+            await audit(env, user, body.op === "add" ? "Added a USEC Priority client" : "Edited a USEC Priority client", roblox, "people");
+          } else if (body.op === "remove") {
+            if (!c) return Response.json({ error: "That client is gone." }, { status: 404 });
+            clients.splice(clients.indexOf(c), 1);
+            await audit(env, user, "Removed a USEC Priority client", c.roblox, "people");
+          } else if (body.op === "pay") { // a month (or more) paid: extends their membership, and can log the money in the bank
+            if (!c) return Response.json({ error: "That client is gone." }, { status: 404 });
+            const months = Math.max(1, Math.min(12, Math.floor(Number(body.months) || 1)));
+            const amount = Math.round(Number(String(body.amount).replace(/[$,\s]/g, "")) * 100) / 100;
+            if (!isFinite(amount) || amount < 0 || amount > 1e9) return Response.json({ error: "Enter the amount they paid." }, { status: 400 });
+            const from = Math.max(Date.now(), c.paidThrough ? new Date(c.paidThrough).getTime() : 0);
+            c.paidThrough = new Date(from + months * 30 * 86400000).toISOString();
+            if (c.status === "waiting" || c.status === "paused" || c.status === "ended") c.status = "active";
+            c.payments = [{ at: new Date().toISOString(), amount, months, by: user.name || "" }].concat(c.payments || []).slice(0, 60);
+            if (body.log !== false && amount > 0) {
+              if (!(await permsFor(env, user)).includes("log") && !user.admin) return Response.json({ error: "You can record the payment, but you don't have permission to log bank entries. Untick Log it in the Treasury." }, { status: 403 });
+              const built = buildLedgerEntry({ name: "USEC Priority · " + c.roblox, dir: "in", type: "general", amount, party: c.roblox, notes: months + (months === 1 ? " month" : " months") + " of USEC Priority" }, user);
+              if (built.error) return Response.json({ error: built.error }, { status: 400 });
+              ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger;
+              built.row[6] = Math.min(0, ...ledger.map((x) => Number(x[6]) || 0)) - 1;
+              ledger.unshift(built.row);
+              await env.USEC.put("ledger", JSON.stringify(ledger));
+              const bal = await bankBalance(env, ledger);
+              if (ctx && ctx.waitUntil) ctx.waitUntil(feedTransaction(env, built.row, bal).catch(() => {}));
+            }
+            await audit(env, user, "Recorded a USEC Priority payment", c.roblox + " · " + money(amount) + " · " + months + (months === 1 ? " month" : " months"), "finance");
+          } else return Response.json({ error: "Unknown change." }, { status: 400 });
+          await env.USEC.put("clients", JSON.stringify(clients));
+          return Response.json({ ok: true, clients, ledger });
+        }
         if (kind === "opening") {
           const v = Math.round(Number(String(body.amount).replace(/[$,\s]/g, "")) * 100) / 100;
           if (!isFinite(v) || Math.abs(v) > 1e12) return Response.json({ error: "That isn't an amount." }, { status: 400 });
@@ -355,7 +520,7 @@ export default {
           const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
           const channels = cr.ok ? (await cr.json()).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).map((c) => ({ id: c.id, name: c.name })) : [];
           const saved = await env.USEC.get("feeds"), cfg = await getFeeds(env);
-          const guess = { transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i };
+          const guess = { transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i };
           if (!saved) FEED_KINDS.forEach((k) => { const g = channels.find((c) => guess[k].test(c.name)); if (g) cfg[k] = g.id; });
           return Response.json({ channels, config: cfg, saved: !!saved, channelsOk: cr.ok, errors: JSON.parse((await env.USEC.get("feedErrors")) || "{}") });
         }
@@ -369,7 +534,7 @@ export default {
         if (kind === "feedtest") {
           const k = FEED_KINDS.includes(body.feed) ? body.feed : "audit";
           const e = await emojiOf(env);
-          const out = await postFeed(env, k, box(0x71717a, [TXT("## " + e("announce") + "Test message"), TXT("This channel gets the **" + { transactions: "transactions", goi: "GOI feed", bounty: "bounty feed", audit: "website audit log" }[k] + "** from the USEC website."), TXT("-# Sent by " + md(user.name || "an admin") + " · " + stamp())], ["Open the website", SITE_URL]));
+          const out = await postFeed(env, k, box(0x71717a, [TXT("## " + e("announce") + "Test message"), TXT("This channel gets the **" + { transactions: "transactions", goi: "GOI feed", bounty: "bounty feed", audit: "website audit log", applications: "applications" }[k] + "** from the USEC website."), TXT("-# Sent by " + md(user.name || "an admin") + " · " + stamp())], ["Open the website", SITE_URL]));
           return Response.json(out.ok ? { ok: true } : { error: out.skipped ? "Pick a channel and save first." : out.error });
         }
         if (kind === "emoji") { // full admins only (not in AREA_OF): upload one USEC icon to the server's emojis
@@ -498,7 +663,94 @@ async function bankBalance(env, ledger) { if (!ledger) ledger = JSON.parse((awai
 // Messages use Discord's container layout (Components V2): a coloured edge, text blocks, dividers, a picture and a link button.
 const SITE_URL = "https://usec-orp.com";
 const SEARCH_HITS = new Map(); // AI searches per person in the last minute
-const FEED_KINDS = ["transactions", "goi", "bounty", "audit"];
+const APPLY_HITS = new Map(); // application changes per person in the last hour
+const FRONT_PATHS = ["/", "/apply", "/priority", "/status"]; // the public side
+
+// ---------- Applications (join USEC, USEC Priority) and Priority clients ----------
+const APP_DEFAULTS = {
+  mercOpen: true, priorityOpen: true, price: 35000,
+  benefits: ["10% off the total of any firearms sale", "Our protection: call on us for help against other people", "A client-only chat to talk directly with our operators", "30% off hits"],
+  ticketUrl: "https://discord.gg/unitedsecurity",
+  msgs: {
+    mercAccepted: "You've been accepted into United Security. An HR will reach out to you in the USEC Discord to get you set up.",
+    mercDenied: "Your application wasn't accepted this time. You can apply again in 7 days.",
+    priorityAccepted: "You've been accepted for USEC Priority. Open a ticket in the USEC Discord to start your membership.",
+    priorityDenied: "Your USEC Priority application wasn't accepted. Please do not open a ticket.",
+  },
+};
+async function appConfig(env) {
+  let c = {};
+  try { c = JSON.parse((await env.USEC.get("appConfig")) || "{}") || {}; } catch (e) {}
+  return { ...APP_DEFAULTS, ...c, msgs: { ...APP_DEFAULTS.msgs, ...(c.msgs || {}) }, benefits: Array.isArray(c.benefits) && c.benefits.length ? c.benefits : APP_DEFAULTS.benefits };
+}
+function publicAppConfig(c) { return { mercOpen: c.mercOpen, priorityOpen: c.priorityOpen, price: c.price, benefits: c.benefits, ticketUrl: c.ticketUrl, msgs: c.msgs }; }
+function cleanAppConfig(b) {
+  const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const price = Math.round(Number(String(b && b.price).replace(/[$,\s]/g, "")));
+  if (!isFinite(price) || price < 0 || price > 1e9) return { error: "Enter a price." };
+  const benefits = (Array.isArray(b.benefits) ? b.benefits : []).map((x) => t(x, 140)).filter(Boolean).slice(0, 12);
+  if (!benefits.length) return { error: "List at least one benefit." };
+  const ticketUrl = t(b.ticketUrl, 200);
+  if (ticketUrl && !/^https:\/\/[^\s"'<>]+$/.test(ticketUrl)) return { error: "The ticket link must start with https://" };
+  const m = b.msgs || {};
+  return { mercOpen: b.mercOpen !== false, priorityOpen: b.priorityOpen !== false, price, benefits, ticketUrl: ticketUrl || APP_DEFAULTS.ticketUrl,
+    msgs: Object.fromEntries(Object.keys(APP_DEFAULTS.msgs).map((k) => [k, t(m[k], 400) || APP_DEFAULTS.msgs[k]])) };
+}
+const getApps = async (env) => JSON.parse((await env.USEC.get("applications")) || "[]");
+async function saveApps(env, list) { // newest first; keeps every waiting one and the latest 1500 others
+  const pending = list.filter((a) => a.status === "pending"), rest = list.filter((a) => a.status !== "pending").slice(0, 1500);
+  await env.USEC.put("applications", JSON.stringify(list.filter((a) => pending.includes(a) || rest.includes(a))));
+}
+// What the applicant sees about their own application (not who reviewed it)
+const publicApp = (a) => ({ id: a.id, type: a.type, status: a.status, at: a.at, updated: a.updated, decidedAt: a.decidedAt || null, answers: a.answers, note: a.note || "" });
+// Everyone who signed in to the public side with Discord (not mercenaries): who they are, when they came, how often
+const getGuests = async (env) => JSON.parse((await env.USEC.get("guests")) || "[]");
+async function trackGuest(env, g, signin) {
+  const list = await getGuests(env), now = new Date().toISOString();
+  let x = list.find((y) => y.id === g.id);
+  if (x && !signin && Date.now() - new Date(x.last).getTime() < 10 * 60000) return; // saves writes: a visit counts once per 10 minutes
+  if (!x) { x = { id: String(g.id), first: now, signins: 0 }; list.unshift(x); }
+  Object.assign(x, { name: String(g.name || "").slice(0, 60), handle: String(g.handle || "").slice(0, 40), avatar: String(g.avatar || "").slice(0, 300), inServer: !!g.inServer, last: now });
+  if (signin) x.signins = (x.signins || 0) + 1;
+  list.sort((a, b) => (a.last < b.last ? 1 : -1));
+  await env.USEC.put("guests", JSON.stringify(list.slice(0, 3000)));
+}
+const getClients = async (env) => JSON.parse((await env.USEC.get("clients")) || "[]");
+function clientStatus(c) {
+  if (c.status === "ended" || c.status === "paused" || c.status === "waiting") return c.status;
+  return c.paidThrough && new Date(c.paidThrough).getTime() < Date.now() ? "due" : "active";
+}
+// The questions from the USEC Employee Interest Form, and the short USEC Priority form
+function cleanAnswers(type, a) {
+  a = a || {};
+  const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const tl = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const roblox = t(a.roblox, 20);
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(roblox)) return { error: "Enter your Roblox username (3 to 20 letters, numbers or _)." };
+  if (type === "merc") {
+    const out = { roblox, experience: tl(a.experience, 1500), hit: tl(a.hit, 2500), signature: t(a.signature, 20), extra: tl(a.extra, 1500) };
+    if (!out.hit) return { error: "Answer how you would conduct the hit." };
+    if (a.agree !== true) return { error: "Read and agree to the terms of employment." };
+    if (out.signature.toLowerCase() !== roblox.toLowerCase()) return { error: "Sign the terms with your Roblox username, exactly as you entered it." };
+    return { answers: out };
+  }
+  const deal = a.deal === "yes" ? "yes" : a.deal === "no" ? "no" : "";
+  if (!deal) return { error: "Say whether you've done a deal with USEC before." };
+  return { answers: { roblox, deal, dealWhat: deal === "yes" ? tl(a.dealWhat, 400) : "", extra: tl(a.extra, 800) } };
+}
+const APP_LABEL = { merc: "Application to join USEC", priority: "USEC Priority application" };
+async function feedApplication(env, app, what, by) {
+  const e = await emojiOf(env), A = app.answers || {};
+  const colour = { pending: 0xeab308, accepted: 0x22c55e, denied: 0xef4444, withdrawn: 0x71717a }[app.status] || 0x71717a;
+  const head = what === "new" ? "## " + e(app.type === "priority" ? "star" : "operator") + "New " + APP_LABEL[app.type].toLowerCase().replace("usec", "USEC") : "## " + e(app.status === "accepted" ? "approve" : "deny") + APP_LABEL[app.type] + " " + app.status;
+  const who = "**" + md(A.roblox || app.name) + "** · <@" + app.discordId + "> (" + md(app.handle) + ")";
+  const lines = app.type === "merc"
+    ? [A.experience ? "**Experience**\n" + md(String(A.experience).slice(0, 500)) : "", "**How they'd conduct the hit**\n" + md(String(A.hit || "").slice(0, 700))]
+    : ["**Done a deal with USEC before:** " + (A.deal === "yes" ? "Yes" + (A.dealWhat ? ", " + md(String(A.dealWhat).slice(0, 200)) : "") : "No"), A.extra ? md(String(A.extra).slice(0, 400)) : ""];
+  const blocks = what === "new" ? [TXT(head), TXT(who), HR, ...lines.filter(Boolean).map(TXT), TXT("-# " + stamp(app.at))] : [TXT(head), TXT(who + (by ? "\n-# Reviewed by " + md(by) + " · " + stamp(app.decidedAt) : ""))];
+  return postFeed(env, "applications", box(colour, blocks, ["Review on the website", SITE_URL + "/manage/applications"]));
+}
+const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications"];
 async function getFeeds(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("feeds")) || "{}"); } catch (e) {}
@@ -912,20 +1164,21 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
-const AREAS = ["members", "promotions", "promosettings", "requests", "contracts", "intel", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
+const AREAS = ["members", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
 const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
-const VIEWS = ["view:contracts", "view:intel", "view:treasury", "view:inventory", "view:handbook"];
+const VIEWS = ["view:contracts", "view:intel", "view:clients", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
 // Before the Permissions page saved the new kind of settings, everyone could open every page and send requests,
 // and Sergeants and above could log bank entries and add items. Those stay the defaults.
 function defaultKeys(rank) { return ["request", "comment", ...VIEWS, ...(LOG_RANKS.includes(rank) ? ["log", "additem"] : [])]; }
-const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests" };
+const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests", appdecide: "applications", appconfig: "applications", clients: "clients" };
 async function getPermConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("permissions")) || "{}"); } catch (e) {}
   const byRank = c.byRank || {};
   if (c.v !== 2) RANKS.forEach((r) => { byRank[r.name] = [...new Set([...(byRank[r.name] || []), ...defaultKeys(r.name)])]; }); // show today's defaults
-  return { v: 2, byRank, byUser: c.byUser || {} };
+  else if (!c.k2) Object.keys(byRank).forEach((r) => { byRank[r] = [...new Set([...byRank[r], "view:clients"])]; }); // the Clients page came later: open to every rank until changed
+  return { v: 2, k2: true, byRank, byUser: c.byUser || {} };
 }
 async function permsFor(env, user) {
   if (!user || user.guest) return [];
@@ -934,7 +1187,7 @@ async function permsFor(env, user) {
   const forRank = cfg.v === 2 && cfg.byRank[rank] ? cfg.byRank[rank] : [...(cfg.byRank[rank] || []), ...defaultKeys(rank)];
   const set = new Set([...forRank, ...((cfg.byUser[user.id] && cfg.byUser[user.id].areas) || [])]);
   // managing a section lets you see its page too
-  [["contracts", "view:contracts"], ["intel", "view:intel"], ["treasury", "view:treasury"], ["inventory", "view:inventory"], ["handbook", "view:handbook"]].forEach(([a, v]) => { if (set.has(a)) set.add(v); });
+  [["contracts", "view:contracts"], ["intel", "view:intel"], ["clients", "view:clients"], ["treasury", "view:treasury"], ["inventory", "view:inventory"], ["handbook", "view:handbook"]].forEach(([a, v]) => { if (set.has(a)) set.add(v); });
   return KEYS.filter((a) => set.has(a));
 }
 function cleanHandbook(list) {
@@ -950,7 +1203,7 @@ function cleanHandbook(list) {
 }
 function cleanPermConfig(c) {
   const areas = (l) => [...new Set((Array.isArray(l) ? l : []).filter((a) => KEYS.includes(a)))];
-  const out = { v: 2, byRank: {}, byUser: {} };
+  const out = { v: 2, k2: true, byRank: {}, byUser: {} };
   const rankNames = RANKS.map((r) => r.name);
   Object.entries((c && c.byRank) || {}).forEach(([r, l]) => { if (rankNames.includes(r)) out.byRank[r] = areas(l); });
   Object.entries((c && c.byUser) || {}).slice(0, 100).forEach(([id, v]) => { if (/^\d{5,25}$/.test(id) && areas(v && v.areas).length) out.byUser[id] = { name: String((v && v.name) || "").slice(0, 60), areas: areas(v.areas) }; });
@@ -1019,6 +1272,19 @@ function cleanRequest(kind, d) {
   return { error: "Unknown request type." };
 }
 
+// Handbook docs added later (Medical guide, Gun sale guide): put into the saved handbook once, after the docs already there.
+// With nothing saved yet the site's built-in handbook already has them.
+const HB_EXTRA = /*HB_EXTRA*/null;
+async function addHandbookDocsOnce(env) {
+  if (await env.USEC.get("hbExtra:v1")) return;
+  const raw = await env.USEC.get("handbook");
+  if (raw) {
+    const list = JSON.parse(raw) || [];
+    const add = (HB_EXTRA || []).filter((x) => !list.some((d) => d.id === x.id || String(d.title).toLowerCase() === x.title.toLowerCase()));
+    if (add.length) await env.USEC.put("handbook", JSON.stringify(list.concat(add)));
+  }
+  await env.USEC.put("hbExtra:v1", "1");
+}
 async function unseenPromotion(env, id) {
   const p = JSON.parse((await env.USEC.get("promotions")) || "[]").find((x) => x.discordId === id && !x.seen && x.celebrate);
   return p ? { id: p.id, to: p.to, from: p.from, by: p.by, at: p.at } : null;
@@ -1037,6 +1303,10 @@ async function loadAll(env, user, perms) {
     openingBalance: await openingBalance(env),
     audit: user && (user.admin || (perms || []).includes("audit")) ? ((await get("audit")) || []).slice(0, 300) : undefined,
     promotions: user && (user.admin || (perms || []).includes("promotions")) ? ((await get("promotions")) || []).slice(0, 30) : undefined,
+    applications: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? ((await get("applications")) || []).slice(0, 400) : undefined,
+    appConfig: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? await appConfig(env) : undefined,
+    clients: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? (await get("clients")) || [] : [],
+    priorityPrice: (await appConfig(env)).price, priorityBenefits: (await appConfig(env)).benefits,
     shield: await shieldOn(env),
     roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet").map(fix),
     rosterFull: await (async () => { const src = await env.USEC.get("rosterSource"); return src ? src === "full" : synced.length > 0; })(),
@@ -1403,7 +1673,8 @@ export class Analytics {
       const paths = q(`SELECT path, COUNT(*) AS views FROM hits WHERE ts >= ? AND (path LIKE '/intel/%' OR path LIKE '/contracts/%' OR path LIKE '/handbook/%') GROUP BY path ORDER BY views DESC LIMIT 10`, since);
       const devices = q(`SELECT device, COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS views FROM hits WHERE ts >= ? GROUP BY device ORDER BY views DESC`, since);
       const refs = q(`SELECT CASE WHEN ref = '' THEN 'Direct or a bookmark' ELSE ref END AS ref, COUNT(*) AS visits FROM hits WHERE ts >= ? AND newvisit = 1 GROUP BY 1 ORDER BY visits DESC LIMIT 8`, since);
-      const members = q(`SELECT uid, MAX(uname) AS name, MAX(rank) AS rank, COUNT(*) AS views, SUM(newvisit) AS visits, MAX(ts) AS last FROM hits WHERE ts >= ? AND uid != '' GROUP BY uid ORDER BY views DESC LIMIT 12`, since);
+      const members = q(`SELECT uid, MAX(uname) AS name, MAX(rank) AS rank, COUNT(*) AS views, SUM(newvisit) AS visits, MAX(ts) AS last FROM hits WHERE ts >= ? AND uid != '' AND rank != 'Guest' GROUP BY uid ORDER BY views DESC LIMIT 12`, since);
+      const guests = q(`SELECT uid, MAX(uname) AS name, COUNT(*) AS views, SUM(newvisit) AS visits, MAX(ts) AS last FROM hits WHERE ts >= ? AND rank = 'Guest' GROUP BY uid ORDER BY views DESC LIMIT 12`, since);
       const recent = q(`SELECT ts, path, uname, rank, device, newvisit FROM hits ORDER BY ts DESC LIMIT 40`);
       // how long visits last: time from a visit's first to last page view
       const lens = q(`SELECT visitor, ts, newvisit FROM hits WHERE ts >= ? ORDER BY visitor, ts LIMIT 20000`, since);
@@ -1411,7 +1682,13 @@ export class Analytics {
       for (const r of lens) { if (r.visitor !== cur || r.newvisit) { if (cur !== null) durations.push(lastTs - start); cur = r.visitor; start = r.ts; } lastTs = r.ts; }
       if (cur !== null) durations.push(lastTs - start);
       const avgVisitMs = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
-      return Response.json({ days, now, before, byDay, byHour, pages, paths, devices, refs, members, recent, avgVisitMs });
+      return Response.json({ days, now, before, byDay, byHour, pages, paths, devices, refs, members, guests, recent, avgVisitMs });
+    }
+    if (url.pathname === "/person") { // one person's latest page views and totals
+      const uid = String(url.searchParams.get("uid") || "");
+      const q = (s, ...a) => this.sql.exec(s, ...a).toArray();
+      return Response.json({ recent: q(`SELECT ts, path, page, device, newvisit FROM hits WHERE uid = ? ORDER BY ts DESC LIMIT 60`, uid),
+        totals: q(`SELECT COUNT(*) AS views, SUM(newvisit) AS visits, MIN(ts) AS first, MAX(ts) AS last FROM hits WHERE uid = ?`, uid)[0] });
     }
     return new Response("not found", { status: 404 });
   }
