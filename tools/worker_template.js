@@ -156,7 +156,7 @@ export default {
       if (path === "/api/ledger-entry" && req.method === "POST") {
         if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
         const rank = await currentRank(env, user);
-        if (!user.admin && !LOG_RANKS.includes(rank)) return Response.json({ error: "Only Sergeants and above can log bank entries." }, { status: 403 });
+        if (!(await permsFor(env, user)).includes("log")) return Response.json({ error: "You don't have permission to log bank entries." }, { status: 403 });
         const built = buildLedgerEntry(await req.json().catch(() => ({})), user);
         if (built.error) return Response.json({ error: built.error }, { status: 400 });
         const ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger;
@@ -173,7 +173,7 @@ export default {
       // Sergeant and up add new items to the inventory from the Inventory page
       if (path === "/api/inventory-item" && req.method === "POST") {
         if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
-        if (!user.admin && !LOG_RANKS.includes(await currentRank(env, user))) return Response.json({ error: "Only Sergeants and above can add items." }, { status: 403 });
+        if (!(await permsFor(env, user)).includes("additem")) return Response.json({ error: "You don't have permission to add items." }, { status: 403 });
         const b = await req.json().catch(() => ({}));
         const name = String(b.name || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60);
         if (!name) return Response.json({ error: "Give the item a name." }, { status: 400 });
@@ -190,6 +190,7 @@ export default {
       // A signed-in mercenary asks for a bounty or reports a group; admins review it in Manage
       if (path === "/api/request" && req.method === "POST") {
         if (!user) return Response.json({ error: "Sign in to send requests." }, { status: 401 });
+        if (!(await permsFor(env, user)).includes("request")) return Response.json({ error: "You don't have permission to send requests." }, { status: 403 });
         const body = await req.json().catch(() => ({}));
         const clean = cleanRequest(body.kind, body.data || {});
         if (clean.error) return Response.json({ error: clean.error }, { status: 400 });
@@ -236,13 +237,13 @@ export default {
           return Response.json({ ok: true, entry: out.entry, messageError: out.messageError, promotions: JSON.parse((await env.USEC.get("promotions")) || "[]").slice(0, 30) });
         }
         if (kind === "promosetup") return Response.json(await promoSetup(env));
-        if (kind === "sync") { // full admins only (not in AREA_OF): re-read everyone's roles from Discord now
+        if (kind === "sync") { // Site settings: re-read everyone's roles from Discord now
           const full = await syncRoster(env);
           const checked = full ? 0 : await refreshKnown(env);
           const data = await loadAll(env, user, await permsFor(env, user));
           return Response.json({ full: !!full, checked, roster: data.roster, rosterFull: data.rosterFull, rosterUpdated: data.rosterUpdated, members: data.members });
         }
-        if (kind === "promoconfig") { // full admins only (not in AREA_OF)
+        if (kind === "promoconfig") { // Promotion settings
           const cfg = cleanPromoConfig(body.config || {});
           await env.USEC.put("promoconfig", JSON.stringify(cfg));
           return Response.json({ ok: true, config: cfg });
@@ -427,17 +428,31 @@ async function clearBoardsOnce(env) {
 
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
-const AREAS = ["members", "promotions", "requests", "contracts", "intel", "treasury", "inventory", "handbook"];
-const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", rbxnames: "members", inventory: "inventory", requests: "requests" };
+// Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
+const AREAS = ["members", "promotions", "promosettings", "requests", "contracts", "intel", "treasury", "inventory", "handbook", "assets", "settings"];
+const ACTIONS = ["log", "additem", "request"];          // log bank entries · add inventory items · send bounty and intel requests
+const VIEWS = ["view:contracts", "view:intel", "view:treasury", "view:inventory", "view:handbook"];
+const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
+// Before the Permissions page saved the new kind of settings, everyone could open every page and send requests,
+// and Sergeants and above could log bank entries and add items. Those stay the defaults.
+function defaultKeys(rank) { return ["request", ...VIEWS, ...(LOG_RANKS.includes(rank) ? ["log", "additem"] : [])]; }
+const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", rbxnames: "members", inventory: "inventory", requests: "requests" };
 async function getPermConfig(env) {
-  try { const c = JSON.parse((await env.USEC.get("permissions")) || "{}"); return { byRank: c.byRank || {}, byUser: c.byUser || {} }; } catch (e) { return { byRank: {}, byUser: {} }; }
+  let c = {};
+  try { c = JSON.parse((await env.USEC.get("permissions")) || "{}"); } catch (e) {}
+  const byRank = c.byRank || {};
+  if (c.v !== 2) RANKS.forEach((r) => { byRank[r.name] = [...new Set([...(byRank[r.name] || []), ...defaultKeys(r.name)])]; }); // show today's defaults
+  return { v: 2, byRank, byUser: c.byUser || {} };
 }
 async function permsFor(env, user) {
   if (!user || user.guest) return [];
-  if (user.admin) return AREAS.slice();
+  if (user.admin) return KEYS.slice();
   const cfg = await getPermConfig(env), rank = await currentRank(env, user);
-  const set = new Set([...(cfg.byRank[rank] || []), ...((cfg.byUser[user.id] && cfg.byUser[user.id].areas) || [])]);
-  return AREAS.filter((a) => set.has(a));
+  const forRank = cfg.v === 2 && cfg.byRank[rank] ? cfg.byRank[rank] : [...(cfg.byRank[rank] || []), ...defaultKeys(rank)];
+  const set = new Set([...forRank, ...((cfg.byUser[user.id] && cfg.byUser[user.id].areas) || [])]);
+  // managing a section lets you see its page too
+  [["contracts", "view:contracts"], ["intel", "view:intel"], ["treasury", "view:treasury"], ["inventory", "view:inventory"], ["handbook", "view:handbook"]].forEach(([a, v]) => { if (set.has(a)) set.add(v); });
+  return KEYS.filter((a) => set.has(a));
 }
 function cleanHandbook(list) {
   if (!Array.isArray(list) || !list.length) return { error: "The handbook needs at least one doc." };
@@ -451,10 +466,10 @@ function cleanHandbook(list) {
   return docs;
 }
 function cleanPermConfig(c) {
-  const areas = (l) => [...new Set((Array.isArray(l) ? l : []).filter((a) => AREAS.includes(a)))];
-  const out = { byRank: {}, byUser: {} };
+  const areas = (l) => [...new Set((Array.isArray(l) ? l : []).filter((a) => KEYS.includes(a)))];
+  const out = { v: 2, byRank: {}, byUser: {} };
   const rankNames = RANKS.map((r) => r.name);
-  Object.entries((c && c.byRank) || {}).forEach(([r, l]) => { if (rankNames.includes(r) && areas(l).length) out.byRank[r] = areas(l); });
+  Object.entries((c && c.byRank) || {}).forEach(([r, l]) => { if (rankNames.includes(r)) out.byRank[r] = areas(l); });
   Object.entries((c && c.byUser) || {}).slice(0, 100).forEach(([id, v]) => { if (/^\d{5,25}$/.test(id) && areas(v && v.areas).length) out.byUser[id] = { name: String((v && v.name) || "").slice(0, 60), areas: areas(v.areas) }; });
   return out;
 }
@@ -527,11 +542,12 @@ async function unseenPromotion(env, id) {
 }
 async function loadAll(env, user, perms) {
   const get = async (k) => JSON.parse((await env.USEC.get(k)) || "null");
+  const can = (k) => !user || user.guest || (perms || []).includes(k);
   const synced = (await get("roster")) || [], signins = (await get("signins")) || [], ov = await getOverrides(env);
   const fix = (m) => (ov[m.discordId] && ov[m.discordId] !== m.roblox ? { ...m, roblox: ov[m.discordId], robloxAvatar: null, robloxProfile: null } : m);
   return {
     rbxnames: (await get("rbxnames")) || [],
-    handbook: (await get("handbook")) || undefined,
+    handbook: can("view:handbook") ? (await get("handbook")) || undefined : [],
     // admins see every request; everyone else only their own
     requests: user && !user.guest ? ((await get("requests")) || []).filter((r) => user.admin || (perms || []).includes("requests") || (r.by && r.by.id === user.id)).slice(0, 200) : [],
     permissions: user && user.admin ? await getPermConfig(env) : undefined,
@@ -540,8 +556,9 @@ async function loadAll(env, user, perms) {
     roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet").map(fix),
     rosterFull: await (async () => { const src = await env.USEC.get("rosterSource"); return src ? src === "full" : synced.length > 0; })(),
     rosterUpdated: await env.USEC.get("rosterUpdated"),
-    contracts: await get("contracts"), groups: await get("groups"),
-    ledger: await get("ledger"), rules: await get("rules"), inventory: await get("inventory"), members: (await get("members")) || [],
+    // pages someone may not open come back empty (visitors with the shield off may read everything)
+    contracts: can("view:contracts") ? await get("contracts") : [], groups: can("view:intel") ? await get("groups") : [],
+    ledger: can("view:treasury") ? await get("ledger") : [], rules: can("view:handbook") ? await get("rules") : [], inventory: can("view:inventory") ? await get("inventory") : [], members: (await get("members")) || [],
   };
 }
 

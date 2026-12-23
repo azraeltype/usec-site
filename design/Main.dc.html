@@ -36,6 +36,7 @@ main>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}main>*:nth-child(2){ani
 article,.lift{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,border-color .3s}article:hover,.lift:hover{transform:translateY(-3px);box-shadow:0 16px 40px var(--shadow)}
 button,a,select,input{transition:background-color .2s,color .2s,opacity .2s,box-shadow .2s,transform .15s,border-color .2s}button:active{transform:scale(.97)}.pop{animation:pop .6s cubic-bezier(.2,.7,.2,1) both}.toast{animation:toast .35s cubic-bezier(.2,.7,.2,1) both}
 .f{width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit}.lb{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.mgrid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px;align-items:start}.mside{position:sticky;top:96px;display:flex;flex-direction:column;gap:22px}.mgrp{display:flex;flex-direction:column;gap:2px}.mgl{margin:0 0 6px 14px;color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.mlink{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:0 14px;border:0;border-radius:12px;background:transparent;color:var(--text2);font:500 15px Inter,sans-serif;text-align:left;cursor:pointer}.mlink:hover{background:var(--soft);color:var(--text)}.mlink[aria-current="page"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 3px var(--shadow)}.mbadge{min-width:22px;padding:2px 7px;border-radius:999px;background:var(--text);color:var(--bg);font-size:12px;font-weight:700;text-align:center}.mselect{display:none;margin-bottom:24px}.pgrid{grid-template-columns:240px minmax(0,1fr)!important}.plist{background:transparent;color:var(--text2)}.plist:hover{background:var(--soft)}.plist[aria-selected="true"]{background:var(--soft);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--text)}@media(max-width:700px){.pgrid{grid-template-columns:minmax(0,1fr)!important}}@media(max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr);gap:0}.mside{display:none}.mselect{display:flex}}
 .pb{min-height:52px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}.gb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}.gb:hover{background:var(--soft)}.nav-full{display:flex}.nav-btn{display:none}@media (max-width:1180px){.nav-full{display:none}.nav-btn{display:inline-flex}}@media (min-width:1181px){.nav-drop{display:none!important}}@media (max-width:640px){.f{font-size:16px}.rgrid{gap:10px!important}.rcard{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:12px 10px!important;padding:16px!important;border-radius:20px!important}.rcard>span:first-child{grid-column:1/-1}.rlink{width:40px;min-height:40px!important;padding:0;font-size:0!important}.rlink::after{content:'↗';font-size:16px}section h3+span{white-space:nowrap}.rvac{flex-direction:row!important;min-height:56px!important;padding:12px 16px!important;border-radius:20px!important;gap:8px!important}.itile{padding:20px!important;border-radius:22px!important}.itile p:nth-child(2){font-size:28px!important}main h1{margin-bottom:8px!important}.hero{padding:24px!important}[role=group],[role=tablist]{flex-wrap:wrap;border-radius:22px!important}form{padding:20px!important;min-width:0}form *{min-width:0}}@media (max-width:640px){.hrow{flex-wrap:nowrap!important;column-gap:8px!important;padding:12px 16px!important}.pname{display:none}.pchip{padding:4px!important}.nav-drop{padding:0 16px 16px!important}}@media (max-width:360px){.lword{display:none}}.lrow:hover{background:var(--soft)!important}.gcard:hover{border-color:var(--text)!important}.hblink{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:8px;border-radius:999px;color:var(--muted);vertical-align:middle;opacity:.55;transition:opacity .15s,background .15s}.hbh:hover .hblink,.hblink:focus-visible{opacity:1}.hblink:hover{background:var(--soft);color:var(--text);opacity:1}@media (hover:none){.hblink{opacity:1}}.dz.dz-on{border-color:var(--text)!important;background:var(--surface)!important}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .ri{display:inline-block;width:22px;height:22px;background:var(--text);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
@@ -282,7 +283,7 @@ Continue with Discord
 <sc-if value="{{ pInventory }}" hint-placeholder-val="{{ false }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Inventory</h1>
 <p style="margin: 0 0 20px; max-width: 600px; color: var(--muted); font-size: 18px">Guns, equipment, attachments and ammo on hand, and what they buy and sell for. Logging an item movement in Manage → Treasury updates these counts on its own.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px"><sc-if value="{{ canLog }}" hint-placeholder-val="{{ true }}"><button onClick="{{ openAddItem }}" class="pb" style="padding: 0 24px">Add an item</button></sc-if><sc-if value="{{ invAdmin }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goManageInv }}" class="gb">Edit inventory in Manage</button></sc-if></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px"><sc-if value="{{ canAddItem }}" hint-placeholder-val="{{ true }}"><button onClick="{{ openAddItem }}" class="pb" style="padding: 0 24px">Add an item</button></sc-if><sc-if value="{{ invAdmin }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goManageInv }}" class="gb">Edit inventory in Manage</button></sc-if></div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px; margin-bottom: 48px">
 <sc-for list="{{ invStats }}" as="c" hint-placeholder-count="3"><div class="itile" style="padding: 28px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)"><p style="margin: 0; color: var(--muted)">{{ c.label }}</p><p style="margin: 8px 0 4px; font-size: 36px; font-weight: 700; letter-spacing: -0.02em">{{ c.value }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ c.sub }}</p></div></sc-for>
 </div>
@@ -463,12 +464,12 @@ Continue with Discord
 
 <sc-if value="{{ pManage }}" hint-placeholder-val="{{ false }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Manage</h1>
-<p style="margin: 0 0 32px; max-width: 600px; color: var(--muted); font-size: 18px">Add, edit and remove what everyone sees. Changes show up across the site right away. You only see the sections you have permission for.</p>
-<sc-if value="{{ isFullAdmin }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; padding: 24px 28px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
-<div style="flex: 1 1 260px; min-width: 0"><p style="margin: 0; font-weight: 700">Discord sign-in shield <span style="margin-left: 6px; padding: 3px 10px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 700">{{ shieldState }}</span></p><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">{{ shieldHelp }}</p></div>
-<button onClick="{{ toggleShield }}" aria-pressed="{{ shieldPressed }}" class="{{ shieldBtnClass }}" style="white-space: nowrap">{{ shieldBtn }}</button>
-</div></sc-if>
-<div role="tablist" aria-label="Manage sections" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); margin-bottom: 48px"><sc-for list="{{ mTabs }}" as="t" hint-placeholder-count="5"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div>
+<p style="margin: 0 0 40px; max-width: 600px; color: var(--muted); font-size: 18px">Add, edit and remove what everyone sees. Changes show up across the site right away. You only see the sections you have permission for.</p>
+<div class="mgrid">
+<nav class="mside" aria-label="Manage sections"><sc-for list="{{ mGroups }}" as="g" hint-placeholder-count="5"><div class="mgrp"><p class="mgl">{{ g.label }}</p><sc-for list="{{ g.items }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ t.go }}" aria-current="{{ t.current }}" class="mlink"><span>{{ t.label }}</span><sc-if value="{{ t.hasBadge }}" hint-placeholder-val="{{ false }}"><span class="mbadge">{{ t.badge }}</span></sc-if></button></sc-for></div></sc-for></nav>
+<div class="mmain">
+<label class="lb mselect">Section<select class="f" aria-label="Manage section" value="{{ mtVal }}" onChange="{{ pickMt }}"><sc-for list="{{ mSelOpts }}" as="t" hint-placeholder-count="10"><option value="{{ t.key }}">{{ t.selLabel }}</option></sc-for></select></label>
+<div style="margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border)"><p style="margin: 0 0 6px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase">{{ mGroupLabel }}</p><h2 style="margin: 0; font-size: 28px; font-weight: 700">{{ mTitle }}</h2><p style="margin: 8px 0 0; max-width: 680px; color: var(--muted); font-size: 15px">{{ mBlurb }}</p></div>
 
 <sc-if value="{{ mMembers }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
@@ -480,7 +481,7 @@ Continue with Discord
 <button type="submit" class="pb">Add member</button>
 </form>
 <div style="flex: 2 1 460px; min-width: 0">
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Roster</h2><sc-if value="{{ isFullAdmin }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ syncNow }}" class="gb">{{ syncLabel }}</button></sc-if></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Roster</h2><sc-if value="{{ canSync }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ syncNow }}" class="gb">{{ syncLabel }}</button></sc-if></div>
 <sc-if value="{{ hasSyncNote }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0 0 12px; padding: 12px 16px; border-radius: 14px; background: var(--soft); font-size: 14px">{{ syncNote }}</p></sc-if>
 <p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Changing a rank here swaps their Discord roles quietly. To announce a promotion and celebrate it, use the Promotions tab. Fix anyone showing the wrong Roblox profile by typing their real username and clicking out of the box. Their Discord link from the bot stays as it is, and the bot won't overwrite your fix.</p>
 <sc-if value="{{ noMembersYet }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 48px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No members yet. Add one, or they'll appear after their first Discord sign-in.</p></sc-if>
@@ -543,6 +544,7 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ mPromotions }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ pCanPromote }}" hint-placeholder-val="{{ true }}">
 <form onSubmit="{{ doPromote }}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 32px; align-items: start; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); margin-bottom: 48px">
 <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
 <h2 style="margin: 0; font-size: 20px; font-weight: 700">Promote a member</h2>
@@ -594,7 +596,8 @@ Continue with Discord
 <span style="{{ p.pill }}">{{ p.state }}</span>
 </div>
 </sc-for></div>
-<sc-if value="{{ isFullAdmin }}" hint-placeholder-val="{{ true }}">
+</sc-if>
+<sc-if value="{{ canPromoSettings }}" hint-placeholder-val="{{ true }}">
 <h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Promotion settings</h2>
 <p style="margin: 0 0 20px; max-width: 680px; color: var(--muted); font-size: 14px">{{ psNote }}</p>
 <sc-if value="{{ psLoading }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 24px; color: var(--muted)">Loading your Discord channels and roles…</p></sc-if>
@@ -650,27 +653,32 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ mPermissions }}" hint-placeholder-val="{{ false }}">
-<h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">By rank</h2>
-<p style="margin: 0 0 20px; max-width: 680px; color: var(--muted); font-size: 14px">Pick which Manage sections each rank can open. For example, give High Command Requests, Contracts and Intel so they can approve bounty and intel requests. Changes save right away. The sign-in shield and this page stay yours.</p>
-<div style="display: flex; flex-direction: column; margin-bottom: 48px">
-<sc-for list="{{ permRanks }}" as="r" hint-placeholder-count="5">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 0; border-top: 1px solid var(--border)">
-<span style="flex: 0 0 190px; display: inline-flex; align-items: center; gap: 10px; font-weight: 600"><span class="{{ r.rankIcon }}" aria-hidden="true"></span>{{ r.rank }}</span>
-<div role="group" aria-label="{{ r.rank }}" style="flex: 1 1 400px; display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ r.areas }}" as="a" hint-placeholder-count="7"><button type="button" onClick="{{ a.go }}" aria-pressed="{{ a.on }}" aria-label="{{ a.aria }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div>
-</div>
-</sc-for>
-</div>
-<h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Specific people</h2>
-<p style="margin: 0 0 16px; max-width: 680px; color: var(--muted); font-size: 14px">Give one person extra sections on top of their rank. Only people linked to Discord can be picked.</p>
-<label class="lb" style="max-width: 420px; margin-bottom: 16px">Add a person<select class="f" aria-label="Add a person" onChange="{{ addPermPerson }}"><sc-for list="{{ permPersonOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
+<div role="group" aria-label="Edit permissions" style="display: inline-flex; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); margin-bottom: 28px"><sc-for list="{{ permModes }}" as="c" hint-placeholder-count="2"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+<sc-if value="{{ permByRank }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 28px; align-items: start" class="pgrid">
+<div role="listbox" aria-label="Rank" style="display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border)"><sc-for list="{{ permRankList }}" as="r" hint-placeholder-count="8"><button type="button" role="option" aria-selected="{{ r.current }}" onClick="{{ r.go }}" class="plist" style="display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 14px; font: 500 15px Inter, sans-serif; text-align: left; cursor: pointer"><span class="{{ r.rankIcon }}" aria-hidden="true"></span><span style="flex: 1">{{ r.rank }}</span></button></sc-for></div>
+<div style="min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px"><h3 style="margin: 0; display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700"><span class="{{ permSelIcon }}" aria-hidden="true"></span>{{ permSelTitle }}</h3><button type="button" onClick="{{ resetRank }}" class="gb">Reset to defaults</button></div>
+<sc-for list="{{ permGroups }}" as="g" hint-placeholder-count="3"><section style="margin-bottom: 28px"><h3 style="margin: 0; font-size: 16px; font-weight: 700">{{ g.title }}</h3><p style="margin: 2px 0 10px; color: var(--muted); font-size: 13px">{{ g.sub }}</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 8px"><sc-for list="{{ g.items }}" as="x" hint-placeholder-count="5"><button type="button" role="switch" aria-checked="{{ x.on }}" aria-label="{{ x.aria }}" onClick="{{ x.go }}" style="display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer"><span style="min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600">{{ x.label }}</span><sc-if value="{{ x.hasDesc }}" hint-placeholder-val="{{ true }}"><span style="display: block; margin-top: 2px; color: var(--muted); font-size: 12px">{{ x.desc }}</span></sc-if></span><span aria-hidden="true" style="{{ x.track }}"><span style="{{ x.knob }}"></span></span></button></sc-for></div></section></sc-for>
+</div></div>
+</sc-if>
+<sc-if value="{{ permByPeople }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0 0 16px; max-width: 680px; color: var(--muted); font-size: 14px">Give one person more than their rank allows. Only people linked to Discord can be picked.</p>
+<label class="lb" style="max-width: 420px; margin-bottom: 24px">Add a person<select class="f" aria-label="Add a person" onChange="{{ addPermPerson }}"><sc-for list="{{ permPersonOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
 <sc-if value="{{ noLinkedPeople }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Nobody is linked to Discord yet. People appear here once they sign in or the bot syncs the roster.</p></sc-if>
-<sc-for list="{{ permPeople }}" as="u" hint-placeholder-count="1">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 0; border-top: 1px solid var(--border)">
-<span style="flex: 0 0 190px; font-weight: 600; overflow-wrap: anywhere">{{ u.name }}</span>
-<div role="group" aria-label="{{ u.name }}" style="flex: 1 1 400px; display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ u.areas }}" as="a" hint-placeholder-count="7"><button type="button" onClick="{{ a.go }}" aria-pressed="{{ a.on }}" aria-label="{{ a.aria }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div>
-<button onClick="{{ u.remove }}" aria-label="{{ u.lRemove }}" class="gb">Remove</button>
-</div>
-</sc-for>
+<sc-if value="{{ noPermPeople }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 40px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">Nobody has extra access yet.</p></sc-if>
+<sc-if value="{{ hasPermPeople }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 28px; align-items: start" class="pgrid">
+<div role="listbox" aria-label="Person" style="display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border)"><sc-for list="{{ permPeopleList }}" as="u" hint-placeholder-count="2"><button type="button" role="option" aria-selected="{{ u.current }}" onClick="{{ u.go }}" class="plist" style="display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px; border: 0; border-radius: 14px; font: 500 15px Inter, sans-serif; text-align: left; cursor: pointer; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 8px 14px"><span>{{ u.name }}</span><span style="color: var(--muted); font-size: 12px">{{ u.sub }}</span></button></sc-for></div>
+<div style="min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px"><h3 style="margin: 0; font-size: 22px; font-weight: 700">{{ permPersonTitle }}</h3><button type="button" onClick="{{ removePerson }}" class="gb">Remove extra access</button></div>
+<p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">{{ permPersonSub }}</p>
+<sc-for list="{{ permPersonGroups }}" as="g" hint-placeholder-count="3"><section style="margin-bottom: 28px"><h3 style="margin: 0; font-size: 16px; font-weight: 700">{{ g.title }}</h3><p style="margin: 2px 0 10px; color: var(--muted); font-size: 13px">{{ g.sub }}</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 8px"><sc-for list="{{ g.items }}" as="x" hint-placeholder-count="5"><button type="button" role="switch" aria-checked="{{ x.on }}" aria-label="{{ x.aria }}" onClick="{{ x.go }}" style="display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg); color: var(--text); font: inherit; text-align: left; cursor: pointer"><span style="min-width: 0"><span style="display: block; font-size: 14px; font-weight: 600">{{ x.label }}</span><sc-if value="{{ x.hasDesc }}" hint-placeholder-val="{{ true }}"><span style="display: block; margin-top: 2px; color: var(--muted); font-size: 12px">{{ x.desc }}</span></sc-if></span><span aria-hidden="true" style="{{ x.track }}"><span style="{{ x.knob }}"></span></span></button></sc-for></div></section></sc-for>
+</div></div>
+</sc-if>
+</sc-if>
 </sc-if>
 
 <sc-if value="{{ mIntel }}" hint-placeholder-val="{{ false }}">
@@ -754,6 +762,54 @@ Continue with Discord
 <button onClick="{{ openHbEditor }}" class="pb">Open the handbook editor</button>
 </div>
 </sc-if>
+
+<sc-if value="{{ mSettings }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; padding: 24px 28px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
+<div style="flex: 1 1 260px; min-width: 0"><p style="margin: 0; font-weight: 700">Discord sign-in shield <span style="margin-left: 6px; padding: 3px 10px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 700">{{ shieldState }}</span></p><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">{{ shieldHelp }}</p></div>
+<button onClick="{{ toggleShield }}" aria-pressed="{{ shieldPressed }}" class="{{ shieldBtnClass }}" style="white-space: nowrap">{{ shieldBtn }}</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 28px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
+<div style="flex: 1 1 260px; min-width: 0"><p style="margin: 0; font-weight: 700">Ranks from Discord</p><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">Everyone's rank follows their Discord roles. The site re-reads them every 15 minutes{{ lastSyncText }}. Sync now after changing roles.</p></div>
+<button type="button" onClick="{{ syncNow }}" class="gb" style="white-space: nowrap">{{ syncLabel }}</button>
+</div>
+<sc-if value="{{ hasSyncNote }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 16px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--soft); font-size: 14px">{{ syncNote }}</p></sc-if>
+</sc-if>
+
+<sc-if value="{{ mAssets }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Show" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); margin-bottom: 36px"><sc-for list="{{ aChips }}" as="c" hint-placeholder-count="7"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+<sc-if value="{{ aShowBrand }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Logo</h3><div style="height: 12px"></div><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-bottom: 44px"><sc-for list="{{ aBrand }}" as="a" hint-placeholder-count="1"><article style="{{ a.dim }}; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); min-width: 0">
+<div style="height: 120px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--soft)"><img src="{{ a.url }}" alt="{{ a.name }}" loading="lazy" style="max-width: 80%; max-height: 92px; object-fit: contain"></div>
+<div style="min-width: 0"><p style="margin: 0; font-weight: 600">{{ a.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere">{{ a.meta }}</p><p style="margin: 6px 0 0; color: var(--text2); font-size: 13px">{{ a.used }}</p></div>
+<div style="display: flex; gap: 6px; margin-top: auto"><a href="{{ a.url }}" download="{{ a.dl }}" aria-label="{{ a.lDl }}" class="gb" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; min-height: 38px; padding: 0 10px">Download</a><button type="button" onClick="{{ a.copy }}" aria-label="{{ a.lCopy }}" class="gb" style="flex: 1; font-size: 13px; min-height: 38px; padding: 0 10px">Copy link</button></div>
+</article></sc-for></div></sc-if>
+<sc-if value="{{ aShowFonts }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Fonts</h3><p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Korataki is stored on the site. Inter comes from Google Fonts.</p><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; margin-bottom: 44px"><sc-for list="{{ aFonts }}" as="f" hint-placeholder-count="3">
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); min-width: 0">
+<p style="{{ f.fam }}; margin: 0; padding: 18px 4px 6px; font-size: 30px; line-height: 1.2; overflow-wrap: anywhere">United Security<br><span style="font-size: 18px">ABC abc 0123456789</span></p>
+<div><p style="margin: 0; font-weight: 600">{{ f.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px">{{ f.meta }}</p><p style="margin: 6px 0 0; color: var(--text2); font-size: 13px">{{ f.used }}</p></div>
+<div style="display: flex; gap: 6px; margin-top: auto"><sc-if value="{{ f.isFile }}" hint-placeholder-val="{{ true }}"><a href="{{ f.url }}" download="{{ f.file }}" aria-label="{{ f.lDl }}" class="gb" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; min-height: 38px">Download</a><button type="button" onClick="{{ f.copy }}" aria-label="{{ f.lCopy }}" class="gb" style="flex: 1; font-size: 13px; min-height: 38px">Copy link</button></sc-if><sc-if value="{{ f.isLink }}" hint-placeholder-val="{{ false }}"><a href="{{ f.url }}" target="_blank" rel="noopener" aria-label="{{ f.lOpen }}" class="gb" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; min-height: 38px">Open on Google Fonts ↗</a></sc-if></div>
+</article></sc-for></div></sc-if>
+<sc-if value="{{ aShowRanks }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Rank icons</h3><p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Shown on the roster, profiles and in Manage.</p><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-bottom: 44px"><sc-for list="{{ aRanks }}" as="a" hint-placeholder-count="12"><article style="{{ a.dim }}; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); min-width: 0">
+<div style="height: 120px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--soft)"><img src="{{ a.url }}" alt="{{ a.name }}" loading="lazy" style="max-width: 80%; max-height: 92px; object-fit: contain"></div>
+<div style="min-width: 0"><p style="margin: 0; font-weight: 600">{{ a.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere">{{ a.meta }}</p><p style="margin: 6px 0 0; color: var(--text2); font-size: 13px">{{ a.used }}</p></div>
+<div style="display: flex; gap: 6px; margin-top: auto"><a href="{{ a.url }}" download="{{ a.dl }}" aria-label="{{ a.lDl }}" class="gb" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; min-height: 38px; padding: 0 10px">Download</a><button type="button" onClick="{{ a.copy }}" aria-label="{{ a.lCopy }}" class="gb" style="flex: 1; font-size: 13px; min-height: 38px; padding: 0 10px">Copy link</button></div>
+</article></sc-for></div></sc-if>
+<sc-if value="{{ aShowColours }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Colours</h3><p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Left half is the light theme, right half the dark theme. Click a value to copy it.</p><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; margin-bottom: 44px"><sc-for list="{{ aColours }}" as="c" hint-placeholder-count="10">
+<article style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border)"><span aria-hidden="true" style="{{ c.sw }}; height: 64px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--border)"></span>
+<div><p style="margin: 0; font-weight: 600; font-size: 14px">{{ c.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace">{{ c.v }}</p></div>
+<div style="display: flex; gap: 6px"><button type="button" onClick="{{ c.copyL }}" aria-label="{{ c.lL }}" class="gb" style="flex: 1; min-height: 34px; padding: 0 8px; font: 500 12px ui-monospace, monospace">{{ c.light }}</button><button type="button" onClick="{{ c.copyD }}" aria-label="{{ c.lD }}" class="gb" style="flex: 1; min-height: 34px; padding: 0 8px; font: 500 12px ui-monospace, monospace">{{ c.dark }}</button></div></article>
+</sc-for></div></sc-if>
+<sc-if value="{{ aShowPics }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Pictures</h3><p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Built into the site.</p><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-bottom: 44px"><sc-for list="{{ aPics }}" as="a" hint-placeholder-count="7"><article style="{{ a.dim }}; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); min-width: 0">
+<div style="height: 120px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--soft)"><img src="{{ a.url }}" alt="{{ a.name }}" loading="lazy" style="max-width: 80%; max-height: 92px; object-fit: contain"></div>
+<div style="min-width: 0"><p style="margin: 0; font-weight: 600">{{ a.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere">{{ a.meta }}</p><p style="margin: 6px 0 0; color: var(--text2); font-size: 13px">{{ a.used }}</p></div>
+<div style="display: flex; gap: 6px; margin-top: auto"><a href="{{ a.url }}" download="{{ a.dl }}" aria-label="{{ a.lDl }}" class="gb" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; min-height: 38px; padding: 0 10px">Download</a><button type="button" onClick="{{ a.copy }}" aria-label="{{ a.lCopy }}" class="gb" style="flex: 1; font-size: 13px; min-height: 38px; padding: 0 10px">Copy link</button></div>
+</article></sc-for></div></sc-if>
+<sc-if value="{{ aShowUploads }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Uploaded</h3><p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Pictures people added to intel reports.</p><sc-if value="{{ aNoUploads }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 44px; padding: 32px; border-radius: 22px; background: var(--soft); color: var(--muted); text-align: center">No uploaded pictures yet.</p></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-bottom: 44px"><sc-for list="{{ aUploads }}" as="u" hint-placeholder-count="2">
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); min-width: 0"><img src="{{ u.src }}" alt="{{ u.name }}" loading="lazy" style="width: 100%; height: 120px; object-fit: cover; border-radius: 14px"><p style="margin: 0; font-weight: 600">{{ u.name }}</p><a href="{{ u.src }}" download="{{ u.dl }}" aria-label="{{ u.lDl }}" class="gb" style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-size: 13px; min-height: 38px">Download</a></article>
+</sc-for></div></sc-if>
+</sc-if>
+</div>
+</div>
 
 
 </sc-if>
@@ -941,8 +997,14 @@ class Component extends DCLogic {
     const tone = { critical: solid, severe: solid, active: solid, high: line, open: line, inactive: line, pending: line, approved: solid };
     const pill = (k) => 'display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; text-transform: capitalize; white-space: nowrap; ' + (tone[k] || soft);
     const chip = (on) => 'min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; text-transform: capitalize; white-space: nowrap; ' + (on ? 'background: var(--surface); color: var(--text); box-shadow: 0 1px 3px var(--shadow)' : 'background: transparent; color: var(--muted)');
+    // Who can open what: admins everything; visitors (shield off) can read pages; everyone else by their permissions
+    const MANAGE_AREAS = ['members', 'promotions', 'promosettings', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings'];
+    const isAdmin = s.admin !== false;
+    const has = (k) => isAdmin || (!!(s.me && s.me.guest) && k.indexOf('view:') === 0) || (s.perms || []).includes(k);
+    const anyManage = isAdmin || MANAGE_AREAS.some((a) => (s.perms || []).includes(a));
+    const canPage = (id) => (id === 'manage' ? anyManage : ['contracts', 'intel', 'treasury', 'inventory', 'handbook'].includes(id) ? has('view:' + id) : true);
     const pages = [['home', 'Home'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
-    const nav = pages.map(([id, label]) => ({ label, current: s.page === id ? 'page' : 'false', go: set({ page: id, menu: false }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
+    const nav = pages.filter(([id]) => canPage(id)).map(([id, label]) => ({ label, current: s.page === id ? 'page' : 'false', go: set({ page: id, menu: false }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
 
     const RID = {'Trips410': 1968140994,'noniesB2': 3350552663,'fishyw1mpy': 10995151637,'TheNathan444': 189721697,'Arxnel': 319974681,'karuma1471': 331631614,'grumpy_cat563': 1885692225};
     const SL = { online: 'Online', ingame: 'In game', offline: 'Offline' };
@@ -1157,7 +1219,7 @@ class Component extends DCLogic {
         this.setState(o); say('Entry logged' + (o.invRaw ? ' and stock updated' : ''));
       },
       clearDraft: () => this.setState({ draft: null }),
-      canLog: s.admin !== false || ['Sergeant', 'Deployment Lead', 'Captain', 'High Command', 'Division Leader', 'Administration', 'Inspector', 'Advisor'].includes((s.me && s.me.rank) || ''),
+      canLog: has('log'), canAddItem: has('additem'),
       logOpenNow: !!s.logOpen, openLog: () => this.setState({ logOpen: true }), closeLog: () => this.setState({ logOpen: false }),
       logBtn: s.logging ? 'Logging…' : 'Log entry',
     };
@@ -1181,12 +1243,24 @@ class Component extends DCLogic {
     const tierOf = (r) => { const i = RANKS.indexOf(r); return i < 3 ? 'Base rank' : i < 5 ? 'Field supervisor' : i < 6 ? 'High rank' : i < 8 ? 'Command' : i < 10 ? 'Admin' : 'Advisor'; };
     const nameOf = (m) => String(m.roblox || m.discord || 'Member');
     const rslug = (r) => String(r || '').toLowerCase().replace(/[^a-z]/g, '');
-    const mtList = [['members', 'Members & ranks'], ['promotions', 'Promotions'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['permissions', 'Permissions']];
+    // Manage sections, grouped. Each opens with its own permission (Promotions also with Promotion settings).
+    const pendingN = (s.requests || []).filter((r) => r.status === 'pending').length;
+    const MGROUPS = [
+      ['People', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly and add people who aren\'t on Discord.'], ['promotions', 'Promotions', 'Promote members with an announcement in Discord and a congrats popup on the site.']]],
+      ['Operations', [['requests', 'Requests', 'Bounty requests and intel reports from mercenaries, waiting for a decision.'], ['contracts', 'Contracts', 'Post, complete and remove contracts.'], ['intel', 'Intel', 'Groups on the watchlist: threat, activity and details.']]],
+      ['Finance', [['treasury', 'Treasury', 'The bank ledger. Entries are logged on the Treasury page; remove them here.'], ['inventory', 'Inventory', 'Items, prices and stock.']]],
+      ['Content', [['handbook', 'Handbook', 'Policies and regulations, edited right on the Handbook page.'], ['assets', 'Assets', 'Every image, icon, font and colour the site uses, ready to download or link.']]],
+      ['Admin', [['settings', 'Site settings', 'The sign-in shield and syncing ranks from Discord.'], ['permissions', 'Permissions', 'Choose what each rank, or one person, can manage, do and open.']]],
+    ];
     const fullAdmin = s.admin !== false;
     const canArea = (k) => fullAdmin || (k !== 'permissions' && (s.perms || []).includes(k));
+    const canTab = (k) => k === 'promotions' ? canArea('promotions') || canArea('promosettings') : canArea(k);
+    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: k === 'requests' && pendingN > 0, badge: String(pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
+    const curTab = MGROUPS.flatMap(([g, items]) => items.map((x) => [g, ...x])).find((x) => x[1] === s.mt) || ['People', 'members', 'Members & ranks', ''];
     const manage = {
-      mTabs: mtList.filter(([k]) => canArea(k)).map(([k, label]) => ({ label: k === 'requests' && (s.requests || []).some((r) => r.status === 'pending') ? label + ' (' + (s.requests || []).filter((r) => r.status === 'pending').length + ')' : label, on: s.mt === k ? 'true' : 'false', style: chip(s.mt === k), go: () => this.setState({ mt: k }) })),
-      isFullAdmin: fullAdmin, mPermissions: s.mt === 'permissions' && fullAdmin, mMembers: s.mt === 'members', mPromotions: s.mt === 'promotions' && canArea('promotions'), mRequests: s.mt === 'requests', mContracts: s.mt === 'contracts', mIntel: s.mt === 'intel', mTreasury: s.mt === 'treasury', mInventory: s.mt === 'inventory', mHandbook: s.mt === 'handbook',
+      mGroups, mSelOpts: mGroups.flatMap((g) => g.items.map((t) => ({ key: t.key, selLabel: g.label + ' · ' + t.selLabel }))), mtVal: s.mt || 'members', pickMt: (e) => this.setState({ mt: e.target.value }), mGroupLabel: curTab[0], mTitle: curTab[2], mBlurb: curTab[3],
+      mSettings: s.mt === 'settings' && canArea('settings'), mAssets: s.mt === 'assets' && canArea('assets'), canSync: canArea('settings'), canPromoSettings: canArea('promosettings'),
+      isFullAdmin: fullAdmin, mPermissions: s.mt === 'permissions' && fullAdmin, mMembers: s.mt === 'members' && canArea('members'), mPromotions: s.mt === 'promotions' && canTab('promotions'), pCanPromote: canArea('promotions'), mRequests: s.mt === 'requests', mContracts: s.mt === 'contracts', mIntel: s.mt === 'intel', mTreasury: s.mt === 'treasury', mInventory: s.mt === 'inventory', mHandbook: s.mt === 'handbook',
       toast: s.toast, hasToast: !!s.toast,
       rankOptions: RANKS.map((r) => ({ r })), sectionOptions: policy.map((p) => ({ id: p.id, title: p.title })),
       addMember: (e) => { const [o, f] = fields(e); if (!o.discord && !o.roblox) return; this.setState({ members: [...s.members, { id: Date.now(), discord: o.discord, roblox: o.roblox, rank: o.rank || 'Private', joined: today + ', 2026' }] }); f.reset(); say('Added ' + (o.roblox || o.discord)); },
@@ -1229,7 +1303,7 @@ class Component extends DCLogic {
     policy.forEach((p) => { s.extraRules.filter((r) => r.sec === p.id).forEach((r) => p.rules.push({ n: r.n, t: r.t, b: r.b })); });
 
     // ---------- requests from mercenaries, intel popups ----------
-    const canRequest = !(s.me && s.me.guest);
+    const canRequest = !(s.me && s.me.guest) && has('request');
     const fmtDay = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
     const sendRequest = (kind, data) => {
       const send = (typeof window !== 'undefined' && window.USEC_SEND) || ((r) => Promise.resolve({ ...r, id: 'r' + Date.now(), status: 'pending', at: new Date().toISOString(), by: { id: (s.me && s.me.id) || 'me', name: (s.me && s.me.name) || 'You' } }));
@@ -1352,7 +1426,7 @@ class Component extends DCLogic {
       roles: [{ id: 'r1', name: 'Command' }, { id: 'r2', name: 'High Rank' }, { id: 'r3', name: 'Field Supervisor' }, { id: 'r4', name: 'Base Rank' }, { id: 'r5', name: 'Mercenary' }],
       config: { saved: true, channel: '1', message: DEFAULT_MSG, extra: { Sergeant: ['r3'], Corporal: ['r4'], Private: ['r4'], Captain: ['r2'], 'High Command': ['r1'], 'Division Leader': ['r1'] } } };
     const setup = s.promoSetup || (LIVEP ? null : SAMPLE_SETUP);
-    if (LIVEP && s.mt === 'promotions' && s.page === 'manage' && canArea('promotions') && !s.promoSetup && !this._psAsked && window.USEC_PROMOSETUP) {
+    if (LIVEP && s.mt === 'promotions' && s.page === 'manage' && (canArea('promotions') || canArea('promosettings')) && !s.promoSetup && !this._psAsked && window.USEC_PROMOSETUP) {
       this._psAsked = true;
       window.USEC_PROMOSETUP().then((res) => this.setState({ promoSetup: res }, true)).catch(() => this.setState({ promoSetup: { failed: true, roles: [], channels: [], config: { channel: '', message: DEFAULT_MSG, extra: {} } } }, true));
     }
@@ -1472,7 +1546,7 @@ class Component extends DCLogic {
     const promoUI = {
 
       canRankHere: canArea('promotions'),
-      syncLabel: s.syncing ? 'Syncing…' : 'Sync ranks from Discord', hasSyncNote: !!s.syncNote, syncNote: s.syncNote || '',
+      syncLabel: s.syncing ? 'Syncing…' : 'Sync ranks from Discord', lastSyncText: s.rosterUpdated ? ', last on ' + new Date(s.rosterUpdated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '', hasSyncNote: !!s.syncNote, syncNote: s.syncNote || '',
       syncNow: () => {
         if (s.syncing) return;
         if (!(LIVEP && window.USEC_SYNC)) { say('Ranks synced from Discord'); return; }
@@ -1542,22 +1616,88 @@ class Component extends DCLogic {
       closeCelebrate: () => this.setState({ celebrate: null }, true), keepOpen: (e) => e.stopPropagation(),
     };
 
+    // ---------- Manage → Assets ----------
+    const aUrl = (id) => (LIVEP ? '/assets/' : '/_blob/') + id;
+    const RANK_ICONS = [['Private', 'private', '2b662f3b96127e755831789106304944', 'png'], ['Private First Class', 'private-first-class', '6cc8c9220ec511bee50714db1608ee23', 'png'], ['Corporal', 'corporal', 'ddd91bdd379899d7fde716e0e89ab5f1', 'png'], ['Sergeant', 'sergeant', '776949e0cc0f6e7440ef188c5377a750', 'png'], ['Deployment Lead', 'deployment-lead', '4944e2a4f6525206132bd0dc634454ea', 'svg'], ['Captain', 'captain', '0f46405ec545ad8d3dc8b995e33a247c', 'png'], ['High Command', 'high-command', '2f9f41b18be231c6041f5daaa9ec5f01', 'png'], ['Division Leader', 'division-leader', '35c1a8a1eaba4333e2a9977b3d9e8a76', 'png'], ['Administration', 'administration', 'da0f1a85d409c20680eccf0eebf01979', 'svg'], ['Inspector', 'inspector', '3197b2b03411c009415eecb33bcd203c', 'svg'], ['Advisor', 'advisor', 'b269aa2f72c59fc0ca49cda243e1c7c3', 'svg'], ['Lieutenant', 'lieutenant', '76703bbfd1959063aa9649a217783cc7', 'png', true]];
+    const AV = [['Trips410', '6b8a0f3adbc288fcd94be90a11316804'], ['noniesB2', 'b223b8cd5e1dde3729818dfb7cc4a43e'], ['fishyw1mpy', '9c2e51c92228c93559cf3b4c51013193'], ['TheNathan444', '9d54dbcf87f3fe882d52770419e352e4'], ['Arxnel', 'bc2b6fd050f879a114183c4dab3b21d7'], ['karuma1471', '7affe63fd2f9570431b691438c186d43'], ['grumpy_cat563', '8c2b222e6e5e039ff506381f8bd7d6f3']];
+    const TYPE = { png: 'PNG image', svg: 'SVG image', jpg: 'JPEG image', ttf: 'TrueType font' };
+    const ASSETS = [
+      { cat: 'brand', id: '65868f515c67b40c0aa2bff1858a2b05', name: 'USEC logo', file: 'usec-logo.png', ext: 'png', used: 'Header, footer, sign-in screen and the browser tab icon' },
+      ...RANK_ICONS.map(([r, slug, id, ext, old]) => ({ cat: 'ranks', id, name: r, file: 'rank-' + slug + '.' + ext, ext, used: old ? 'Not used any more (the rank was removed)' : 'Rank icon on the roster, profiles, Manage and promotions' })),
+      ...AV.map(([n, id]) => ({ cat: 'pictures', id, name: n, file: 'avatar-' + n + '.jpg', ext: 'jpg', used: 'Contract target picture, used when Roblox can\'t be reached' })),
+    ];
+    const FONTS = [
+      { name: 'Korataki', id: '35bea3bc6df6d035bb1e225310cd54fb', file: 'korataki.ttf', meta: 'TrueType font · regular', used: 'Page titles, the USEC wordmark and big numbers. Backup if it can\'t load: Michroma', family: 'Korataki, Michroma, sans-serif' },
+      { name: 'Inter', link: 'https://fonts.google.com/specimen/Inter', meta: 'Google Fonts · weights 400, 500, 600, 700', used: 'All other text: menus, buttons, tables and body text', family: 'Inter, sans-serif' },
+    ];
+    const COLOURS = [['Background', '--bg', '#F6F6F5', '#0E0E0F'], ['Surface (cards)', '--surface', '#FFFFFF', '#171718'], ['Soft fill', '--soft', '#ECECEB', '#222224'], ['Border', '--border', '#E3E3E1', '#2B2B2E'], ['Text', '--text', '#111111', '#F3F3F2'], ['Secondary text', '--text2', '#3A3A3A', '#D2D2D0'], ['Muted text', '--muted', '#6A6A6A', '#A0A0A3'], ['Status: online', '--st-on', '#22C55E', '#22C55E'], ['Status: in game', '--st-ig', '#3B82F6', '#3B82F6'], ['Status: offline', '--st-off', '#71717A', '#A1A1AA']];
+    const info = s.assetInfo || {};
+    if (s.mt === 'assets' && s.page === 'manage' && !this._assetsAsked && typeof fetch !== 'undefined') {
+      this._assetsAsked = true;
+      const out = {};
+      Promise.all(ASSETS.concat(FONTS.filter((f) => f.id)).map((a) => fetch(aUrl(a.id)).then((r) => (r.ok ? r.blob() : null)).then((bl) => {
+        if (!bl) return; out[a.id] = { size: bl.size };
+        if (a.ext && typeof Image !== 'undefined') return new Promise((ok) => { const im = new Image(); im.onload = () => { out[a.id].w = im.naturalWidth; out[a.id].h = im.naturalHeight; ok(); }; im.onerror = ok; im.src = aUrl(a.id); });
+      }).catch(() => {}))).then(() => this.setState({ assetInfo: out }, true));
+    }
+    const kb = (n) => (n == null ? '' : n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
+    const copyLink = (url, what) => () => { const full = /^https?:|^data:/.test(url) ? url : (typeof location !== 'undefined' ? location.origin : '') + url; try { navigator.clipboard.writeText(full).then(() => say('Link to ' + what + ' copied'), () => say('Couldn\'t copy the link')); } catch (e) { say('Couldn\'t copy the link'); } };
+    const aFilter = s.aFilter || 'all';
+    const uploads = (s.gRaw || []).map((g) => ({ name: g[0], img: g[6] && g[6].image })).filter((x) => x.img);
+    const card = (a) => { const i = info[a.id] || {}; const url = aUrl(a.id);
+      return { ...a, url, type: TYPE[a.ext] || '', meta: [a.file, TYPE[a.ext], i.w ? i.w + ' × ' + i.h : '', kb(i.size)].filter(Boolean).join(' · '), dl: a.file, copy: copyLink(url, a.name), lCopy: 'Copy link to ' + a.name, lDl: 'Download ' + a.name, lOpen: 'Open ' + a.name + ' in a new tab', dim: a.used.indexOf('Not used') === 0 ? 'opacity: .55' : '' }; };
+    const show = (c) => aFilter === 'all' || aFilter === c;
+    const assetsUI = {
+      aChips: [['all', 'All'], ['brand', 'Logo'], ['fonts', 'Fonts'], ['ranks', 'Rank icons'], ['pictures', 'Pictures'], ['colours', 'Colours'], ['uploads', 'Uploaded']].map(([k, l]) => ({ label: l, on: aFilter === k ? 'true' : 'false', style: chip(aFilter === k), go: () => this.setState({ aFilter: k }, true) })),
+      aShowBrand: show('brand'), aShowFonts: show('fonts'), aShowRanks: show('ranks'), aShowPics: show('pictures'), aShowColours: show('colours'), aShowUploads: show('uploads'),
+      aBrand: ASSETS.filter((a) => a.cat === 'brand').map(card), aRanks: ASSETS.filter((a) => a.cat === 'ranks').map(card), aPics: ASSETS.filter((a) => a.cat === 'pictures').map(card),
+      aFonts: FONTS.map((f) => { const i = info[f.id] || {}; const url = f.id ? aUrl(f.id) : f.link; return { ...f, isFile: !!f.id, isLink: !f.id, url, meta: [f.file, f.meta, kb(i.size)].filter(Boolean).join(' · '), sample: 'style="font-family: ' + f.family + '"', fam: 'font-family: ' + f.family, copy: copyLink(url, f.name), lCopy: 'Copy link to ' + f.name, lDl: 'Download ' + f.name, lOpen: 'Open ' + f.name + ' on Google Fonts' }; }),
+      aColours: COLOURS.map(([n, v, l, dk]) => ({ name: n, v, light: l, dark: dk, sw: 'background: linear-gradient(90deg, ' + l + ' 50%, ' + dk + ' 50%)', copyL: () => { try { navigator.clipboard.writeText(l).then(() => say(n + ' (light) ' + l + ' copied')); } catch (e) {} }, copyD: () => { try { navigator.clipboard.writeText(dk).then(() => say(n + ' (dark) ' + dk + ' copied')); } catch (e) {} }, lL: 'Copy ' + n + ' light colour ' + l, lD: 'Copy ' + n + ' dark colour ' + dk })),
+      aUploads: uploads.map((x, i) => ({ name: x.name, src: x.img, dl: 'intel-' + String(x.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + (/^data:image\/png/.test(x.img) ? '.png' : '.jpg'), lDl: 'Download the picture for ' + x.name })),
+      aNoUploads: !uploads.length,
+      aCount: ASSETS.length + FONTS.length + COLOURS.length + uploads.length,
+    };
+
     // ---------- Manage → Permissions (admins only) ----------
-    const AREAS = [['members', 'Members & ranks'], ['promotions', 'Promotions'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook']];
-    const pc = s.permsCfg || { byRank: {}, byUser: {} };
-    const setPc = (o) => this.setState({ permsCfg: { ...(this.state.permsCfg || pc), ...o } });
+    const PERM_RANKS = ['Division Leader', 'High Command', 'Inspector', 'Captain', 'Sergeant', 'Corporal', 'Private', 'Advisor']; // ranks with a Discord role
+    const PGROUPS = [
+      ['Manage sections', 'Which parts of Manage they can open and change.', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly, add people'], ['promotions', 'Promotions', 'Promote people below their own rank'], ['promosettings', 'Promotion settings', 'Channel, message and roles for each rank'], ['requests', 'Requests', 'Approve or deny bounty requests and intel reports'], ['contracts', 'Contracts', 'Post, complete and remove contracts'], ['intel', 'Intel', 'Add, edit and remove groups'], ['treasury', 'Treasury', 'Remove ledger entries'], ['inventory', 'Inventory', 'Edit items, prices and stock'], ['handbook', 'Handbook', 'Edit, add and reorder handbook docs'], ['assets', 'Assets', 'See and download the site\'s images, fonts and colours'], ['settings', 'Site settings', 'Turn the sign-in shield on or off, sync ranks from Discord']]],
+      ['Actions', 'Things they can do on the site\'s pages.', [['log', 'Log bank entries', 'On the Treasury page'], ['additem', 'Add inventory items', 'On the Inventory page'], ['request', 'Send requests', 'Request bounties and report groups']]],
+      ['Pages', 'Pages they can open. Home, Roster and their profile are open to everyone.', [['view:contracts', 'Contracts', ''], ['view:intel', 'Intel', ''], ['view:treasury', 'Treasury', ''], ['view:inventory', 'Inventory', ''], ['view:handbook', 'Handbook', '']]],
+    ];
+    const DEF_LOG = ['Sergeant', 'Captain', 'High Command', 'Division Leader', 'Inspector', 'Advisor'];
+    const defKeys = (r) => ['request', 'view:contracts', 'view:intel', 'view:treasury', 'view:inventory', 'view:handbook'].concat(DEF_LOG.includes(r) ? ['log', 'additem'] : []);
+    const pc0 = s.permsCfg || { v: 2, byRank: Object.fromEntries(PERM_RANKS.map((r) => [r, defKeys(r)])), byUser: {} };
+    const pc = { v: 2, byRank: { ...Object.fromEntries(PERM_RANKS.map((r) => [r, defKeys(r)])), ...(pc0.byRank || {}) }, byUser: pc0.byUser || {} };
+    const setPc = (o) => this.setState({ permsCfg: { ...pc, ...(this.state.permsCfg || {}), v: 2, ...o } });
     const toggleIn = (list, k) => (list || []).includes(k) ? (list || []).filter((x) => x !== k) : [...(list || []), k];
-    const pchip = (on) => 'min-height: 36px; padding: 0 14px; border-radius: 999px; font: 600 13px Inter, sans-serif; cursor: pointer; ' + (on ? 'background: var(--text); color: var(--bg); border: 1px solid var(--text)' : 'background: transparent; color: var(--text); border: 1px solid var(--border)');
     const linkedPeople = (s.members || []).filter((m) => m.discordId);
+    const permMode = s.permMode || 'rank';
+    const selRank = PERM_RANKS.includes(s.permRank) ? s.permRank : 'High Command';
+    const peopleIds = Object.keys(pc.byUser || {});
+    const selPerson = peopleIds.includes(s.permPerson) ? s.permPerson : peopleIds[0] || '';
+    const personRank = (id) => { const m = linkedPeople.find((x) => x.discordId === id); return m ? m.rank : ''; };
+    const sw = (on, locked) => ({ track: 'flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; transition: background-color .2s; background: ' + (on ? 'var(--text)' : 'var(--border)') + (locked ? '; opacity: .45' : ''), knob: 'position: absolute; top: 3px; left: ' + (on ? '21px' : '3px') + '; width: 20px; height: 20px; border-radius: 999px; background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s' });
+    const groupsFor = (keys, onToggle, inherited, who) => PGROUPS.map(([title, sub, items]) => ({ title, sub, items: items.map(([k, label, desc]) => {
+      const from = (inherited || []).includes(k), on = from || keys.includes(k), st = sw(on, from);
+      return { label, desc: from ? 'From their rank' + (desc ? ' · ' + desc : '') : desc, hasDesc: !!(from || desc), on: on ? 'true' : 'false', track: st.track, knob: st.knob, aria: label + ' for ' + who, go: () => { if (from) { say('That comes from their rank. Change it under By rank.'); return; } onToggle(k); } };
+    }) }));
+    const rankKeys = pc.byRank[selRank] || [];
+    const pUser = (pc.byUser || {})[selPerson];
     const permsUI = {
-      permRanks: RANKS.slice().reverse().map((r) => ({ rank: r, rankIcon: 'ri ri-' + rslug(r), areas: AREAS.map(([k, label]) => { const on = ((pc.byRank || {})[r] || []).includes(k);
-        return { label, on: on ? 'true' : 'false', style: pchip(on), aria: label + ' for ' + r, go: () => { const cur = this.state.permsCfg || pc; const byRank = { ...(cur.byRank || {}) }; byRank[r] = toggleIn(byRank[r], k); if (!byRank[r].length) delete byRank[r]; setPc({ byRank }); } }; }) })),
-      permPeople: Object.entries(pc.byUser || {}).map(([id, v]) => ({ id, name: v.name || id, areas: AREAS.map(([k, label]) => { const on = (v.areas || []).includes(k);
-        return { label, on: on ? 'true' : 'false', style: pchip(on), aria: label + ' for ' + (v.name || id), go: () => { const cur = this.state.permsCfg || pc; const byUser = { ...(cur.byUser || {}) }; const u = { ...(byUser[id] || { name: v.name, areas: [] }) }; u.areas = toggleIn(u.areas, k); if (u.areas.length) byUser[id] = u; else delete byUser[id]; setPc({ byUser }); } }; }),
-        remove: () => { const cur = this.state.permsCfg || pc; const byUser = { ...(cur.byUser || {}) }; delete byUser[id]; setPc({ byUser }); say((v.name || 'They') + ' no longer has extra access'); }, lRemove: 'Remove ' + (v.name || id) })),
-      hasPermPeople: Object.keys(pc.byUser || {}).length > 0,
-      permPersonOpts: [{ id: '', label: 'Choose someone…' }].concat(linkedPeople.filter((m) => !(pc.byUser || {})[m.discordId]).map((m) => ({ id: m.discordId, label: nameOf(m) + ' · ' + m.rank }))),
-      addPermPerson: (e) => { const id = e.target.value; if (!id) return; const m = linkedPeople.find((x) => x.discordId === id); const cur = this.state.permsCfg || pc; setPc({ byUser: { ...(cur.byUser || {}), [id]: { name: m ? nameOf(m) : id, areas: ['requests'] } } }); say((m ? nameOf(m) : 'They') + ' can now review requests. Pick more sections below.'); },
+      permModes: [['rank', 'By rank'], ['people', 'Specific people']].map(([k, l]) => ({ label: l, on: permMode === k ? 'true' : 'false', style: chip(permMode === k), go: () => this.setState({ permMode: k }, true) })),
+      permByRank: permMode === 'rank', permByPeople: permMode === 'people',
+      permRankList: PERM_RANKS.map((r) => ({ rank: r, rankIcon: 'ri ri-' + rslug(r), current: r === selRank ? 'true' : 'false', count: String((pc.byRank[r] || []).length), go: () => this.setState({ permRank: r }, true) })),
+      permSelTitle: selRank, permSelIcon: 'ri ri-' + rslug(selRank),
+      permGroups: groupsFor(rankKeys, (k) => setPc({ byRank: { ...pc.byRank, ...((this.state.permsCfg || {}).byRank || {}), [selRank]: toggleIn(rankKeys, k) } }), [], selRank),
+      resetRank: () => { setPc({ byRank: { ...pc.byRank, [selRank]: defKeys(selRank) } }); say(selRank + ' is back to the defaults'); },
+      permPeopleList: peopleIds.map((id) => ({ name: pc.byUser[id].name || id, sub: personRank(id) || 'Not on the roster', current: id === selPerson ? 'true' : 'false', go: () => this.setState({ permPerson: id }, true) })),
+      hasPermPeople: peopleIds.length > 0, noPermPeople: peopleIds.length === 0,
+      permPersonTitle: pUser ? pUser.name || selPerson : '', permPersonSub: pUser ? 'Rank: ' + (personRank(selPerson) || 'unknown') + '. Switches here add to what their rank allows.' : '',
+      permPersonGroups: pUser ? groupsFor(pUser.areas || [], (k) => { const byUser = { ...pc.byUser }; byUser[selPerson] = { ...pUser, areas: toggleIn(pUser.areas || [], k) }; setPc({ byUser }); }, pc.byRank[personRank(selPerson)] || [], pUser.name || selPerson) : [],
+      removePerson: () => { const byUser = { ...pc.byUser }; delete byUser[selPerson]; setPc({ byUser }); say((pUser && pUser.name || 'They') + ' no longer has extra access'); },
+      permPersonOpts: [{ id: '', label: 'Add a person…' }].concat(linkedPeople.filter((m) => !(pc.byUser || {})[m.discordId]).map((m) => ({ id: m.discordId, label: nameOf(m) + ' · ' + m.rank }))),
+      addPermPerson: (e) => { const id = e.target.value; if (!id) return; const m = linkedPeople.find((x) => x.discordId === id); setPc({ byUser: { ...pc.byUser, [id]: { name: m ? nameOf(m) : id, areas: [] } } }); this.setState({ permPerson: id }, true); say((m ? nameOf(m) : 'They') + ' added. Turn on what they should get.'); },
       noLinkedPeople: linkedPeople.length === 0,
     };
     const emptyTexts = { bEmptyText: B.length ? 'No contracts match your search.' : 'No contracts yet. Approved bounties show up here.', gEmptyText: G.length ? 'No groups match your search.' : 'No groups on watch yet. Approved intel reports show up here.' };
@@ -1638,15 +1778,15 @@ class Component extends DCLogic {
       quickLinks: [
         canRequest && { label: 'Request a bounty', cls: 'pb', go: go({ page: 'contracts', bDraft: { title: '', roblox: '', alias: '', reason: '', assoc: '', prio: 'medium' } }) },
         canRequest && { label: 'Report a group', cls: 'gb', go: () => { this.setState({ page: 'intel' }); openIntel('request'); } },
-        (s.admin !== false || ['Sergeant', 'Deployment Lead', 'Captain', 'High Command', 'Division Leader', 'Administration', 'Inspector', 'Advisor'].includes((s.me && s.me.rank) || '')) && { label: 'Log a bank entry', cls: 'gb', go: go({ page: 'treasury', logOpen: true }) },
-        { label: 'Contracts', cls: 'gb', go: go({ page: 'contracts' }) },
-        { label: 'Handbook', cls: 'gb', go: go({ page: 'handbook' }) },
+        has('log') && has('view:treasury') && { label: 'Log a bank entry', cls: 'gb', go: go({ page: 'treasury', logOpen: true }) },
+        canPage('contracts') && { label: 'Contracts', cls: 'gb', go: go({ page: 'contracts' }) },
+        canPage('handbook') && { label: 'Handbook', cls: 'gb', go: go({ page: 'handbook' }) },
         { label: 'Roster', cls: 'gb', go: go({ page: 'roster' }) },
       ].filter(Boolean),
     };
     const shieldOn = s.shield !== false;
     return {
-      ...manage, ...promoUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
+      ...manage, ...promoUI, ...assetsUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',
@@ -1671,7 +1811,7 @@ class Component extends DCLogic {
           ladder: PATH.map((r, i) => ({ name: r, icon: 'ri ri-' + r.toLowerCase().replace(/[^a-z]/g, ''), note: i === at ? 'You are here' : i < at ? 'Done' : i === at + 1 ? 'Next' : '',
             style: 'display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; ' + (i === at ? 'background: var(--text); color: var(--bg)' : i < at ? 'background: var(--soft); color: var(--muted)' : 'border: 1px solid var(--border); color: var(--text)') })) };
       })(),
-      pManage: s.page === 'manage',
+      pManage: s.page === 'manage' && anyManage,
       themeClass: s.theme === 'dark' ? 't-dark' : 't-light', isDark: s.theme === 'dark', isLight: s.theme !== 'dark', themeLabel: s.theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme',
       toggleTheme: () => this.setState({ theme: s.theme === 'dark' ? 'light' : 'dark' }),
       ...(() => { const v = s.gateView || ({ 'Missing role': 'norole', 'Not in server': 'noserver' })[this.props.signInScreen] || 'login'; return { isLogin: v === 'login', isNoRole: v === 'norole', isNoServer: v === 'noserver' }; })(),
