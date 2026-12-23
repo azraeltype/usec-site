@@ -226,7 +226,7 @@ export default {
           discordId: who.id, handle: String(who.handle || "").slice(0, 40), name: String(who.name || "").slice(0, 60), avatar: String(who.avatar || "").slice(0, 300), inServer: who.merc || !!who.inServer, answers: ans.answers, note: "" };
         apps.unshift(app);
         await saveApps(env, apps);
-        if (ctx && ctx.waitUntil) ctx.waitUntil((async () => { const out = await feedApplication(env, app, "new"); const st = JSON.parse((await env.USEC.get("appsBackfill:v1")) || "{}"); if (out && out.ok && !st.done) { st.sent = (st.sent || []).concat(app.id); await env.USEC.put("appsBackfill:v1", JSON.stringify(st)); } })().catch(() => {}));
+        if (ctx && ctx.waitUntil) ctx.waitUntil((async () => { const out = await feedApplication(env, app, "new"); const st = JSON.parse((await env.USEC.get("appsBackfill:v2")) || "{}"); if (out && out.ok && !st.done) { st.sent = (st.sent || []).concat(app.id); await env.USEC.put("appsBackfill:v2", JSON.stringify(st)); } })().catch(() => {}));
         return Response.json({ app: publicApp(app) });
       }
       const app = apps.find((a) => a.id === String(body.id || "") && a.discordId === who.id);
@@ -753,10 +753,14 @@ export default {
       const one = async (k) => { const st = JSON.parse((await env.USEC.get("forum:" + k)) || "{}"); return { forum: st.type === 15 || st.type === 16, posts: Object.keys(st.items || {}).length, comments: Object.values(st.comments || {}).reduce((n, m) => n + Object.keys(m).length, 0), allPosted: !!st.done, problem: st.error || "", lastRun: st.at || null }; };
       return Response.json({ goi: await one("goi"), bounty: await one("bounty"), sampleTransactionSent: await env.USEC.get("sampleTx:v1") });
     }
+    if (path === "/emoji-dedupe") { // one step of removing duplicate emojis; open it again until done is true
+      const st = await dedupeEmojis(env).catch((e) => ({ error: String(e) }));
+      return Response.json({ done: !!st.done, phase: st.phase || "", emojis: st.total || 0, checked: st.checked || 0, duplicatesLeft: st.left == null ? null : st.left, deleted: (st.deleted || []).length, deletedNames: (st.deleted || []).slice(-60), emojisNow: st.remaining || null, problem: st.error || "" });
+    }
     if (path === "/applications-backfill") { // starts (or continues) the one-time post of existing applications; shows how far it got
       if (ctx && ctx.waitUntil) ctx.waitUntil(backfillAppsOnce(env).catch(() => {}));
-      const st = JSON.parse((await env.USEC.get("appsBackfill:v1")) || '{"done":false}');
-      return Response.json({ done: !!st.done, posted: (st.sent || []).length, waiting: Math.max(0, (await getApps(env)).length - (st.sent || []).length), problem: st.error || "", lastTry: st.at || null });
+      const st = JSON.parse((await env.USEC.get("appsBackfill:v2")) || '{"done":false}'), pend = (await getApps(env)).filter((a) => a.status === "pending");
+      return Response.json({ done: !!st.done, pendingApplications: pend.length, posted: pend.filter((a) => (st.sent || []).includes(a.id)).length, problem: st.error || "", lastTry: st.at || null });
     }
     if (path === "/graphics-status") { // the one-time post of the ad graphics to the storage channel
       if (ctx && ctx.waitUntil) ctx.waitUntil(postGraphicsOnce(env).catch(() => {}));
@@ -1035,8 +1039,10 @@ async function feedApplication(env, app, what, by) {
   const lines = app.type === "merc"
     ? [A.experience ? "**Experience**\n" + md(String(A.experience).slice(0, 500)) : "", "**How they'd conduct the hit**\n" + md(String(A.hit || "").slice(0, 700))]
     : ["**Done a deal with USEC before:** " + (A.deal === "yes" ? "Yes" + (A.dealWhat ? ", " + md(String(A.dealWhat).slice(0, 200)) : "") : "No"), A.extra ? md(String(A.extra).slice(0, 400)) : ""];
-  const blocks = what === "new" ? [TXT(head), TXT(who), HR, ...lines.filter(Boolean).map(TXT), TXT("-# " + stamp(app.at))] : [TXT(head), TXT(who + (by ? "\n-# Reviewed by " + md(by) + " · " + stamp(app.decidedAt) : ""))];
-  return postTo(env, APPS_CHANNEL, "applications", box(colour, blocks, ["Review on the website", SITE_URL + "/manage/applications"]));
+  const blocks = what === "new" ? [TXT("<@&" + MERCENARY_ROLE + ">\n" + head), TXT(who), HR, ...lines.filter(Boolean).map(TXT), TXT("-# " + stamp(app.at))] : [TXT(head), TXT(who + (by ? "\n-# Reviewed by " + md(by) + " · " + stamp(app.decidedAt) : ""))];
+  const payload = box(colour, blocks, ["Review on the website", SITE_URL + "/manage/applications"]);
+  if (what === "new") payload.allowed_mentions = { parse: [], roles: [MERCENARY_ROLE] }; // new applications ping United Security Mercenary
+  return postTo(env, APPS_CHANNEL, "applications", payload);
 }
 const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority"];
 async function getFeeds(env) {
@@ -1071,12 +1077,70 @@ async function postTo(env, ch, key, payload) {
     return { error: errs[key] };
   } catch (e) { return { error: String(e) }; }
 }
+// Duplicate emojis in the USEC server: emojis whose picture is byte-for-byte the same. Keeps one of each (the copy the site
+// uses, otherwise the oldest) and deletes the others. Works in steps (Workers can only make ~45 requests at a time).
+async function dedupeEmojis(env) {
+  const st = JSON.parse((await env.USEC.get("emojiDedupe:v1")) || "{}");
+  if (st.done) return st;
+  st.hashes = st.hashes || {}; st.deleted = st.deleted || []; st.at = new Date().toISOString(); st.error = "";
+  const lr = await discord(env, `/guilds/${GUILD_ID}/emojis`);
+  if (!lr.ok) { st.error = lr.status === 403 ? "The bot can't see the server's emojis." : "Couldn't list the emojis (" + lr.status + ")."; await env.USEC.put("emojiDedupe:v1", JSON.stringify(st)); return st; }
+  const list = await lr.json();
+  let calls = 0;
+  for (const em of list) {
+    if (st.hashes[em.id] || calls >= 40) continue;
+    calls++;
+    const r = await fetch(`https://cdn.discordapp.com/emojis/${em.id}.${em.animated ? "gif" : "png"}`);
+    if (!r.ok) continue;
+    const buf = await r.arrayBuffer();
+    st.hashes[em.id] = (em.animated ? "a:" : "s:") + [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  st.total = list.length; st.checked = list.filter((em) => st.hashes[em.id]).length;
+  if (st.checked < list.length) { st.phase = "checking"; await env.USEC.put("emojiDedupe:v1", JSON.stringify(st)); return st; }
+  const siteIds = new Set(Object.values((JSON.parse((await env.USEC.get("emojiUpload")) || "{}").ids) || {}));
+  const groups = {};
+  list.forEach((em) => { (groups[st.hashes[em.id]] = groups[st.hashes[em.id]] || []).push(em); });
+  const extra = [];
+  Object.values(groups).forEach((g) => {
+    if (g.length < 2) return;
+    const keep = g.filter((em) => siteIds.has(em.id)).map((em) => em.id);
+    if (!keep.length) keep.push(g.slice().sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1))[0].id);
+    g.forEach((em) => { if (!keep.includes(em.id)) extra.push({ id: em.id, name: em.name }); });
+  });
+  st.phase = "deleting"; st.duplicates = extra.length;
+  for (const em of extra) {
+    if (calls >= 44) break;
+    calls++;
+    const r = await discord(env, `/guilds/${GUILD_ID}/emojis/${em.id}`, { method: "DELETE" });
+    if (r.ok || r.status === 204 || r.status === 404) { st.deleted.push(em.name); continue; }
+    if (r.status === 429) break;
+    st.error = r.status === 403 ? "The bot needs Manage Expressions to delete emojis." : "Discord didn't delete " + em.name + " (" + r.status + ")."; break;
+  }
+  st.left = extra.length - st.deleted.length;
+  const after = await discord(env, `/guilds/${GUILD_ID}/emojis`);
+  if (after.ok) { const now = await after.json(); const g2 = {}; now.forEach((em) => { const h = st.hashes[em.id]; if (h) g2[h] = (g2[h] || 0) + 1; }); st.left = Object.values(g2).reduce((s, n) => s + Math.max(0, n - 1), 0); st.remaining = now.length; }
+  st.done = !st.error && st.left === 0;
+  if (st.done) st.hashes = {}; // not needed any more
+  await env.USEC.put("emojiDedupe:v1", JSON.stringify(st));
+  return st;
+}
+
 // Every application sent before the applications channel was set up, posted there once (oldest first, a few at a time)
 async function backfillAppsOnce(env, budget = 12) {
-  const st = JSON.parse((await env.USEC.get("appsBackfill:v1")) || "{}");
+  const st = JSON.parse((await env.USEC.get("appsBackfill:v2")) || "{}");
   if (st.done) return st;
-  st.sent = st.sent || []; st.at = new Date().toISOString(); st.error = "";
-  const todo = (await getApps(env)).slice().reverse().filter((a) => !st.sent.includes(a.id));
+  const old = JSON.parse((await env.USEC.get("appsBackfill:v1")) || "{}");
+  st.sent = st.sent || [...new Set(old.sent || [])]; st.at = new Date().toISOString(); st.error = "";
+  const pending = (await getApps(env)).filter((a) => a.status === "pending");
+  const todo = pending.slice().reverse().filter((a) => !st.sent.includes(a.id));
+  if (!st.headed && todo.length) { // one ping for the lot
+    const e = await emojiOf(env);
+    const head = box(0xeab308, [TXT("<@&" + MERCENARY_ROLE + ">\n## " + e("ticket") + todo.length + (todo.length === 1 ? " application is" : " applications are") + " waiting for a decision"), TXT("Here they are, oldest first. Accept or deny them on the website.")], ["Open Applications", SITE_URL + "/manage/applications"]);
+    head.allowed_mentions = { parse: [], roles: [MERCENARY_ROLE] };
+    const out = await postTo(env, APPS_CHANNEL, "applications", head);
+    if (!out.ok) { st.error = out.error || "Discord is busy, trying again soon."; await env.USEC.put("appsBackfill:v2", JSON.stringify(st)); return st; }
+    st.headed = true; await new Promise((res) => setTimeout(res, 1200));
+  }
   for (const a of todo.slice(0, budget)) {
     const out = await feedApplication(env, a, "backfill");
     if (out.retry) break;
@@ -1084,8 +1148,8 @@ async function backfillAppsOnce(env, budget = 12) {
     st.sent.push(a.id);
     await new Promise((res) => setTimeout(res, 1200)); // stays under Discord's limit for one channel
   }
-  st.total = st.sent.length; st.done = !st.error && (await getApps(env)).every((a) => st.sent.includes(a.id));
-  await env.USEC.put("appsBackfill:v1", JSON.stringify(st));
+  st.total = st.sent.length; st.done = !st.error && pending.every((a) => st.sent.includes(a.id));
+  await env.USEC.put("appsBackfill:v2", JSON.stringify(st));
   return st;
 }
 // Post to one of the feed channels. Remembers the last problem so Site settings can show it.
