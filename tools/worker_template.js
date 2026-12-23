@@ -640,7 +640,9 @@ async function promoSetup(env) {
   try { const br = await discord(env, "/users/@me"); if (br.ok) { const u = await br.json(); bot = { name: u.global_name || u.username, avatar: u.avatar ? `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.png?size=64` : "" }; } } catch (e) {}
   if (!cfg.channel && channels) { const g = channels.find((c) => /promot/i.test(c.name)); if (g) cfg.guessedChannel = g.id; }
   const rankRoles = Object.fromEntries(RANKS.map((r) => { const g = (roles || []).find((x) => x.id === r.role) || {}; return [r.name, { id: r.role, color: g.color || 0 }]; }));
-  return { roles: roles || [], channels: channels || [], config: cfg, rolesOk: !!roles, channelsOk: !!channels, bot, rankRoles };
+  let emojis = [];
+  try { const er = await discord(env, `/guilds/${GUILD_ID}/emojis`); if (er.ok) emojis = (await er.json()).filter((e) => e.id && e.available !== false).map((e) => ({ id: e.id, name: e.name, animated: !!e.animated })).slice(0, 300); } catch (e) {}
+  return { roles: roles || [], channels: channels || [], config: cfg, rolesOk: !!roles, channelsOk: !!channels, bot, rankRoles, emojis };
 }
 function fillPromo(t, v) {
   const val = (k) => {

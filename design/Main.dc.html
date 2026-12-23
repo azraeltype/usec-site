@@ -554,6 +554,14 @@ Continue with Discord
 <sc-if value="{{ pShowPreview }}" hint-placeholder-val="{{ true }}">
 <label class="lb">Message for this promotion<textarea class="f" aria-label="Message for this promotion" rows="5" style="padding: 12px 16px; min-height: 130px; resize: vertical; line-height: 1.5; font-weight: 400" onChange="{{ setPMsg }}">{{ pMsg }}</textarea></label>
 <div style="display: flex; flex-wrap: wrap; gap: 6px" role="group" aria-label="Insert a fill-in"><sc-for list="{{ pVars }}" as="v" hint-placeholder-count="10"><button type="button" onClick="{{ v.go }}" title="{{ v.tip }}" style="min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 500 13px Inter, sans-serif; cursor: pointer">{{ v.label }}</button></sc-for></div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<button type="button" onClick="{{ pEmo.toggle }}" aria-expanded="{{ pEmo.open }}" class="gb" style="align-self: flex-start">{{ pEmo.btn }}</button>
+<sc-if value="{{ pEmo.open }}" hint-placeholder-val="{{ false }}"><div style="padding: 14px; border-radius: 18px; background: var(--soft); display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{ pEmo.none }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted); font-size: 14px">{{ pEmo.noneText }}</p></sc-if>
+<input class="f" style="min-height: 40px" aria-label="{{ pEmo.searchLabel }}" placeholder="Search emojis" value="{{ pEmo.search }}" onChange="{{ pEmo.setSearch }}" autocomplete="off">
+<div style="display: flex; flex-wrap: wrap; gap: 4px; max-height: 220px; overflow-y: auto"><sc-for list="{{ pEmo.list }}" as="e" hint-placeholder-count="12"><button type="button" onClick="{{ e.go }}" aria-label="{{ e.aria }}" title="{{ e.name }}" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: transparent; cursor: pointer"><img src="{{ e.src }}" alt="" style="width: 28px; height: 28px; object-fit: contain"></button></sc-for></div>
+</div></sc-if>
+</div>
 <sc-if value="{{ pMsgEdited }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ resetPMsg }}" class="gb" style="align-self: flex-start">Go back to the saved message</button></sc-if>
 </sc-if>
 </div>
@@ -565,7 +573,7 @@ Continue with Discord
 <span style="flex: none; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #111"><sc-if value="{{ pv.hasAvatar }}" hint-placeholder-val="{{ false }}"><img src="{{ pv.avatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ pv.noAvatar }}" hint-placeholder-val="{{ true }}"><span style="color: #fff; font-weight: 700">{{ pv.initial }}</span></sc-if></span>
 <div style="min-width: 0; flex: 1">
 <p style="margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><b style="color: #f2f3f5; font-weight: 600">{{ pv.bot }}</b><span style="padding: 0 5px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px">APP</span><span style="color: #949ba4; font-size: 12px">{{ pv.when }}</span></p>
-<p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere"><sc-for list="{{ pv.segs }}" as="g" hint-placeholder-count="6"><span style="{{ g.style }}">{{ g.text }}</span></sc-for></p>
+<p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere"><sc-for list="{{ pv.segs }}" as="g" hint-placeholder-count="6"><sc-if value="{{ g.isText }}" hint-placeholder-val="{{ true }}"><span style="{{ g.style }}">{{ g.text }}</span></sc-if><sc-if value="{{ g.isEmoji }}" hint-placeholder-val="{{ false }}"><img src="{{ g.src }}" alt="{{ g.alt }}" title="{{ g.alt }}" style="{{ g.size }}; object-fit: contain; vertical-align: -0.3em; margin: 0 1px"></sc-if></sc-for></p>
 </div></div></div>
 <p style="margin: 0; color: var(--muted); font-size: 13px">{{ pv.note }}</p>
 </div>
@@ -596,7 +604,15 @@ Continue with Discord
 <label class="lb">Promotions channel<select class="f" aria-label="Promotions channel" value="{{ psChannel }}" onChange="{{ setPsChannel }}"><sc-for list="{{ psChannelOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
 <label class="lb">Saved message<textarea class="f" aria-label="Promotion message" rows="5" style="padding: 12px 16px; min-height: 130px; resize: vertical; line-height: 1.5; font-weight: 400" onChange="{{ setPsMessage }}">{{ psMessage }}</textarea></label>
 <div style="display: flex; flex-wrap: wrap; gap: 6px" role="group" aria-label="Insert a fill-in"><sc-for list="{{ psVars }}" as="v" hint-placeholder-count="10"><button type="button" onClick="{{ v.go }}" title="{{ v.tip }}" style="min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 500 13px Inter, sans-serif; cursor: pointer">{{ v.label }}</button></sc-for></div>
-<p style="margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6">Click a fill-in to add it where your cursor is, or type it in square brackets. Discord formatting works too: <code>**bold**</code>, <code>*italics*</code>, <code>__underline__</code>. Mentions of a rank show the role without pinging everyone in it.</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<button type="button" onClick="{{ psEmo.toggle }}" aria-expanded="{{ psEmo.open }}" class="gb" style="align-self: flex-start">{{ psEmo.btn }}</button>
+<sc-if value="{{ psEmo.open }}" hint-placeholder-val="{{ false }}"><div style="padding: 14px; border-radius: 18px; background: var(--soft); display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{ psEmo.none }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted); font-size: 14px">{{ psEmo.noneText }}</p></sc-if>
+<input class="f" style="min-height: 40px" aria-label="{{ psEmo.searchLabel }}" placeholder="Search emojis" value="{{ psEmo.search }}" onChange="{{ psEmo.setSearch }}" autocomplete="off">
+<div style="display: flex; flex-wrap: wrap; gap: 4px; max-height: 220px; overflow-y: auto"><sc-for list="{{ psEmo.list }}" as="e" hint-placeholder-count="12"><button type="button" onClick="{{ e.go }}" aria-label="{{ e.aria }}" title="{{ e.name }}" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: transparent; cursor: pointer"><img src="{{ e.src }}" alt="" style="width: 28px; height: 28px; object-fit: contain"></button></sc-for></div>
+</div></sc-if>
+</div>
+<p style="margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6">Click a fill-in to add it where your cursor is, or type it in square brackets. Discord formatting works too: <code>**bold**</code>, <code>*italics*</code>, <code>__underline__</code>, server emojis like <code>&lt;:USEC:123…&gt;</code>, and mentions you paste from Discord like <code>&lt;@&amp;123…&gt;</code>. Mentions of a rank show the role without pinging everyone in it.</p>
 <button type="button" onClick="{{ resetPsMessage }}" class="gb" style="align-self: flex-start">Use the default message</button>
 </div>
 <div style="position: sticky; top: 96px; display: flex; flex-direction: column; gap: 10px">
@@ -607,7 +623,7 @@ Continue with Discord
 <span style="flex: none; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #111"><sc-if value="{{ sv.hasAvatar }}" hint-placeholder-val="{{ false }}"><img src="{{ sv.avatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ sv.noAvatar }}" hint-placeholder-val="{{ true }}"><span style="color: #fff; font-weight: 700">{{ sv.initial }}</span></sc-if></span>
 <div style="min-width: 0; flex: 1">
 <p style="margin: 0 0 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><b style="color: #f2f3f5; font-weight: 600">{{ sv.bot }}</b><span style="padding: 0 5px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px">APP</span><span style="color: #949ba4; font-size: 12px">{{ sv.when }}</span></p>
-<p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere"><sc-for list="{{ sv.segs }}" as="g" hint-placeholder-count="6"><span style="{{ g.style }}">{{ g.text }}</span></sc-for></p>
+<p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere"><sc-for list="{{ sv.segs }}" as="g" hint-placeholder-count="6"><sc-if value="{{ g.isText }}" hint-placeholder-val="{{ true }}"><span style="{{ g.style }}">{{ g.text }}</span></sc-if><sc-if value="{{ g.isEmoji }}" hint-placeholder-val="{{ false }}"><img src="{{ g.src }}" alt="{{ g.alt }}" title="{{ g.alt }}" style="{{ g.size }}; object-fit: contain; vertical-align: -0.3em; margin: 0 1px"></sc-if></sc-for></p>
 </div></div></div>
 <p style="margin: 0; color: var(--muted); font-size: 13px">{{ sv.note }}</p>
 </div>
@@ -1335,7 +1351,7 @@ class Component extends DCLogic {
       roles: [{ id: 'r1', name: 'Command' }, { id: 'r2', name: 'High Rank' }, { id: 'r3', name: 'Field Supervisor' }, { id: 'r4', name: 'Base Rank' }, { id: 'r5', name: 'Mercenary' }],
       config: { saved: true, channel: '1', message: DEFAULT_MSG, extra: { Sergeant: ['r3'], Corporal: ['r4'], Private: ['r4'], Captain: ['r2'], 'High Command': ['r1'], 'Division Leader': ['r1'] } } };
     const setup = s.promoSetup || (LIVEP ? null : SAMPLE_SETUP);
-    if (LIVEP && s.mt === 'promotions' && s.page === 'manage' && fullAdmin && !s.promoSetup && !this._psAsked && window.USEC_PROMOSETUP) {
+    if (LIVEP && s.mt === 'promotions' && s.page === 'manage' && canArea('promotions') && !s.promoSetup && !this._psAsked && window.USEC_PROMOSETUP) {
       this._psAsked = true;
       window.USEC_PROMOSETUP().then((res) => this.setState({ promoSetup: res }, true)).catch(() => this.setState({ promoSetup: { failed: true, roles: [], channels: [], config: { channel: '', message: DEFAULT_MSG, extra: {} } } }, true));
     }
@@ -1395,7 +1411,7 @@ class Component extends DCLogic {
     const renderDiscord = (tpl, v) => {
       const out = []; let b = false, it = false, u = false;
       const base = () => (b ? 'font-weight: 700; color: #f2f3f5; ' : '') + (it ? 'font-style: italic; ' : '') + (u ? 'text-decoration: underline; ' : '');
-      const push = (text, extra) => { if (text) out.push({ text, style: base() + (extra || '') + (b ? 'font-weight: 700; ' : '') }); };
+      const push = (text, extra) => { if (text) out.push({ isText: true, text, style: base() + (extra || '') + (b ? 'font-weight: 700; ' : '') }); };
       const ment = 'padding: 0 2px; border-radius: 3px; background: rgba(88,101,242,.3); color: #c9cdfb; font-weight: 500; ';
       const stamp = 'padding: 0 2px; border-radius: 3px; background: rgba(255,255,255,.06); ';
       const role = (n) => { const c = hexOf((rankRoleInfo[n] || {}).color); return c ? 'padding: 0 2px; border-radius: 3px; color: ' + c + '; background: ' + c + '26; font-weight: 500; ' : ment; };
@@ -1405,25 +1421,47 @@ class Component extends DCLogic {
         date: [fmtD({ month: 'long', day: 'numeric', year: 'numeric' }), stamp], dateTime: [fmtD({ month: 'long', day: 'numeric', year: 'numeric' }) + ' ' + fmtD({ hour: 'numeric', minute: '2-digit' }), stamp],
         time: [fmtD({ hour: 'numeric', minute: '2-digit' }), stamp], ago: ['just now', stamp], server: ['United Security'],
       }[k]);
-      String(tpl || '').split(/(\[[^\]\n]{1,40}\]|\{(?:mention|name|rank|oldRank|by)\}|\*\*|__|\*)/).forEach((part, i) => {
+      const rawRole = (id) => { const r = ((setup && setup.roles) || []).find((x) => x.id === id); const rk = Object.keys(rankRoleInfo).find((k) => rankRoleInfo[k].id === id);
+        const name = r ? r.name : rk || 'unknown-role', c = hexOf((r && r.color) || (rk && rankRoleInfo[rk].color));
+        return ['@' + name, c ? 'padding: 0 2px; border-radius: 3px; color: ' + c + '; background: ' + c + '26; font-weight: 500; ' : ment]; };
+      const rawUser = (id) => { const m = (s.members || []).find((x) => x.discordId === id); return ['@' + (m ? m.discord || nameOf(m) : 'unknown-user'), ment]; };
+      const stampOf = (unix, f) => { const t = new Date(unix * 1000); if (isNaN(t)) return null; const o = (x) => t.toLocaleString('en-US', x);
+        const D = o({ month: 'long', day: 'numeric', year: 'numeric' }), T = o({ hour: 'numeric', minute: '2-digit' });
+        const R = (() => { const s2 = Math.round((t - Date.now()) / 1000), a = Math.abs(s2); const u = a < 60 ? [a, 'second'] : a < 3600 ? [Math.round(a / 60), 'minute'] : a < 86400 ? [Math.round(a / 3600), 'hour'] : [Math.round(a / 86400), 'day']; return a < 5 ? 'just now' : s2 < 0 ? u[0] + ' ' + u[1] + (u[0] === 1 ? '' : 's') + ' ago' : 'in ' + u[0] + ' ' + u[1] + (u[0] === 1 ? '' : 's'); })();
+        return { t: T, T: o({ hour: 'numeric', minute: '2-digit', second: '2-digit' }), d: o({ month: '2-digit', day: '2-digit', year: 'numeric' }), D, f: D + ' ' + T, F: o({ weekday: 'long' }) + ', ' + D + ' ' + T, R }[f || 'f'] || D + ' ' + T; };
+      String(tpl || '').split(/(<a?:[A-Za-z0-9_~]{1,40}:\d{5,25}>|<@!?\d{5,25}>|<@&\d{5,25}>|<#\d{5,25}>|<t:-?\d{1,12}(?::[tTdDfFR])?>|\[[^\]\n]{1,40}\]|\{(?:mention|name|rank|oldRank|by)\}|\*\*|__|\*)/).forEach((part, i) => {
         if (i % 2 === 0) return push(part);
+        let mt;
+        if ((mt = /^<(a?):([A-Za-z0-9_~]+):(\d+)>$/.exec(part))) { out.push({ isEmoji: true, alt: ':' + mt[2] + ':', src: 'https://cdn.discordapp.com/emojis/' + mt[3] + '.' + (mt[1] ? 'gif' : 'webp') + '?size=96&quality=lossless' }); return; }
+        if ((mt = /^<@!?(\d+)>$/.exec(part))) { const [t, x] = rawUser(mt[1]); return push(t, x); }
+        if ((mt = /^<@&(\d+)>$/.exec(part))) { const [t, x] = rawRole(mt[1]); return push(t, x); }
+        if ((mt = /^<#(\d+)>$/.exec(part))) { const c = channels.find((x) => x.id === mt[1]); return push('#' + (c ? c.name : 'unknown-channel'), ment); }
+        if ((mt = /^<t:(-?\d+)(?::(\w))?>$/.exec(part))) { const t = stampOf(Number(mt[1]), mt[2]); return t ? push(t, stamp) : push(part); }
         if (part === '**') { b = !b; return; } if (part === '__') { u = !u; return; } if (part === '*') { it = !it; return; }
         const k = part[0] === '{' ? OLDV[part.slice(1, -1)] : VKEY[part.slice(1, -1).toLowerCase().replace(/[\s_-]+/g, '')];
         if (!k) return push(part);
         const [text, extra] = val(k); push(text, extra);
       });
+      const jumbo = out.length && out.length <= 30 && out.every((x) => x.isEmoji || !String(x.text).trim());
+      out.forEach((x) => { if (x.isEmoji) x.size = jumbo ? 'width: 48px; height: 48px' : 'width: 22px; height: 22px'; });
       return out;
     };
     // Clicking a fill-in puts it where the cursor is in that message box
-    const insertVar = (label, cur, write) => () => {
+    const insertAt = (label, tok, write) => () => {
       const ta = typeof document !== 'undefined' && document.querySelector('textarea[aria-label="' + label + '"]');
-      const tok = '[' + (PVARS.find((x) => x[1] === cur) || [])[2] + ']';
       const text = ta ? ta.value : '';
       const a = ta && typeof ta.selectionStart === 'number' ? ta.selectionStart : text.length, z = ta && typeof ta.selectionEnd === 'number' ? ta.selectionEnd : text.length;
       write(text.slice(0, a) + tok + text.slice(z));
       if (ta) setTimeout(() => { const t = document.querySelector('textarea[aria-label="' + label + '"]'); if (t) { t.focus(); t.setSelectionRange(a + tok.length, a + tok.length); } }, 30);
     };
-    const varChips = (label, write) => PVARS.map(([, name, , tip]) => ({ label: name, tip, go: insertVar(label, name, write) }));
+    const varChips = (label, write) => PVARS.map(([, name, tok, tip]) => ({ label: name, tip, go: insertAt(label, '[' + tok + ']', write) }));
+    const serverEmojis = (setup && setup.emojis) || [];
+    const q = (k) => String(s[k] || '').toLowerCase();
+    const emoGrid = (label, write, qk) => serverEmojis.filter((e) => !q(qk) || e.name.toLowerCase().includes(q(qk))).slice(0, 120).map((e) => ({ name: e.name, aria: 'Insert :' + e.name + ':',
+      src: 'https://cdn.discordapp.com/emojis/' + e.id + '.' + (e.animated ? 'gif' : 'webp') + '?size=48', go: insertAt(label, '<' + (e.animated ? 'a' : '') + ':' + e.name + ':' + e.id + '>', write) }));
+    const emoUI = (key, label, write) => ({ open: !!s[key], closed: !s[key], toggle: () => this.setState({ [key]: !s[key] }, true), btn: s[key] ? 'Hide server emojis' : 'Server emojis' + (serverEmojis.length ? ' (' + serverEmojis.length + ')' : ''),
+      none: !serverEmojis.length, noneText: LIVEP && !setup ? 'Loading…' : "No custom emojis found. The bot needs to be in the server to read them.",
+      list: emoGrid(label, write, key + 'Q'), search: s[key + 'Q'] || '', setSearch: (e) => this.setState({ [key + 'Q']: e.target.value }, true), searchLabel: 'Search ' + label.toLowerCase() + ' emojis' });
     const preview = (title, tpl, v, chan, note) => {
       const bot = (setup && setup.bot) || { name: 'USEC', avatar: '' };
       const segs = renderDiscord(tpl, v);
@@ -1444,6 +1482,7 @@ class Component extends DCLogic {
       pShowPreview: announce, pMsg, pMsgEdited: typeof s.pMsg === 'string' && s.pMsg !== savedMsg,
       setPMsg: (e) => this.setState({ pMsg: e.target.value }, true), resetPMsg: () => this.setState({ pMsg: null }, true),
       pVars: varChips('Message for this promotion', (t) => this.setState({ pMsg: t }, true)),
+      pEmo: emoUI('pEmo', 'Message for this promotion', (t) => this.setState({ pMsg: t }, true)),
       pv: preview(announce ? 'What Discord will show' : 'Nothing will be posted', announce ? pMsg : '', pvVals, (chanName(cfg.channel) || '').replace('#', '') || 'promotions',
         !announce ? (up ? 'Turn on Announce it to post a message.' : 'Moving someone down is never announced.') : setup && setup.config && !setup.config.saved && !s.psDraft ? 'No channel is saved yet, so nothing will post until you save Promotion settings below.' : !cfg.channel ? 'No promotions channel is set, so nothing will post.' : 'Timestamps show in each reader\'s own timezone.'),
       pBtn: s.promoting ? 'Saving…' : up ? 'Promote to ' + to : to ? 'Change rank to ' + to : 'Promote',
@@ -1470,6 +1509,7 @@ class Component extends DCLogic {
       setPsChannel: (e) => setCfg({ channel: e.target.value }),
       psMessage: cfg.message || DEFAULT_MSG, setPsMessage: (e) => setCfg({ message: e.target.value }), resetPsMessage: () => setCfg({ message: DEFAULT_MSG }),
       psVars: varChips('Promotion message', (t) => setCfg({ message: t })),
+      psEmo: emoUI('psEmo', 'Promotion message', (t) => setCfg({ message: t })),
       sv: preview('Preview', cfg.message || DEFAULT_MSG, { name: 'cplguy', roblox: 'CplGuy', to: 'Sergeant', from: 'Corporal', by: (s.me && s.me.name) || 'AzraelType' }, (chanName(cfg.channel) || '').replace('#', '') || 'promotions', 'An example Corporal → Sergeant promotion. Timestamps show in each reader\'s own timezone.'),
       psRankRows: PROMO_RANKS.map((r) => {
         const mine = ex[r] || [];
