@@ -26,7 +26,9 @@ const GUILD_ID = "1386976941206147122";           // United Security (U.S.E.C.) 
 const MERCENARY_ROLE = "1386976941269057547";
 const CLIENT_ROLE = "1585343022600560784";
 const HELP_CHANNEL = "1585387893571067994";
-const APPS_CHANNEL = "1585405312502861895";       // applications to join USEC and to USEC Priority       // USEC Priority members asking for help
+const APPS_CHANNEL = "1585405312502861895";
+const BOUNTY_REQ_CHANNEL = "1585428832750403778"; // bounty requests from mercenaries, waiting for review
+const INTEL_REQ_CHANNEL = "1585428892083294348";  // intel reports from mercenaries, waiting for review       // applications to join USEC and to USEC Priority       // USEC Priority members asking for help
 const ERLC_JOIN = "https://www.roblox.com/games/start?placeId=2534724415"; // opens Emergency Response: Liberty County        // USEC Priority client: opens the Priority portal     // United Security Mercenary: required to sign in
 const ADMIN_USER_IDS = ["952733986646552617"];    // AzraelType: the only one allowed on Manage
 const SESSION_HOURS = 12;
@@ -412,6 +414,7 @@ export default {
         const pending = list.filter((r) => r.status === "pending"), decided = list.filter((r) => r.status !== "pending").slice(0, 150);
         await env.USEC.put("requests", JSON.stringify([entry, ...pending, ...decided]));
         if (ctx && ctx.waitUntil) ctx.waitUntil(audit(env, user, body.kind === "bounty" ? "Sent a bounty request" : "Sent an intel report", clean.data.roblox || clean.data.name || "", "operations").catch(() => {}));
+        if (ctx && ctx.waitUntil) ctx.waitUntil(feedRequest(env, entry).catch(() => {}));
         return Response.json(entry);
       }
 
@@ -721,6 +724,7 @@ export default {
             else { groups.push([x.name, x.leader || "Unknown", x.area || "—", x.est || "?", x.threat || "low", x.activity || "active", { image: x.image || "", desc: x.desc || "" }]); await env.USEC.put("groups", JSON.stringify(groups)); }
           }
           await env.USEC.put("requests", JSON.stringify(list));
+          if (ctx && ctx.waitUntil) ctx.waitUntil(feedRequest(env, r).catch(() => {}));
           await audit(env, user, (body.status === "approved" ? "Approved " : "Denied ") + (r.kind === "bounty" ? "a bounty request" : "an intel report"), ((r.data || {}).roblox || (r.data || {}).name || "") + " · from " + ((r.by || {}).name || "someone"), "operations");
           if (body.status === "approved") { if (r.kind === "bounty") await feedContract(env, contracts[0], "new", user.name); else await feedGroup(env, groups[groups.length - 1], "New group of interest", user.name); }
           return Response.json({ ok: true, requests: list.slice(0, 200), contracts, groups });
@@ -1722,6 +1726,25 @@ function buildLedgerEntry(b, user) {
 }
 
 // Check what a mercenary sent: plain text with length limits, a known threat/activity/priority, and a safe image
+// Bounty requests and intel reports, posted to their own channels when sent and again when reviewed
+async function feedRequest(env, r) {
+  const e = await emojiOf(env), x = r.data || {}, bounty = r.kind === "bounty";
+  const ch = bounty ? BOUNTY_REQ_CHANNEL : INTEL_REQ_CHANNEL, key = bounty ? "bountyRequests" : "intelRequests";
+  const who = (r.by && isId(r.by.id) ? "<@" + r.by.id + "> · " : "") + md((r.by && r.by.name) || "a mercenary");
+  if (r.status !== "pending") {
+    const ok = r.status === "approved";
+    return postTo(env, ch, key, box(ok ? 0x22c55e : 0xef4444, [TXT("### " + e(ok ? "approve" : "deny") + (bounty ? "Bounty request " : "Intel report ") + (ok ? "approved" : "denied") + "\n**" + md(bounty ? x.title || "Bounty on " + x.roblox : x.name) + "** from " + who + (ok ? (bounty ? ". It's now an open contract." : ". It's now on the intel page.") : ".") + "\n-# Reviewed by " + md(r.decidedBy || "Command") + " · " + stamp(r.decidedAt))]));
+  }
+  const blocks = bounty ? [
+    TXT("## " + e("bounty") + "New bounty request\n**" + md(x.title || "Bounty on " + x.roblox) + "**\n" + e("operator") + "**Sent by** " + who + "\n" + e("target") + "Target: [" + md(x.roblox) + "](https://www.roblox.com/search/users?keyword=" + encodeURIComponent(x.roblox) + ")" + (x.alias ? " · aka " + md(x.alias) : "")), HR,
+    TXT("**Priority:** " + x.prio[0].toUpperCase() + x.prio.slice(1) + (x.assoc ? "\n**Association:** " + md(x.assoc) : "") + "\n**Reason:** " + md(x.reason))]
+  : [
+    withPic("## " + e("intel") + "New intel report\n**" + md(x.name) + "**\n" + e("operator") + "**Sent by** " + who + "\n**" + x.threat[0].toUpperCase() + x.threat.slice(1) + " threat** · " + md(x.activity), /^https:\/\//.test(x.image || "") ? x.image : ""), HR,
+    TXT(e("territory") + "**Territory:** " + md(x.area || "Not known") + "\n" + e("operator") + "**Leader:** " + md(x.leader || "Not known") + (x.est ? "\n**Established:** " + md(x.est) : "")),
+    x.desc ? TXT(md(String(x.desc).slice(0, 900))) : null];
+  blocks.push(TXT("-# " + stamp(r.at)));
+  return postTo(env, ch, key, box(bounty ? PRIO_COLOR[x.prio] || 0xeab308 : THREAT_COLOR[x.threat] || 0xeab308, blocks, ["Review on the website", SITE_URL + "/manage/requests"]));
+}
 function cleanRequest(kind, d) {
   const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
   const tl = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n); // keeps line breaks
