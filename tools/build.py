@@ -349,7 +349,7 @@ window.__boot = function (Component) {
   if (!LIVE) return;
   fetch('/api/front').then((r) => r.json()).then((f) => {
     // every time a mercenary opens the site on the public side, offer the portal
-    comp.setState({ front: f, mercPop: !!(f.me && f.me.merc) && FRONT_IDS.includes(comp.state.page) }, true);
+    comp.setState({ front: f, mercPop: !!(f.me && (f.me.merc || f.me.nowMerc)) && FRONT_IDS.includes(comp.state.page) }, true);
   }).catch(() => {});
   fetch('/api/me').then((r) => r.json().then((j) => (r.ok ? j : { guest: true, shield: j && j.shield }))).catch(() => null).then((me) => {
     if (!me) return;

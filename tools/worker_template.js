@@ -192,6 +192,7 @@ export default {
         if (applicant && ctx && ctx.waitUntil) ctx.waitUntil(trackGuest(env, applicant, false).catch(() => {}));
         const apps = who ? (await getApps(env)).filter((a) => a.discordId === who.id).slice(0, 20).map(publicApp) : [];
         const cl = who ? (await clientFor(env, who)).c : null; // the client role opens the portal
+        if (applicant) { const mi = await memberInfo(env, applicant.id); if (mi && (mi.roles || []).includes(MERCENARY_ROLE)) who.nowMerc = true; } // accepted since they signed in
         return Response.json({ me: who, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paid: clientPaid(cl), month: monthLabel(monthKey()), months: (cl.months || []).slice(0, 12) } : null });
       }
       if (!who) return Response.json({ error: "Sign in with Discord first." }, { status: 401 });
@@ -534,6 +535,10 @@ export default {
           let clients;
           let roleNote = "";
           if (app.type === "priority" && st === "accepted") roleNote = (await setClientRole(env, app.discordId, true).catch(() => "")) || "";
+          if (app.type === "merc" && st === "accepted" && !app.recruited) { // new mercenary: their roles, and a welcome on the portal
+            const r = await recruitRoles(env, app, user.name).catch((e) => ({ note: "Discord didn't give the roles (" + String(e).slice(0, 80) + ")." }));
+            roleNote = r.note || ""; if (r.ok) app.recruited = true;
+          }
           if (app.type === "priority" && st === "accepted") { // a new Priority client, waiting for their ticket
             clients = await getClients(env);
             if (!clients.some((c) => c.discordId === app.discordId && c.status !== "ended")) {
@@ -880,6 +885,30 @@ async function memberInfo(env, id) {
   if (m) ROLE_CACHE.set(id, { t: Date.now(), m });
   return m;
 }
+// An accepted application to join: add United Security Mercenary, Private and Private's extra roles (as set in Promotions),
+// keep every role they already have, and queue the welcome they see the first time they open the mercenary portal.
+async function recruitRoles(env, app, by) {
+  if (!isId(app.discordId)) return { note: "No Discord account is linked, so no roles were given." };
+  const mRes = await discord(env, `/guilds/${GUILD_ID}/members/${app.discordId}`);
+  if (mRes.status === 404) return { note: "They aren't in the USEC server yet, so they didn't get their roles. Give them United Security Mercenary and Private when they join." };
+  if (!mRes.ok) return { note: "Couldn't look them up in Discord (" + mRes.status + "), so no roles were given." };
+  const m = await mRes.json();
+  const priv = RANKS.find((r) => r.name === "Private");
+  const cfg = await getPromoConfig(env);
+  let extra = cfg.extra;
+  if (!extra) { const roles = await guildRoles(env); extra = roles ? guessExtra(roles) : {}; }
+  const hasRank = !!rankOf(m.roles); // someone who already holds a rank keeps it
+  const add = [MERCENARY_ROLE].concat(hasRank || !priv ? [] : [priv.role, ...(extra.Private || [])]);
+  const roles = [...new Set((m.roles || []).concat(add))];
+  const res = await discord(env, `/guilds/${GUILD_ID}/members/${app.discordId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
+  ROLE_CACHE.delete(app.discordId);
+  if (!res.ok) return { note: res.status === 403 ? "The bot couldn't give their roles. Give it Manage Roles and drag its role above United Security Mercenary and Private." : "Discord didn't give their roles (" + res.status + ")." };
+  const name = m.nick || (m.user && (m.user.global_name || m.user.username)) || app.name || "";
+  const entry = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), discordId: app.discordId, name, from: "", to: hasRank ? rankOf(m.roles) : "Private", by: by || "", at: new Date().toISOString(), up: true, celebrate: true, seen: false, posted: false, welcome: true };
+  const list = JSON.parse((await env.USEC.get("promotions")) || "[]");
+  await env.USEC.put("promotions", JSON.stringify([entry, ...list].slice(0, 100)));
+  return { ok: true, note: "Gave them United Security Mercenary" + (hasRank ? "" : " and Private") + ". They'll see a welcome when they open the mercenary portal." };
+}
 async function hasClientRole(env, id) { const m = await memberInfo(env, id); return !!(m && (m.roles || []).includes(CLIENT_ROLE)); }
 // Give or take the client role. Returns "" when it worked, or what went wrong (shown in Manage).
 async function setClientRole(env, id, on) {
@@ -1091,15 +1120,19 @@ async function dedupeEmojis(env) {
   st.names = list.map((em) => em.name + "|" + (st.hashes[em.id] || "").slice(-8) + (em.managed ? "|managed" : "") + (em.animated ? "|gif" : ""));
   if (st.checked < list.length) { st.phase = "checking"; await env.USEC.put("emojiDedupe:v1", JSON.stringify(st)); return st; }
   const siteIds = new Set(Object.values((JSON.parse((await env.USEC.get("emojiUpload")) || "{}").ids) || {}));
-  const groups = {};
-  list.forEach((em) => { (groups[st.hashes[em.id]] = groups[st.hashes[em.id]] || []).push(em); });
-  const extra = [];
-  Object.values(groups).forEach((g) => {
-    if (g.length < 2) return;
-    const keep = g.filter((em) => siteIds.has(em.id)).map((em) => em.id);
-    if (!keep.length) keep.push(g.slice().sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1))[0].id);
-    g.forEach((em) => { if (!keep.includes(em.id)) extra.push({ id: em.id, name: em.name }); });
-  });
+  // the same picture: keep the one the site uses, else the newest
+  const extra = [], gone = new Set();
+  const sweep = (keyOf) => {
+    const groups = {};
+    list.filter((em) => !gone.has(em.id) && !em.managed).forEach((em) => { const k = keyOf(em); (groups[k] = groups[k] || []).push(em); });
+    Object.values(groups).forEach((g) => {
+      if (g.length < 2) return;
+      let keep = g.find((em) => siteIds.has(em.id));
+      if (!keep) keep = g.slice().sort((a, b) => (BigInt(a.id) > BigInt(b.id) ? -1 : 1))[0];
+      g.forEach((em) => { if (em.id !== keep.id) { gone.add(em.id); extra.push({ id: em.id, name: em.name }); } });
+    });
+  };
+  sweep((em) => st.hashes[em.id]); // only emojis whose pictures are exactly the same
   st.phase = "deleting"; st.duplicates = extra.length;
   for (const em of extra) {
     if (calls >= 44) break;
@@ -1112,7 +1145,7 @@ async function dedupeEmojis(env) {
   }
   st.left = extra.length - st.deleted.length;
   const after = await discord(env, `/guilds/${GUILD_ID}/emojis`);
-  if (after.ok) { const now = await after.json(); const g2 = {}; now.forEach((em) => { const h = st.hashes[em.id]; if (h) g2[h] = (g2[h] || 0) + 1; }); st.left = Object.values(g2).reduce((s, n) => s + Math.max(0, n - 1), 0); st.remaining = now.length; }
+  if (after.ok) { const now = await after.json(); st.left = now.filter((em) => gone.has(em.id)).length; st.remaining = now.length; }
   st.done = !st.error && st.left === 0;
   if (st.done) st.hashes = {}; // not needed any more
   await env.USEC.put("emojiDedupe:v1", JSON.stringify(st));
@@ -1662,7 +1695,7 @@ async function addHandbookDocsOnce(env) {
 }
 async function unseenPromotion(env, id) {
   const p = JSON.parse((await env.USEC.get("promotions")) || "[]").find((x) => x.discordId === id && !x.seen && x.celebrate);
-  return p ? { id: p.id, to: p.to, from: p.from, by: p.by, at: p.at } : null;
+  return p ? { id: p.id, to: p.to, from: p.from, by: p.by, at: p.at, welcome: !!p.welcome } : null;
 }
 async function loadAll(env, user, perms) {
   const get = async (k) => JSON.parse((await env.USEC.get(k)) || "null");
@@ -1894,7 +1927,7 @@ async function verifyDiscord(publicKeyHex, sigHex, message) {
 function discord(env, path, init = {}) {
   return fetch("https://discord.com/api/v10" + path, {
     ...init,
-    headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json", ...(init.headers || {}) },
+    headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, ...(typeof init.body === "string" ? { "Content-Type": "application/json" } : {}), ...(init.headers || {}) },
   });
 }
 
