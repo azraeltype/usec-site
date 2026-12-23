@@ -135,6 +135,12 @@ window.USEC_RBX = (names) => fetch('/api/roblox?users=' + encodeURIComponent(nam
   names.forEach((n) => { const x = (list || []).find((y) => y.found && String(y.name).toLowerCase() === n.toLowerCase()); rbx[n.toLowerCase()] = x || { found: false }; });
   comp.setState({ rbx }, true);
 }).catch(() => {});
+const postJSON = (url, body, fail) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+  .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || fail); return j; }));
+window.USEC_PROMOTE = (body) => postJSON('/api/manage/promote', body, "Couldn't promote them");
+window.USEC_PROMOSETUP = () => postJSON('/api/manage/promosetup', {}, "Couldn't load Discord settings");
+window.USEC_PROMOCFG = (config) => postJSON('/api/manage/promoconfig', { config }, "Couldn't save settings");
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && comp && comp.state.celebrate) comp.setState({ celebrate: null }, true); });
 window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't send that request"); return j; }));
 function save(kind, payload) {
@@ -201,7 +207,7 @@ const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US'
 window.USEC_LIVE = LIVE;
 const BOOT_AT = Date.now();
 const PAGE_IDS = ['home', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage'];
-const MANAGE_TABS = ['members', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'permissions'];
+const MANAGE_TABS = ['members', 'promotions', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'permissions'];
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
   const page = PAGE_IDS.includes(seg[0]) ? seg[0] : 'home';
@@ -250,9 +256,13 @@ window.__boot = function (Component) {
     if (me.guest && me.shield !== false) return; // shield on: show the sign-in screen
     if (me.guest) me = { guest: true, name: 'Guest', initial: 'G', rank: '' };
     comp.setState({ authed: true, admin: !!me.admin, perms: me.perms || [], me }, true);
+    if (me.promotion && me.promotion.to) { // first visit since their promotion: celebrate once, then it's marked seen
+      fetch('/api/promotion-seen', { method: 'POST' }).catch(() => {});
+      setTimeout(() => { comp.setState({ celebrate: me.promotion }, true); comp.party(); }, 400);
+    }
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook;
       const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
       if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
       else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name

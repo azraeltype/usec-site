@@ -481,7 +481,7 @@ Continue with Discord
 </form>
 <div style="flex: 2 1 460px; min-width: 0">
 <h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Roster</h2>
-<p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Fix anyone showing the wrong Roblox profile by typing their real username and clicking out of the box. Their Discord link from the bot stays as it is, and the bot won't overwrite your fix.</p>
+<p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Changing a rank here swaps their Discord roles quietly. To announce a promotion and celebrate it, use the Promotions tab. Fix anyone showing the wrong Roblox profile by typing their real username and clicking out of the box. Their Discord link from the bot stays as it is, and the bot won't overwrite your fix.</p>
 <sc-if value="{{ noMembersYet }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 48px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No members yet. Add one, or they'll appear after their first Discord sign-in.</p></sc-if>
 <sc-for list="{{ memberRows }}" as="m" hint-placeholder-count="0">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--border)">
@@ -489,7 +489,7 @@ Continue with Discord
 <div style="flex: 1 1 180px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ m.name }} <span style="margin-left: 4px; color: var(--muted); font-size: 13px; font-weight: 500">{{ m.rank }}</span></p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px">{{ m.discordLine }} · since {{ m.joined }}</p></div>
 <sc-if value="{{ m.canSetRbx }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 4px"><label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Roblox<input class="f" style="width: 170px; min-height: 44px" aria-label="{{ m.rbxLabel }}" value="{{ m.rbxVal }}" onBlur="{{ m.setRbx }}" autocomplete="off"></label>
 <span style="font-size: 12px; text-align: right"><sc-if value="{{ m.rbxFound }}" hint-placeholder-val="{{ false }}"><a href="{{ m.rbxProfile }}" target="_blank" rel="noopener" aria-label="{{ m.rbxProfileLabel }}" style="color: var(--text)">✓ Found · View profile ↗</a></sc-if><sc-if value="{{ m.rbxMissing }}" hint-placeholder-val="{{ false }}"><span style="color: var(--muted)">Not found on Roblox, check the spelling</span></sc-if></span></div></sc-if>
-<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Rank<select class="f" style="width: auto; min-height: 44px" value="{{ m.rank }}" onChange="{{ m.setRank }}"><sc-for list="{{ m.rankOpts }}" as="o" hint-placeholder-count="12"><option>{{ o.r }}</option></sc-for></select></label>
+<sc-if value="{{ canRankHere }}" hint-placeholder-val="{{ true }}"><label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Rank<select class="f" style="width: auto; min-height: 44px" value="{{ m.rank }}" onChange="{{ m.setRank }}" aria-label="{{ m.rankLabel }}"><sc-for list="{{ m.rankOpts }}" as="o" hint-placeholder-count="12"><option>{{ o.r }}</option></sc-for></select></label></sc-if>
 <button onClick="{{ m.remove }}" class="gb">Remove</button>
 </div>
 </sc-for>
@@ -539,6 +539,66 @@ Continue with Discord
 </div>
 <sc-if value="{{ hasDone }}" hint-placeholder-val="{{ false }}"><h2 style="margin: 0 0 12px; font-size: 20px; font-weight: 700">Recently decided</h2>
 <sc-for list="{{ doneReqs }}" as="r" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; border-top: 1px solid var(--border)"><span style="min-width: 0"><span style="font-weight: 600">{{ r.label }}</span> <span style="color: var(--muted); font-size: 14px">· {{ r.kindLabel }} from {{ r.by }} · {{ r.when }}</span></span><span style="{{ r.statusPill }}">{{ r.status }}</span></div></sc-for></sc-if>
+</sc-if>
+
+<sc-if value="{{ mPromotions }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; margin-bottom: 56px">
+<form onSubmit="{{ doPromote }}" style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700">Promote a member</h2>
+<label class="lb">Member<select class="f" aria-label="Member to promote" value="{{ pWho }}" onChange="{{ setPWho }}"><sc-for list="{{ pWhoOpts }}" as="o" hint-placeholder-count="6"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
+<sc-if value="{{ pNoMembers }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted); font-size: 14px">Nobody is linked to Discord yet. People appear here once they sign in or the bot syncs the roster.</p></sc-if>
+<label class="lb">New rank<select class="f" aria-label="New rank" value="{{ pRank }}" onChange="{{ setPRank }}"><sc-for list="{{ pRankOpts }}" as="o" hint-placeholder-count="6"><option>{{ o.r }}</option></sc-for></select></label>
+<p style="margin: 0; display: flex; align-items: center; gap: 10px; font-size: 15px"><span class="{{ pFromIcon }}" aria-hidden="true"></span>{{ pFrom }}<span aria-hidden="true" style="color: var(--muted)">→</span><span class="{{ pToIcon }}" aria-hidden="true"></span><b>{{ pRank }}</b></p>
+<p style="margin: -6px 0 0; color: var(--muted); font-size: 13px">{{ pRoleLine }}</p>
+<button type="button" role="switch" aria-checked="{{ pAnnounceOn }}" aria-label="Announce in Discord and celebrate on the site" onClick="{{ togglePAnnounce }}" style="display: flex; gap: 14px; align-items: flex-start; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer"><span aria-hidden="true" style="{{ pSwitchTrack }}"><span style="{{ pSwitchKnob }}"></span></span><span><b>Announce it</b><br><span style="color: var(--muted)">{{ pAnnounceNote }}</span></span></button>
+<sc-if value="{{ pShowPreview }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 18px; border-radius: 18px; background: var(--soft); font-size: 14px"><p style="margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase">{{ pChannelLabel }}</p><p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere">{{ pPreview }}</p></div></sc-if>
+<button type="submit" class="pb">{{ pBtn }}</button>
+<button type="button" onClick="{{ simulate }}" class="gb" style="min-height: 48px">Simulate promotion</button>
+<p style="margin: -8px 0 0; color: var(--muted); font-size: 13px; text-align: center">Shows you the congrats popup and the Discord message. Nothing is changed or posted.</p>
+</form>
+<div style="flex: 1 1 360px; min-width: 0">
+<h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Recent promotions</h2>
+<p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">The member sees the congrats popup once, the first time they open the site after their promotion.</p>
+<sc-if value="{{ noPromos }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 40px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No promotions yet.</p></sc-if>
+<sc-for list="{{ promoRows }}" as="p" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 0; border-top: 1px solid var(--border)">
+<span class="{{ p.icon }}" aria-hidden="true"></span>
+<div style="flex: 1 1 200px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ p.name }} <span style="color: var(--muted); font-weight: 500">{{ p.move }}</span></p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px">{{ p.meta }}</p></div>
+<span style="{{ p.pill }}">{{ p.state }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ isFullAdmin }}" hint-placeholder-val="{{ true }}">
+<h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Promotion settings</h2>
+<p style="margin: 0 0 20px; max-width: 680px; color: var(--muted); font-size: 14px">{{ psNote }}</p>
+<sc-if value="{{ psLoading }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 24px; color: var(--muted)">Loading your Discord channels and roles…</p></sc-if>
+<sc-if value="{{ psReady }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
+<label class="lb">Promotions channel<select class="f" aria-label="Promotions channel" value="{{ psChannel }}" onChange="{{ setPsChannel }}"><sc-for list="{{ psChannelOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.id }}">{{ o.label }}</option></sc-for></select></label>
+<label class="lb">Message<textarea class="f" aria-label="Promotion message" rows="4" style="padding: 12px 16px; min-height: 110px; resize: vertical; line-height: 1.5" onChange="{{ setPsMessage }}">{{ psMessage }}</textarea></label>
+<p style="margin: -8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.6">Fill-ins: <code>{mention}</code> pings them, <code>{name}</code> their name, <code>{rank}</code> the new rank, <code>{oldRank}</code> the old one, <code>{by}</code> who promoted them.</p>
+<button type="button" onClick="{{ resetPsMessage }}" class="gb" style="align-self: flex-start">Use the default message</button>
+</div>
+<div style="flex: 1 1 420px; min-width: 0">
+<h3 style="margin: 0 0 4px; font-size: 17px; font-weight: 700">Roles for each rank</h3>
+<p style="margin: 0 0 12px; color: var(--muted); font-size: 14px">The rank role itself (like Sergeant) is always given. Add the extra roles that come with the rank, like Field Supervisor. When someone moves to another rank, the extra roles of their old rank are taken off.</p>
+<sc-for list="{{ psRankRows }}" as="r" hint-placeholder-count="6">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--border)">
+<span style="flex: 0 0 160px; display: inline-flex; align-items: center; gap: 10px; font-weight: 600"><span class="{{ r.icon }}" aria-hidden="true"></span>{{ r.rank }}</span>
+<div style="flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+<span style="{{ r.basePill }}">{{ r.baseRole }}</span>
+<sc-for list="{{ r.roles }}" as="x" hint-placeholder-count="1"><button type="button" onClick="{{ x.remove }}" aria-label="{{ x.aria }}" style="{{ x.style }}">{{ x.name }} ✕</button></sc-for>
+<select class="f" style="width: auto; min-height: 40px; padding: 0 12px" aria-label="{{ r.addLabel }}" onChange="{{ r.add }}"><sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="4"><option value="{{ o.id }}">{{ o.name }}</option></sc-for></select>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px"><button type="button" onClick="{{ savePs }}" class="pb" style="padding: 0 32px">{{ psSaveLabel }}</button><span style="color: var(--muted); font-size: 14px">{{ psDirtyNote }}</span></div>
+</sc-if>
+</sc-if>
 </sc-if>
 
 <sc-if value="{{ mPermissions }}" hint-placeholder-val="{{ false }}">
@@ -651,6 +711,18 @@ Continue with Discord
 </sc-if>
 
 </main>
+<sc-if value="{{ celebrating }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closeCelebrate }}" style="position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,0.5); backdrop-filter: blur(6px)">
+<div role="dialog" aria-modal="true" aria-labelledby="congrats-title" class="pop" onClick="{{ keepOpen }}" style="width: 100%; max-width: 460px; box-sizing: border-box; padding: 44px 32px 32px; border-radius: 32px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow); text-align: center">
+<span class="{{ celIcon }}" aria-hidden="true" style="width: 88px; height: 88px"></span>
+<p style="margin: 22px 0 8px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase">{{ celKicker }}</p>
+<h2 id="congrats-title" style="margin: 0; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(24px, 6vw, 30px); line-height: 1.3">Congrats on your promotion to {{ celRank }}</h2>
+<p style="margin: 14px 0 28px; color: var(--muted); font-size: 15px">{{ celLine }}</p>
+<button type="button" onClick="{{ closeCelebrate }}" class="pb" style="width: 100%">Thanks</button>
+<sc-if value="{{ celSim }}" hint-placeholder-val="{{ false }}"><p style="margin: 14px 0 0; color: var(--muted); font-size: 13px">This is a simulation. Only you can see it.</p></sc-if>
+</div>
+</div>
+</sc-if>
 <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div role="status" class="toast" style="position: fixed; z-index: 50; left: 50%; bottom: 32px; transform: translateX(-50%); padding: 14px 22px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 12px 40px var(--shadow)">{{ toast }}</div></sc-if>
 <sc-if value="{{ hasGroup }}" hint-placeholder-val="{{ false }}">
 <div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
@@ -785,6 +857,36 @@ Continue with Discord
 <script type="text/x-dc" data-dc-script data-props='{"signInScreen":{"editor":"enum","options":["Sign in","Missing role","Not in server"],"default":"Sign in"},"$preview":{"width":1440,"height":1000}}'>
 class Component extends DCLogic {
   constructor(p) { super(p); this.state = { gateView: null, theme: 'light', hb: 'policy', mt: 'members', members: [{ id: 1, discord: '', roblox: 'Afrokid2002x', rank: 'Division Leader', joined: 'Jan 7, 2026' }, { id: 2, discord: '', roblox: 'DisasterReigns', rank: 'High Command', joined: 'Jan 7, 2026' }, { id: 3, discord: '', roblox: 'Engi4321', rank: 'High Command', joined: 'Jan 7, 2026' }, { id: 4, discord: '', roblox: 'ryancrewmaster', rank: 'Captain', joined: 'Jan 7, 2026' }, { id: 5, discord: '', roblox: 'AzraelType', rank: 'Captain', joined: 'Aug 2, 2026' }, { id: 6, discord: '', roblox: 'Jaku1307', rank: 'Corporal', joined: 'Aug 2, 2026' }, { id: 7, discord: '', roblox: 'ImMagukal', rank: 'Sergeant', joined: 'Sep 23, 2026' }, { id: 8, discord: '', roblox: 'realcjace082', rank: 'Private', joined: 'Aug 2, 2026' }, { id: 9, discord: '', roblox: 'BSM2008', rank: 'Private', joined: 'Aug 2, 2026' }, { id: 10, discord: '', roblox: 'xdeadman12x', rank: 'Private', joined: 'Sep 23, 2026' }, { id: 11, discord: '', roblox: 'smsmsmssdew', rank: 'Private', joined: 'Sep 23, 2026' }, { id: 12, discord: '', roblox: 'maxkillerpro123431', rank: 'Private', joined: 'Sep 23, 2026' }, { id: 13, discord: '', roblox: 'Natethegreat119', rank: 'Private', joined: 'Sep 23, 2026' }, { id: 14, discord: '', roblox: 'pugsforeveryeet', rank: 'Private', joined: 'Aug 2, 2026' }, { id: 15, discord: '', roblox: 'food4less', rank: 'Advisor', joined: 'Sep 23, 2026' }, { id: 16, discord: '', roblox: 'Ooofffmaster123457', rank: 'Advisor', joined: 'Sep 23, 2026' }], extraRules: [], toast: '', authed: false, page: 'home', bf: 'all', bq: '', gf: 'all', gq: '', lf: 'all', sort: 'date' }; }
+  // Confetti for promotions: a canvas over the page for about 3.5 seconds, then it removes itself
+  party() {
+    if (typeof document === 'undefined' || !document.body) return;
+    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    const c = document.createElement('canvas'); c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:70';
+    document.body.appendChild(c);
+    const W = window.innerWidth, H = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    c.width = W * dpr; c.height = H * dpr; const x = c.getContext('2d'); if (!x) { c.remove(); return; } x.scale(dpr, dpr);
+    const cols = ['#f5c542', '#c0c4cc', '#6b7280', '#60a5fa', '#f472b6', '#34d399', '#a78bfa'];
+    const n = W < 600 ? 110 : 190, P = [];
+    for (let i = 0; i < n; i++) {
+      const burst = i < n * 0.6, side = i % 2;
+      P.push(burst
+        ? { x: side ? W * 0.08 : W * 0.92, y: H * 0.78, vx: (side ? 1 : -1) * (3 + Math.random() * (W / 110)), vy: -(8 + Math.random() * (H / 55)), r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35, w: 6 + Math.random() * 6, h: 9 + Math.random() * 9, c: cols[i % cols.length], t0: 0 }
+        : { x: Math.random() * W, y: -20 - Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 2, vy: 1 + Math.random() * 2, r: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.3, w: 5 + Math.random() * 5, h: 8 + Math.random() * 8, c: cols[i % cols.length], t0: 300 });
+    }
+    const start = performance.now(), LIFE = 3600;
+    const step = (now) => {
+      const t = now - start; x.clearRect(0, 0, W, H);
+      x.globalAlpha = t > LIFE - 700 ? Math.max(0, (LIFE - t) / 700) : 1;
+      P.forEach((p) => {
+        if (t < p.t0) return;
+        p.vy += 0.22; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, Math.cos(p.r * 1.7)); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore();
+      });
+      if (t < LIFE) requestAnimationFrame(step); else c.remove();
+    };
+    requestAnimationFrame(step);
+  }
   renderVals() {
     const s = this.state, set = (o) => () => { this.setState(o); try { window.scrollTo(0, 0); } catch (e) {} };
     const solid = 'background: var(--text); color: var(--bg)', line = 'background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--text)', soft = 'background: var(--soft); color: var(--text2)';
@@ -1031,18 +1133,18 @@ class Component extends DCLogic {
     const tierOf = (r) => { const i = RANKS.indexOf(r); return i < 3 ? 'Base rank' : i < 5 ? 'Field supervisor' : i < 6 ? 'High rank' : i < 8 ? 'Command' : i < 10 ? 'Admin' : 'Advisor'; };
     const nameOf = (m) => String(m.roblox || m.discord || 'Member');
     const rslug = (r) => String(r || '').toLowerCase().replace(/[^a-z]/g, '');
-    const mtList = [['members', 'Members & ranks'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['permissions', 'Permissions']];
+    const mtList = [['members', 'Members & ranks'], ['promotions', 'Promotions'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['permissions', 'Permissions']];
     const fullAdmin = s.admin !== false;
     const canArea = (k) => fullAdmin || (k !== 'permissions' && (s.perms || []).includes(k));
     const manage = {
       mTabs: mtList.filter(([k]) => canArea(k)).map(([k, label]) => ({ label: k === 'requests' && (s.requests || []).some((r) => r.status === 'pending') ? label + ' (' + (s.requests || []).filter((r) => r.status === 'pending').length + ')' : label, on: s.mt === k ? 'true' : 'false', style: chip(s.mt === k), go: () => this.setState({ mt: k }) })),
-      isFullAdmin: fullAdmin, mPermissions: s.mt === 'permissions' && fullAdmin, mMembers: s.mt === 'members', mRequests: s.mt === 'requests', mContracts: s.mt === 'contracts', mIntel: s.mt === 'intel', mTreasury: s.mt === 'treasury', mInventory: s.mt === 'inventory', mHandbook: s.mt === 'handbook',
+      isFullAdmin: fullAdmin, mPermissions: s.mt === 'permissions' && fullAdmin, mMembers: s.mt === 'members', mPromotions: s.mt === 'promotions' && canArea('promotions'), mRequests: s.mt === 'requests', mContracts: s.mt === 'contracts', mIntel: s.mt === 'intel', mTreasury: s.mt === 'treasury', mInventory: s.mt === 'inventory', mHandbook: s.mt === 'handbook',
       toast: s.toast, hasToast: !!s.toast,
       rankOptions: RANKS.map((r) => ({ r })), sectionOptions: policy.map((p) => ({ id: p.id, title: p.title })),
       addMember: (e) => { const [o, f] = fields(e); if (!o.discord && !o.roblox) return; this.setState({ members: [...s.members, { id: Date.now(), discord: o.discord, roblox: o.roblox, rank: o.rank || 'Private', joined: today + ', 2026' }] }); f.reset(); say('Added ' + (o.roblox || o.discord)); },
       memberRows: s.members.map((m) => { const rb = (s.rbx || {})[String(m.roblox || '').toLowerCase()]; const av = m.robloxAvatar || (rb && rb.avatar) || '';
         return { ...m, linked: !!m.discordId, notLinked: !m.discordId, discordLine: m.discordId ? (m.discord ? '@' + m.discord + ' · linked to Discord' : 'Linked to Discord') : 'Not linked to Discord yet',
-        canSetRbx: !!m.discordId || (!m.seed && !m.discordId), rbxVal: m.roblox || '', rbxLabel: 'Roblox username for ' + nameOf(m),
+        rankLabel: 'Rank for ' + nameOf(m), canSetRbx: !!m.discordId || (!m.seed && !m.discordId), rbxVal: m.roblox || '', rbxLabel: 'Roblox username for ' + nameOf(m),
         rbxAvatar: av, hasRbxAvatar: !!av, noRbxAvatar: !av, hasDiscAv: !!m.discordAvatar, discAv: m.discordAvatar || '',
         rbxFound: !!(rb && rb.found) || !!m.robloxProfile, rbxMissing: !!(rb && rb.found === false) && !m.robloxProfile, rbxProfile: m.robloxProfile || (rb && rb.profile) || 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || ''),
         rbxProfileLabel: 'View Roblox profile of ' + nameOf(m),
@@ -1193,8 +1295,103 @@ class Component extends DCLogic {
       setBTitle: (e) => setB({ title: e.target.value }), setBRoblox: (e) => setB({ roblox: e.target.value }), setBAlias: (e) => setB({ alias: e.target.value }),
       setBReason: (e) => setB({ reason: e.target.value }), setBAssoc: (e) => setB({ assoc: e.target.value }), saveBounty, closeBForm: () => this.setState({ bDraft: null }),
     };
+    // ---------- Manage → Promotions ----------
+    const LADDER = ['Private', 'Private First Class', 'Corporal', 'Sergeant', 'Deployment Lead', 'Captain', 'High Command', 'Division Leader', 'Administration', 'Inspector', 'Advisor'];
+    const PROMO_RANKS = ['Private', 'Corporal', 'Sergeant', 'Captain', 'High Command', 'Division Leader', 'Inspector', 'Advisor']; // ranks with a Discord role
+    const DEFAULT_MSG = '🎖️ Congratulations {mention} on your promotion to **{rank}**! Promoted from {oldRank} by {by}.';
+    const LIVEP = typeof window !== 'undefined' && !!window.USEC_LIVE;
+    const SAMPLE_SETUP = { rolesOk: true, channelsOk: true, channels: [{ id: '1', name: 'promotions' }, { id: '2', name: 'announcements' }, { id: '3', name: 'general' }],
+      roles: [{ id: 'r1', name: 'Command' }, { id: 'r2', name: 'High Rank' }, { id: 'r3', name: 'Field Supervisor' }, { id: 'r4', name: 'Base Rank' }, { id: 'r5', name: 'Mercenary' }],
+      config: { saved: true, channel: '1', message: DEFAULT_MSG, extra: { Sergeant: ['r3'], Corporal: ['r4'], Private: ['r4'], Captain: ['r2'], 'High Command': ['r1'], 'Division Leader': ['r1'] } } };
+    const setup = s.promoSetup || (LIVEP ? null : SAMPLE_SETUP);
+    if (LIVEP && s.mt === 'promotions' && s.page === 'manage' && fullAdmin && !s.promoSetup && !this._psAsked && window.USEC_PROMOSETUP) {
+      this._psAsked = true;
+      window.USEC_PROMOSETUP().then((res) => this.setState({ promoSetup: res }, true)).catch(() => this.setState({ promoSetup: { failed: true, roles: [], channels: [], config: { channel: '', message: DEFAULT_MSG, extra: {} } } }, true));
+    }
+    const baseCfg = setup ? setup.config || {} : { channel: '', message: DEFAULT_MSG, extra: {} };
+    const cfg = s.psDraft || { channel: baseCfg.channel || baseCfg.guessedChannel || '', message: baseCfg.message || DEFAULT_MSG, extra: baseCfg.extra || {} };
+    const setCfg = (o) => this.setState({ psDraft: { ...(this.state.psDraft || cfg), ...o } }, true);
+    const roleName = (id) => { const r = setup && (setup.roles || []).find((x) => x.id === id); return r ? r.name : 'Unknown role'; };
+    const channels = (setup && setup.channels) || [];
+    const chanName = (id) => { const c = channels.find((x) => x.id === id); return c ? '#' + c.name : ''; };
+    const myRank = (s.me && s.me.rank) || '';
+    const allowedUp = (r) => fullAdmin || LADDER.indexOf(r) < LADDER.indexOf(myRank);
+    const people = s.members.filter((m) => (LIVEP ? m.discordId : true) && m.rank && allowedUp(m.rank));
+    const keyOf = (m) => String(m.discordId || 'm' + m.id);
+    const who = people.find((m) => keyOf(m) === s.pWho) || people[0] || null;
+    const from = who ? who.rank : '';
+    const rankChoices = PROMO_RANKS.filter((r) => r !== from && allowedUp(r));
+    const nextUp = rankChoices.find((r) => LADDER.indexOf(r) > LADDER.indexOf(from)) || rankChoices[0] || '';
+    const to = rankChoices.includes(s.pRank) && s.pWhoFor === (who && keyOf(who)) ? s.pRank : nextUp;
+    const up = !!to && LADDER.indexOf(to) > LADDER.indexOf(from);
+    const announce = up && s.pAnnounce !== false;
+    const fill = (t, v) => String(t).replace(/\{(mention|name|rank|oldRank|by)\}/g, (_, k) => v[k] || '');
+    const whoName = who ? (who.discord ? who.discord : nameOf(who)) : 'Member';
+    const preview = fill(cfg.message || DEFAULT_MSG, { mention: '@' + whoName, name: whoName, rank: to || 'Sergeant', oldRank: from || 'no rank', by: (s.me && s.me.name) || 'AzraelType' });
+    const ex = cfg.extra || {};
+    const gets = [to].concat((ex[to] || []).map(roleName)).filter(Boolean), loses = [from].concat((ex[from] || []).filter((id) => !(ex[to] || []).includes(id)).map(roleName)).filter(Boolean);
+    const track = (on) => 'flex: none; position: relative; width: 46px; height: 28px; margin-top: 1px; border-radius: 999px; transition: background-color .2s; background: ' + (on ? 'var(--text)' : 'var(--border)');
+    const knob = (on) => 'position: absolute; top: 3px; left: ' + (on ? '21px' : '3px') + '; width: 22px; height: 22px; border-radius: 999px; background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s';
+    const when = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
+    const promos = s.promos || [];
+    const celebrate = (c) => { this.setState({ celebrate: c }, true); this.party(); };
+    const dirty = !!s.psDraft;
+    const promoUI = {
+      canRankHere: canArea('promotions'),
+      pWhoOpts: people.map((m) => ({ id: keyOf(m), label: nameOf(m) + ' · ' + m.rank })), pWho: who ? keyOf(who) : '', pNoMembers: !people.length,
+      setPWho: (e) => this.setState({ pWho: e.target.value, pRank: null, pWhoFor: e.target.value }, true),
+      pRankOpts: rankChoices.map((r) => ({ r })), pRank: to, setPRank: (e) => this.setState({ pRank: e.target.value, pWhoFor: who && keyOf(who) }, true),
+      pFrom: from || 'No rank', pFromIcon: 'ri ri-' + rslug(from), pToIcon: 'ri ri-' + rslug(to),
+      pRoleLine: who ? 'Gets ' + gets.join(', ') + (loses.length ? ' · loses ' + loses.join(', ') : '') : '',
+      pAnnounceOn: announce ? 'true' : 'false', pSwitchTrack: track(announce), pSwitchKnob: knob(announce),
+      togglePAnnounce: () => { if (up) this.setState({ pAnnounce: !announce }, true); else say('Moving someone down is never announced'); },
+      pAnnounceNote: !up ? 'Moving someone down only swaps their roles. Nothing is posted.' : announce ? 'Posts the message below' + (cfg.channel ? ' in ' + chanName(cfg.channel) : '') + ' and shows them confetti and a congrats popup next time they open the site.' : 'Only swaps their roles. Nothing is posted and no popup.',
+      pShowPreview: announce, pPreview: preview, pChannelLabel: cfg.channel && !(setup && setup.config && !setup.config.saved && !s.psDraft) ? 'Discord · ' + chanName(cfg.channel) : 'Discord · save Promotion settings below to pick the channel',
+      pBtn: s.promoting ? 'Saving…' : up ? 'Promote to ' + to : to ? 'Change rank to ' + to : 'Promote',
+      doPromote: (e) => {
+        e.preventDefault();
+        if (s.promoting || !who || !to) return;
+        const done = (entry, promosNext) => {
+          this.setState({ promoting: false, members: this.state.members.map((m) => (keyOf(m) === keyOf(who) ? { ...m, rank: to } : m)), promos: promosNext || [entry, ...(this.state.promos || [])], pRank: null }, true);
+        };
+        if (LIVEP && window.USEC_PROMOTE) {
+          this.setState({ promoting: true }, true);
+          window.USEC_PROMOTE({ discordId: who.discordId, rank: to, announce }).then((res) => { done(res.entry, res.promotions); say(res.messageError || (up ? nameOf(who) + ' promoted to ' + to : nameOf(who) + ' is now ' + to)); })
+            .catch((err) => { this.setState({ promoting: false }, true); say((err && err.message) || "Couldn't promote them"); });
+        } else { done({ id: 'p' + Date.now(), name: nameOf(who), from, to, by: (s.me && s.me.name) || 'AzraelType', at: new Date().toISOString(), up, celebrate: announce, seen: !announce, posted: announce && !!cfg.channel }); say(up ? nameOf(who) + ' promoted to ' + to : nameOf(who) + ' is now ' + to); }
+      },
+      simulate: () => celebrate({ to: up ? to : nextUp || 'Sergeant', from, by: (s.me && s.me.name) || 'AzraelType', sim: true }),
+      noPromos: !promos.length,
+      promoRows: promos.slice(0, 15).map((p) => ({ icon: 'ri ri-' + rslug(p.to), name: p.name || 'Member', move: (p.from || 'No rank') + ' → ' + p.to, meta: 'By ' + (p.by || 'Command') + ' · ' + when(p.at) + (p.celebrate ? (p.posted ? ' · posted in Discord' : ' · not posted in Discord') : ' · not announced'),
+        state: !p.celebrate ? 'Quiet' : p.seen ? 'Seen' : 'Not seen yet', pill: pill(p.celebrate && !p.seen ? 'pending' : 'x') })),
+      // settings
+      psLoading: LIVEP && !setup, psReady: !!setup,
+      psNote: setup && setup.failed ? "Couldn't load your Discord server's channels and roles. Check that the bot is in the server, then reopen this tab." : setup && (!setup.rolesOk || !setup.channelsOk) ? "The bot couldn't read some of your server's " + (!setup.rolesOk ? 'roles' : 'channels') + '. Check it has View Channels and Manage Roles.' : 'Where the message goes, what it says, and which Discord roles come with each rank. The bot needs Manage Roles, its role above every rank role, and permission to post in the channel.',
+      psChannel: cfg.channel || '', psChannelOpts: [{ id: '', label: "Don't post in Discord" }].concat(channels.map((c) => ({ id: c.id, label: '#' + c.name }))),
+      setPsChannel: (e) => setCfg({ channel: e.target.value }),
+      psMessage: cfg.message || DEFAULT_MSG, setPsMessage: (e) => setCfg({ message: e.target.value }), resetPsMessage: () => setCfg({ message: DEFAULT_MSG }),
+      psRankRows: PROMO_RANKS.map((r) => {
+        const mine = ex[r] || [];
+        return { rank: r, icon: 'ri ri-' + rslug(r), baseRole: r + ' role', basePill: pill('x'), addLabel: 'Add a role for ' + r,
+          roles: mine.map((id) => ({ name: roleName(id), aria: 'Take ' + roleName(id) + ' off ' + r, style: chip(true) + '; min-height: 36px; padding: 0 14px; font-size: 13px; text-transform: none', remove: () => setCfg({ extra: { ...ex, [r]: mine.filter((x) => x !== id) } }) })),
+          opts: [{ id: '', name: 'Add a role…' }].concat(((setup && setup.roles) || []).filter((x) => !mine.includes(x.id) && !PROMO_RANKS.includes(x.name)).map((x) => ({ id: x.id, name: x.name }))),
+          add: (e) => { const v = e.target.value; if (v) setCfg({ extra: { ...ex, [r]: [...mine, v] } }); } };
+      }),
+      psSaveLabel: s.psSaving ? 'Saving…' : 'Save settings', psDirtyNote: dirty ? 'You have unsaved changes.' : setup && setup.config && !setup.config.saved ? 'Not saved yet. These are guesses from your channel and role names; save to use them.' : 'Saved.',
+      savePs: () => {
+        if (s.psSaving) return;
+        if (LIVEP && window.USEC_PROMOCFG) { this.setState({ psSaving: true }, true); window.USEC_PROMOCFG(cfg).then((res) => { this.setState({ psSaving: false, psDraft: null, promoSetup: { ...setup, config: res.config } }, true); say('Promotion settings saved'); }).catch((err) => { this.setState({ psSaving: false }, true); say((err && err.message) || "Couldn't save settings"); }); }
+        else { this.setState({ psDraft: null, promoSetup: { ...setup, config: cfg } }, true); say('Promotion settings saved'); }
+      },
+      // the congrats popup
+      celebrating: !!s.celebrate, celRank: s.celebrate ? s.celebrate.to : '', celIcon: 'ri ri-' + rslug(s.celebrate && s.celebrate.to),
+      celKicker: 'United Security', celSim: !!(s.celebrate && s.celebrate.sim),
+      celLine: s.celebrate ? (s.celebrate.from ? 'From ' + s.celebrate.from + ' to ' + s.celebrate.to : 'Welcome to ' + s.celebrate.to) + (s.celebrate.by ? ', promoted by ' + s.celebrate.by : '') + '. Keep it up.' : '',
+      closeCelebrate: () => this.setState({ celebrate: null }, true), keepOpen: (e) => e.stopPropagation(),
+    };
+
     // ---------- Manage → Permissions (admins only) ----------
-    const AREAS = [['members', 'Members & ranks'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook']];
+    const AREAS = [['members', 'Members & ranks'], ['promotions', 'Promotions'], ['requests', 'Requests'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook']];
     const pc = s.permsCfg || { byRank: {}, byUser: {} };
     const setPc = (o) => this.setState({ permsCfg: { ...(this.state.permsCfg || pc), ...o } });
     const toggleIn = (list, k) => (list || []).includes(k) ? (list || []).filter((x) => x !== k) : [...(list || []), k];
@@ -1297,7 +1494,7 @@ class Component extends DCLogic {
     };
     const shieldOn = s.shield !== false;
     return {
-      ...manage, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
+      ...manage, ...promoUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',

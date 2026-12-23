@@ -133,13 +133,22 @@ export default {
         const latest = (JSON.parse((await env.USEC.get("roster")) || "[]")).concat(signins).find((m) => m.discordId === user.id);
         if (latest) { user.name = latest.nick || user.name; user.avatar = latest.discordAvatar || user.avatar; user.rank = latest.rank || user.rank; user.handle = latest.discord || user.handle; user.roblox = latest.roblox; }
       }
-      return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
+      return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user), promotion: await unseenPromotion(env, user.id) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
     if (path.startsWith("/api/")) {
       // With the shield off, visitors may read the site (never change it)
       const guestOk = !user && req.method === "GET" && (path === "/api/data" || path === "/api/roblox") && !(await shieldOn(env));
       if (!user && !guestOk) return Response.json({ error: "sign in first" }, { status: 401 });
+
+      // The congrats popup shows once: it's marked seen as soon as the site shows it
+      if (path === "/api/promotion-seen" && req.method === "POST") {
+        if (!user) return Response.json({ error: "sign in first" }, { status: 401 });
+        const list = JSON.parse((await env.USEC.get("promotions")) || "[]");
+        let changed = false; list.forEach((p) => { if (p.discordId === user.id && !p.seen) { p.seen = true; changed = true; } });
+        if (changed) await env.USEC.put("promotions", JSON.stringify(list));
+        return Response.json({ ok: true });
+      }
 
       if (path === "/api/data" && req.method === "GET") return Response.json(await loadAll(env, user, await permsFor(env, user)));
 
@@ -221,9 +230,16 @@ export default {
           await env.USEC.put("permissions", JSON.stringify(cleanPermConfig(body.config)));
           return Response.json({ ok: true, config: await getPermConfig(env) });
         }
-        if (kind === "promote") {
-          const ok = await setRank(env, body.discordId, body.rank);
-          return Response.json(ok ? { ok: true } : { error: "Couldn't change roles. Is the bot's role above the rank roles?" }, { status: ok ? 200 : 400 });
+        if (kind === "promote") { // { discordId, rank, announce }
+          const out = await promote(env, { userId: String(body.discordId || ""), rankName: body.rank, by: user.name || "Command", announce: body.announce === true, limitRank: user.admin ? null : await currentRank(env, user) });
+          if (out.error) return Response.json({ error: out.error }, { status: 400 });
+          return Response.json({ ok: true, entry: out.entry, messageError: out.messageError, promotions: JSON.parse((await env.USEC.get("promotions")) || "[]").slice(0, 30) });
+        }
+        if (kind === "promosetup") return Response.json(await promoSetup(env));
+        if (kind === "promoconfig") { // full admins only (not in AREA_OF)
+          const cfg = cleanPromoConfig(body.config || {});
+          await env.USEC.put("promoconfig", JSON.stringify(cfg));
+          return Response.json({ ok: true, config: cfg });
         }
         if (kind === "requests") { // { id, status: "approved" | "denied" }
           if (!["approved", "denied"].includes(body.status)) return Response.json({ error: "bad status" }, { status: 400 });
@@ -380,8 +396,8 @@ async function clearBoardsOnce(env) {
 
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
-const AREAS = ["members", "requests", "contracts", "intel", "treasury", "inventory", "handbook"];
-const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "members", rbxnames: "members", inventory: "inventory", requests: "requests" };
+const AREAS = ["members", "promotions", "requests", "contracts", "intel", "treasury", "inventory", "handbook"];
+const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", rbxnames: "members", inventory: "inventory", requests: "requests" };
 async function getPermConfig(env) {
   try { const c = JSON.parse((await env.USEC.get("permissions")) || "{}"); return { byRank: c.byRank || {}, byUser: c.byUser || {} }; } catch (e) { return { byRank: {}, byUser: {} }; }
 }
@@ -474,6 +490,10 @@ function cleanRequest(kind, d) {
   return { error: "Unknown request type." };
 }
 
+async function unseenPromotion(env, id) {
+  const p = JSON.parse((await env.USEC.get("promotions")) || "[]").find((x) => x.discordId === id && !x.seen && x.celebrate);
+  return p ? { id: p.id, to: p.to, from: p.from, by: p.by, at: p.at } : null;
+}
 async function loadAll(env, user, perms) {
   const get = async (k) => JSON.parse((await env.USEC.get(k)) || "null");
   const synced = (await get("roster")) || [], signins = (await get("signins")) || [], ov = await getOverrides(env);
@@ -484,6 +504,7 @@ async function loadAll(env, user, perms) {
     // admins see every request; everyone else only their own
     requests: user && !user.guest ? ((await get("requests")) || []).filter((r) => user.admin || (perms || []).includes("requests") || (r.by && r.by.id === user.id)).slice(0, 200) : [],
     permissions: user && user.admin ? await getPermConfig(env) : undefined,
+    promotions: user && (user.admin || (perms || []).includes("promotions")) ? ((await get("promotions")) || []).slice(0, 30) : undefined,
     shield: await shieldOn(env),
     roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet").map(fix),
     rosterFull: synced.length > 0,
@@ -552,24 +573,95 @@ async function interactions(req, env) {
     const target = opts.member;
     const to = RANKS.find((r) => r.name === opts.rank);
     if (!to) return reply("Unknown rank.");
-    if (!(await setRank(env, target, to.name))) return reply("I couldn't change roles. Make sure my bot role is ABOVE the rank roles and has Manage Roles.");
-    return reply(`🎖️ <@${target}> is now **${to.name}**.`, false);
+    const out = await promote(env, { userId: target, rankName: to.name, by: who.nick || who.user.global_name || who.user.username, announce: true, limitRank: ADMIN_USER_IDS.includes(who.user.id) ? null : rank });
+    if (out.error) return reply(out.error);
+    return reply(`🎖️ <@${target}> is now **${to.name}**.` + (out.messageError ? "\n" + out.messageError : ""), false);
   }
   return reply("Unknown command.");
 }
 
-async function setRank(env, userId, rankName) {
-  const to = RANKS.find((r) => r.name === rankName);
-  if (!to || !userId) return false;
-  const mRes = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`);
-  if (!mRes.ok) return false;
-  const m = await mRes.json();
-  const rankRoles = RANKS.map((r) => r.role);
-  const roles = m.roles.filter((id) => !rankRoles.includes(id)).concat(to.role);
-  const res = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
-  if (res.ok) await syncRoster(env);
-  return res.ok;
+// ---------- Promotions ----------
+// Low to high. A move up this list is a promotion.
+const LADDER = ["Private", "Private First Class", "Corporal", "Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector", "Advisor"];
+// Rank groups, used to guess the extra Discord role that comes with each rank (e.g. "Field Supervisor" for Sergeant)
+const RANK_GROUP = { Private: "Base rank", Corporal: "Base rank", Sergeant: "Field supervisor", Captain: "High rank", "High Command": "Command", "Division Leader": "Command" };
+const DEFAULT_PROMO_MSG = "🎖️ Congratulations {mention} on your promotion to **{rank}**! Promoted from {oldRank} by {by}.";
+const isId = (x) => /^\d{5,25}$/.test(String(x || ""));
+async function getPromoConfig(env) {
+  let c = {};
+  try { c = JSON.parse((await env.USEC.get("promoconfig")) || "{}"); } catch (e) {}
+  return { saved: !!c.message, channel: isId(c.channel) ? String(c.channel) : "", message: typeof c.message === "string" && c.message.trim() ? c.message : DEFAULT_PROMO_MSG, extra: c.extra && typeof c.extra === "object" ? c.extra : null };
 }
+function cleanPromoConfig(b) {
+  const extra = {};
+  RANKS.forEach((r) => { const l = b && b.extra && b.extra[r.name]; if (Array.isArray(l)) extra[r.name] = [...new Set(l.map(String).filter(isId))].slice(0, 10); });
+  return { channel: isId(b && b.channel) ? String(b.channel) : "", message: String((b && b.message) || DEFAULT_PROMO_MSG).replace(/\r/g, "").slice(0, 1500), extra };
+}
+// Before the extra roles have been saved once, guess them from role names in the server
+function guessExtra(roles) {
+  const norm = (s) => String(s).toLowerCase().replace(/[^a-z]/g, "");
+  const out = {};
+  RANKS.forEach((r) => { const g = RANK_GROUP[r.name]; const hit = g && roles.find((x) => norm(x.name) === norm(g) || norm(x.name) === norm(g) + "s"); out[r.name] = hit ? [hit.id] : []; });
+  return out;
+}
+async function guildRoles(env) {
+  const r = await discord(env, `/guilds/${GUILD_ID}/roles`);
+  if (!r.ok) return null;
+  return (await r.json()).filter((x) => x.id !== GUILD_ID && !x.managed).sort((a, b) => b.position - a.position).map((x) => ({ id: x.id, name: x.name, color: x.color }));
+}
+async function promoSetup(env) {
+  const cfg = await getPromoConfig(env);
+  const roles = await guildRoles(env);
+  const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
+  const channels = cr.ok ? (await cr.json()).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).map((c) => ({ id: c.id, name: c.name })) : null;
+  if (!cfg.extra) cfg.extra = roles ? guessExtra(roles) : {};
+  if (!cfg.channel && channels) { const g = channels.find((c) => /promot/i.test(c.name)); if (g) cfg.guessedChannel = g.id; }
+  return { roles: roles || [], channels: channels || [], config: cfg, rolesOk: !!roles, channelsOk: !!channels };
+}
+const fillPromo = (t, v) => String(t).replace(/\{(mention|name|rank|oldRank|by)\}/g, (_, k) => v[k] || "");
+// Change someone's rank: swap the rank role and its extra roles, save it, and (when announcing) post in Discord
+// and celebrate on the website. limitRank: someone who isn't a full admin can only work below their own rank.
+async function promote(env, { userId, rankName, by, announce, limitRank }) {
+  const to = RANKS.find((r) => r.name === rankName);
+  if (!to || !isId(userId)) return { error: "Pick a member and a rank." };
+  const mRes = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`);
+  if (!mRes.ok) return { error: "That member isn't in the Discord server." };
+  const m = await mRes.json();
+  const from = rankOf(m.roles);
+  if (from === to.name) return { error: "They're already " + to.name + "." };
+  if (limitRank) {
+    const mine = LADDER.indexOf(limitRank);
+    if (LADDER.indexOf(to.name) >= mine || (from && LADDER.indexOf(from) >= mine)) return { error: "You can only promote people to ranks below your own." };
+  }
+  const cfg = await getPromoConfig(env);
+  let extra = cfg.extra;
+  if (!extra) { const roles = await guildRoles(env); extra = roles ? guessExtra(roles) : {}; }
+  const allExtra = Object.values(extra).flat(), rankRoles = RANKS.map((r) => r.role);
+  const roles = [...new Set(m.roles.filter((id) => !rankRoles.includes(id) && !allExtra.includes(id)).concat(to.role, extra[to.name] || []))];
+  const res = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
+  if (!res.ok) return { error: "Couldn't change their Discord roles. In Server Settings → Roles, drag the bot's role above the rank roles, and give it Manage Roles." };
+  // update the saved roster right away; the 15-minute sync fills in the rest
+  for (const key of ["roster", "signins"]) {
+    const list = JSON.parse((await env.USEC.get(key)) || "[]");
+    let hit = false; list.forEach((x) => { if (x.discordId === userId) { x.rank = to.name; hit = true; } });
+    if (hit) await env.USEC.put(key, JSON.stringify(list));
+  }
+  const name = m.nick || m.user.global_name || m.user.username;
+  const up = LADDER.indexOf(to.name) > LADDER.indexOf(from);
+  announce = announce && up; // moving someone down is never announced or celebrated
+  const entry = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), discordId: userId, name, from: from || "", to: to.name, by: by || "", at: new Date().toISOString(), up, celebrate: !!announce, seen: !announce, posted: false };
+  let messageError = "";
+  if (announce && cfg.channel) {
+    const content = fillPromo(cfg.message, { mention: `<@${userId}>`, name, rank: to.name, oldRank: from || "no rank", by: by || "Command" }).slice(0, 2000);
+    const pr = await discord(env, `/channels/${cfg.channel}/messages`, { method: "POST", body: JSON.stringify({ content, allowed_mentions: { users: [userId] } }) });
+    entry.posted = pr.ok;
+    if (!pr.ok) messageError = "Roles changed, but the bot couldn't post in the promotions channel. Give it View Channel and Send Messages there.";
+  } else if (announce) messageError = "Roles changed. No promotions channel is set, so nothing was posted in Discord.";
+  const list = JSON.parse((await env.USEC.get("promotions")) || "[]");
+  await env.USEC.put("promotions", JSON.stringify([entry, ...list].slice(0, 100)));
+  return { ok: true, entry, messageError };
+}
+
 
 async function verifyDiscord(publicKeyHex, sigHex, message) {
   const hex = (h) => new Uint8Array(h.match(/.{2}/g).map((b) => parseInt(b, 16)));
