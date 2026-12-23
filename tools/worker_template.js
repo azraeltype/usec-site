@@ -625,6 +625,10 @@ export default {
       const one = async (k) => { const st = JSON.parse((await env.USEC.get("forum:" + k)) || "{}"); return { forum: st.type === 15 || st.type === 16, posts: Object.keys(st.items || {}).length, comments: Object.values(st.comments || {}).reduce((n, m) => n + Object.keys(m).length, 0), allPosted: !!st.done, problem: st.error || "", lastRun: st.at || null }; };
       return Response.json({ goi: await one("goi"), bounty: await one("bounty"), sampleTransactionSent: await env.USEC.get("sampleTx:v1") });
     }
+    if (path === "/graphics-status") { // the one-time post of the ad graphics to the storage channel
+      if (ctx && ctx.waitUntil) ctx.waitUntil(postGraphicsOnce(env).catch(() => {}));
+      return Response.json(JSON.parse((await env.USEC.get("gfxPost:v1")) || '{"done":false}'));
+    }
     if (path === "/emoji-status") {
       if (ctx && ctx.waitUntil) ctx.waitUntil(uploadEmojis(env).catch(() => {}));
       const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}");
@@ -646,12 +650,43 @@ export default {
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
     await sampleTransactionOnce(env).catch(() => {});
+    await postGraphicsOnce(env).catch(() => {});
     await forumSync(env, "goi").catch(() => {});
     await forumSync(env, "bounty").catch(() => {});
     const full = await syncRoster(env);
     if (!full) { await refreshKnown(env); await linkByName(env); }
   },
 };
+
+// ---------- Ad graphics → the storage channel, once ----------
+// Posts the 10 ad graphics from the Assets page as two messages (Careers, USEC Priority) to the first text channel
+// with "storage" in its name. Keeps trying every 15 minutes until both are sent; /graphics-status shows how it went.
+const GRAPHICS = [
+  ["Careers", [["usec-careers-1-now-hiring.png", "35e658b66e18e07404d95a8df80f549f"], ["usec-careers-2-requirements.png", "088f54b88b4d5f60ac91b0f6ce197a4b"], ["usec-careers-3-banner.png", "c058de2d5ffbf34f6b68bbe19f5c0912"], ["usec-careers-4-story.png", "05262754e6c2677e025e56fa1fff18fc"], ["usec-careers-5-terms.png", "3eadc0acee17e426401b30c7e76aa802"]]],
+  ["USEC Priority", [["usec-priority-1-membership.png", "fe77631f20109fb9090e517420a3d4ad"], ["usec-priority-2-savings.png", "75153639def55f7a7f0a9ed83e4333a1"], ["usec-priority-3-banner.png", "c377e7c1eebe5db8a1aac73a3e356ea9"], ["usec-priority-4-story.png", "ab47cf057f45736d06d7dd33bcd749a7"], ["usec-priority-5-card.png", "d2c3d993d87cac67963a08fc83b0bbfa"]]],
+];
+async function postGraphicsOnce(env) {
+  const st = JSON.parse((await env.USEC.get("gfxPost:v1")) || "{}");
+  if (st.done) return st;
+  st.sent = st.sent || []; st.at = new Date().toISOString(); st.error = "";
+  const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
+  if (!cr.ok) { st.error = "Couldn't list the server's channels (" + cr.status + ")."; await env.USEC.put("gfxPost:v1", JSON.stringify(st)); return st; }
+  const ch = (await cr.json()).filter((c) => (c.type === 0 || c.type === 5) && /storage/i.test(c.name)).sort((a, b) => a.position - b.position)[0];
+  if (!ch) { st.error = "No text channel with \"storage\" in its name."; await env.USEC.put("gfxPost:v1", JSON.stringify(st)); return st; }
+  st.channel = "#" + ch.name;
+  for (const [title, files] of GRAPHICS) {
+    if (st.sent.includes(title)) continue;
+    const form = new FormData();
+    form.append("payload_json", JSON.stringify({ content: "**" + title + " ad graphics** · " + files.length + " images from the website's Assets page (Manage → Assets → Ad graphics)", allowed_mentions: { parse: [] }, attachments: files.map(([name], i) => ({ id: i, filename: name })) }));
+    files.forEach(([name, id], i) => { const a = ASSETS[id]; if (a) form.append("files[" + i + "]", new Blob([Uint8Array.from(atob(a[1]), (c) => c.charCodeAt(0))], { type: a[0] }), name); });
+    const r = await fetch(`https://discord.com/api/v10/channels/${ch.id}/messages`, { method: "POST", headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` }, body: form });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); st.error = (r.status === 403 ? "The bot can't post in " + st.channel + ". Give it View Channel, Send Messages and Attach Files there." : (j.message || "Discord said no") + " (" + r.status + ")"); break; }
+    st.sent.push(title);
+  }
+  st.done = st.sent.length === GRAPHICS.length;
+  await env.USEC.put("gfxPost:v1", JSON.stringify(st));
+  return st;
+}
 
 // ---------- The bank balance ----------
 // Money the group had before the ledger began isn't a ledger entry, so it's kept as a starting balance.
