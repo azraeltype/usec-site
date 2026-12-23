@@ -818,6 +818,27 @@ Continue with Discord
 <button type="button" onClick="{{ syncNow }}" class="gb" style="white-space: nowrap">{{ syncLabel }}</button>
 </div>
 <sc-if value="{{ hasSyncNote }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 16px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--soft); font-size: 14px">{{ syncNote }}</p></sc-if>
+<h3 style="margin: 36px 0 4px; font-size: 18px; font-weight: 700">Discord channels</h3>
+<p style="margin: 0 0 16px; max-width: 680px; color: var(--muted); font-size: 14px">Where the site posts. Each message is a clean Discord container with a link back here. The bot needs View Channel and Send Messages in each.</p>
+<sc-if value="{{ feedsLoading }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted)">Loading your Discord channels…</p></sc-if>
+<sc-if value="{{ feedsReady }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; border-radius: 24px; background: var(--surface); border: 1px solid var(--border); overflow: hidden">
+<sc-for list="{{ feedRows }}" as="f" hint-placeholder-count="4"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 18px 22px; border-bottom: 1px solid var(--border)">
+<div style="flex: 1 1 240px; min-width: 0"><p style="margin: 0; font-weight: 600"><svg class="ic" aria-hidden="true"><use href="{{ f.icon }}"/></svg>{{ f.label }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px">{{ f.desc }}</p><sc-if value="{{ f.hasErr }}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 0 0; font-size: 13px; font-weight: 600">Last problem: {{ f.err }}</p></sc-if></div>
+<select class="f" aria-label="{{ f.aria }}" value="{{ f.value }}" onChange="{{ f.pick }}" style="width: auto; min-width: 200px; min-height: 44px"><sc-for list="{{ f.opts }}" as="o" hint-placeholder-count="5"><option value="{{ o.id }}">{{ o.name }}</option></sc-for></select>
+<button type="button" onClick="{{ f.test }}" aria-label="{{ f.lTest }}" class="gb">Send a test</button>
+</div></sc-for>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 18px 22px"><button type="button" onClick="{{ saveFeeds }}" class="pb" style="padding: 0 28px">Save channels</button><span style="color: var(--muted); font-size: 14px">{{ feedsNote }}</span></div>
+</div></sc-if>
+</sc-if>
+
+<sc-if value="{{ mAudit }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-bottom: 12px"><input class="f" aria-label="Search the audit log" placeholder="Search by person, action or detail" value="{{ audQ }}" onChange="{{ setAudQ }}" autocomplete="off" style="flex: 1 1 260px; min-height: 46px; border-radius: 999px; padding: 0 20px"><span style="color: var(--muted); font-size: 13px">{{ audCount }}</span></div>
+<div role="group" aria-label="Audit categories" style="display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 20px"><sc-for list="{{ audChips }}" as="c" hint-placeholder-count="8"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}; min-height: 36px; padding: 0 14px; font-size: 13px">{{ c.label }} <span style="margin-left: 4px; font-weight: 500; opacity: .7">{{ c.n }}</span></button></sc-for></div>
+<sc-if value="{{ audNone }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 40px 24px; border-radius: 22px; background: var(--soft); color: var(--muted); text-align: center">Nothing here yet. Changes made on the site show up here.</p></sc-if>
+<ol style="list-style: none; margin: 0; padding: 0; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); overflow: hidden"><sc-for list="{{ audRows }}" as="a" hint-placeholder-count="3"><li style="display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; border-bottom: 1px solid var(--border)">
+<span aria-hidden="true" style="flex: none; width: 36px; height: 36px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--soft)"><svg class="ic" style="margin: 0"><use href="{{ a.icon }}"/></svg></span>
+<div style="flex: 1; min-width: 0"><p style="margin: 0; font-weight: 600">{{ a.action }}</p><sc-if value="{{ a.hasDetail }}" hint-placeholder-val="{{ true }}"><p style="margin: 2px 0 0; color: var(--text2); font-size: 14px; overflow-wrap: anywhere">{{ a.detail }}</p></sc-if><p style="margin: 4px 0 0; color: var(--muted); font-size: 13px">{{ a.who }} · <time title="{{ a.whenFull }}">{{ a.when }}</time></p></div>
+</li></sc-for></ol>
 </sc-if>
 
 <sc-if value="{{ mAssets }}" hint-placeholder-val="{{ false }}">
@@ -1057,7 +1078,7 @@ class Component extends DCLogic {
     const pill = (k) => 'display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; text-transform: capitalize; white-space: nowrap; ' + (tone[k] || soft);
     const chip = (on) => 'min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; text-transform: capitalize; white-space: nowrap; ' + (on ? 'background: var(--surface); color: var(--text); box-shadow: 0 1px 3px var(--shadow)' : 'background: transparent; color: var(--muted)');
     // Who can open what: admins everything; visitors (shield off) can read pages; everyone else by their permissions
-    const MANAGE_AREAS = ['members', 'promotions', 'promosettings', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings'];
+    const MANAGE_AREAS = ['members', 'promotions', 'promosettings', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit'];
     const isAdmin = s.admin !== false;
     const has = (k) => isAdmin || (!!(s.me && s.me.guest) && k.indexOf('view:') === 0) || (s.perms || []).includes(k);
     const anyManage = isAdmin || MANAGE_AREAS.some((a) => (s.perms || []).includes(a));
@@ -1313,16 +1334,16 @@ class Component extends DCLogic {
       ['Operations', [['requests', 'Requests', 'Bounty requests and intel reports from mercenaries, waiting for a decision.'], ['contracts', 'Contracts', 'Post, complete and remove contracts.'], ['intel', 'Intel', 'Groups on the watchlist: threat, activity and details.']]],
       ['Finance', [['treasury', 'Treasury', 'The bank ledger. Entries are logged on the Treasury page; remove them here.'], ['inventory', 'Inventory', 'Items, prices and stock.']]],
       ['Content', [['handbook', 'Handbook', 'Policies and regulations, edited right on the Handbook page.'], ['assets', 'Assets', 'Every image, icon, font and colour the site uses, ready to download or link.']]],
-      ['Admin', [['settings', 'Site settings', 'The sign-in shield and syncing ranks from Discord.'], ['permissions', 'Permissions', 'Choose what each rank, or one person, can manage, do and open.']]],
+      ['Admin', [['settings', 'Site settings', 'The sign-in shield, syncing ranks from Discord, and the Discord channels the site posts to.'], ['audit', 'Audit log', 'Everything that changed on the site: who did it and when. Also posted to your website-audit channel.'], ['permissions', 'Permissions', 'Choose what each rank, or one person, can manage, do and open.']]],
     ];
     const fullAdmin = s.admin !== false;
     const canArea = (k) => fullAdmin || (k !== 'permissions' && (s.perms || []).includes(k));
     const canTab = (k) => k === 'promotions' ? canArea('promotions') || canArea('promosettings') : canArea(k);
-    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ members: 'operator', promotions: 'promote', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: k === 'requests' && pendingN > 0, badge: String(pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
+    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ audit: 'search', members: 'operator', promotions: 'promote', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: k === 'requests' && pendingN > 0, badge: String(pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
     const curTab = MGROUPS.flatMap(([g, items]) => items.map((x) => [g, ...x])).find((x) => x[1] === s.mt) || ['People', 'members', 'Members & ranks', ''];
     const manage = {
       mGroups, mSelOpts: mGroups.flatMap((g) => g.items.map((t) => ({ key: t.key, selLabel: g.label + ' · ' + t.selLabel }))), mtVal: s.mt || 'members', pickMt: (e) => this.setState({ mt: e.target.value }), mGroupLabel: curTab[0], mTitle: curTab[2], mBlurb: curTab[3],
-      mSettings: s.mt === 'settings' && canArea('settings'), mAssets: s.mt === 'assets' && canArea('assets'), canSync: canArea('settings'), canPromoSettings: canArea('promosettings'),
+      mSettings: s.mt === 'settings' && canArea('settings'), mAudit: s.mt === 'audit' && canArea('audit'), mAssets: s.mt === 'assets' && canArea('assets'), canSync: canArea('settings'), canPromoSettings: canArea('promosettings'),
       isFullAdmin: fullAdmin, mPermissions: s.mt === 'permissions' && fullAdmin, mMembers: s.mt === 'members' && canArea('members'), mPromotions: s.mt === 'promotions' && canTab('promotions'), pCanPromote: canArea('promotions'), mRequests: s.mt === 'requests', mContracts: s.mt === 'contracts', mIntel: s.mt === 'intel', mTreasury: s.mt === 'treasury', mInventory: s.mt === 'inventory', mHandbook: s.mt === 'handbook',
       toast: s.toast, hasToast: !!s.toast,
       rankOptions: RANKS.map((r) => ({ r })), sectionOptions: policy.map((p) => ({ id: p.id, title: p.title })),
@@ -1812,10 +1833,41 @@ class Component extends DCLogic {
       aCount: ASSETS.length + FONTS.length + COLOURS.length + uploads.length,
     };
 
+    // ---------- Manage → Site settings: Discord feed channels; Manage → Audit log ----------
+    const LIVEF = typeof window !== 'undefined' && !!window.USEC_LIVE;
+    const FEEDS = [['transactions', 'Transactions', 'Every income and outcome logged on the Treasury page', 'treasury'], ['goi', 'GOI feed', 'New groups of interest, and changes to threat or activity', 'intel'], ['bounty', 'Bounty feed', 'New contracts, and contracts marked completed', 'bounty'], ['audit', 'Website audit', 'Every change made on the site', 'search']];
+    if (LIVEF && s.page === 'manage' && s.mt === 'settings' && canArea('settings') && !s.feedSetup && !this._feedAsked && window.USEC_FEEDSETUP) {
+      this._feedAsked = true;
+      window.USEC_FEEDSETUP().then((r) => this.setState({ feedSetup: r }, true)).catch(() => this.setState({ feedSetup: { failed: true, channels: [], config: {}, errors: {} } }, true));
+    }
+    if (LIVEF && s.page === 'manage' && s.mt === 'audit' && this._audFor !== (s.mt + s.page + (s.audTick || 0)) && window.USEC_AUDIT) {
+      this._audFor = s.mt + s.page + (s.audTick || 0);
+      window.USEC_AUDIT().then((r) => this.setState({ auditLog: r.audit }, true)).catch(() => {});
+    }
+    if (s.mt !== 'audit' && this._audFor) this._audFor = null;
+    const fs0 = s.feedSetup || (LIVEF ? null : { channels: [{ id: '11', name: 'transactions' }, { id: '12', name: 'goi-feed' }, { id: '13', name: 'bounty-feed' }, { id: '14', name: 'website-audit' }], config: { transactions: '11', goi: '12', bounty: '13', audit: '14' }, saved: true, errors: {} });
+    const fCfg = s.feedDraft || (fs0 ? fs0.config : {});
+    const AUD_CATS = [['all', 'All'], ['people', 'People'], ['operations', 'Operations'], ['intel', 'Intel'], ['finance', 'Finance'], ['content', 'Content'], ['settings', 'Settings'], ['signin', 'Sign-ins']];
+    const audAll = s.auditLog || (LIVEF ? [] : [{ id: 'a1', at: new Date(Date.now() - 120000).toISOString(), cat: 'finance', by: { name: 'ImMagukal' }, action: 'Logged income', detail: 'Shotgun sale · $6,500' }, { id: 'a2', at: new Date(Date.now() - 3600000).toISOString(), cat: 'people', by: { name: 'AzraelType' }, action: 'Promoted CplGuy', detail: 'Corporal → Sergeant (announced)' }, { id: 'a3', at: new Date(Date.now() - 7200000).toISOString(), cat: 'signin', by: { name: 'DisasterReigns' }, action: 'Signed in', detail: 'High Command' }]);
+    const audCat = s.audCat || 'all', audQ = String(s.audQ || '').toLowerCase().trim();
+    const audRows = audAll.filter((a) => (audCat === 'all' || a.cat === audCat) && (!audQ || (a.action + ' ' + a.detail + ' ' + (a.by && a.by.name)).toLowerCase().includes(audQ)));
+    const audIcon = (c) => ({ people: 'operator', operations: 'bounty', finance: 'treasury', content: 'handbook', settings: 'settings', signin: 'verified', intel: 'intel' })[c] || 'shield';
+    const auditUI = {
+      feedRows: FEEDS.map(([k, label, desc, icon]) => ({ key: k, label, desc, icon: '#ic-' + icon, value: fCfg[k] || '', aria: label + ' channel', err: ((fs0 && fs0.errors) || {})[k] || '', hasErr: !!((fs0 && fs0.errors) || {})[k],
+        opts: [{ id: '', name: "Don't post" }].concat(((fs0 && fs0.channels) || []).map((c) => ({ id: c.id, name: '#' + c.name }))),
+        pick: (e) => this.setState({ feedDraft: { ...(this.state.feedDraft || fCfg), [k]: e.target.value } }, true),
+        test: () => { if (!(LIVEF && window.USEC_FEEDTEST)) { say('Test messages are sent from the live site'); return; } window.USEC_FEEDTEST(k).then(() => say('Test message sent to ' + label)).catch((err) => say((err && err.message) || "Couldn't send the test")); }, lTest: 'Send a test message to the ' + label + ' channel' })),
+      feedsLoading: LIVEF && !fs0, feedsReady: !!fs0, feedsNote: fs0 && fs0.failed ? "Couldn't load your Discord channels. Check the bot is in the server." : fs0 && !fs0.saved ? 'Not saved yet. These are guesses from your channel names; save to use them.' : s.feedDraft ? 'You have unsaved changes.' : 'Saved.',
+      saveFeeds: () => { if (LIVEF && window.USEC_FEEDS) window.USEC_FEEDS(fCfg).then((r) => { this.setState({ feedDraft: null, feedSetup: { ...fs0, config: r.config, saved: true } }, true); say('Feed channels saved'); }).catch((err) => say((err && err.message) || "Couldn't save")); else { this.setState({ feedDraft: null, feedSetup: { ...fs0, config: fCfg, saved: true } }, true); say('Feed channels saved'); } },
+      audChips: AUD_CATS.map(([k, l]) => ({ label: l, n: k === 'all' ? audAll.length : audAll.filter((a) => a.cat === k).length, on: audCat === k ? 'true' : 'false', style: chip(audCat === k), go: () => this.setState({ audCat: k }, true) })),
+      audQ: s.audQ || '', setAudQ: (e) => this.setState({ audQ: e.target.value }, true),
+      audRows: audRows.slice(0, 200).map((a) => ({ id: a.id, icon: '#ic-' + audIcon(a.cat), action: a.action, detail: a.detail, hasDetail: !!a.detail, who: (a.by && a.by.name) || 'The site', when: (() => { const t = new Date(a.at).getTime(), sec = Math.round((Date.now() - t) / 1000); return sec < 45 ? 'just now' : sec < 3600 ? Math.round(sec / 60) + ' min ago' : sec < 86400 ? Math.round(sec / 3600) + ' h ago' : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); })(), whenFull: new Date(a.at).toLocaleString('en-US') })),
+      audNone: !audRows.length, audCount: audRows.length + ' of ' + audAll.length,
+    };
     // ---------- Manage → Permissions (admins only) ----------
     const PERM_RANKS = ['Division Leader', 'High Command', 'Inspector', 'Captain', 'Sergeant', 'Corporal', 'Private', 'Advisor']; // ranks with a Discord role
     const PGROUPS = [
-      ['Manage sections', 'Which parts of Manage they can open and change.', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly, add people'], ['promotions', 'Promotions', 'Promote people below their own rank'], ['promosettings', 'Promotion settings', 'Channel, message and roles for each rank'], ['requests', 'Requests', 'Approve or deny bounty requests and intel reports'], ['contracts', 'Contracts', 'Post, complete and remove contracts'], ['intel', 'Intel', 'Add, edit and remove groups'], ['treasury', 'Treasury', 'Remove ledger entries'], ['inventory', 'Inventory', 'Edit items, prices and stock'], ['handbook', 'Handbook', 'Edit, add and reorder handbook docs'], ['assets', 'Assets', 'See and download the site\'s images, fonts and colours'], ['settings', 'Site settings', 'Turn the sign-in shield on or off, sync ranks from Discord']]],
+      ['Manage sections', 'Which parts of Manage they can open and change.', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly, add people'], ['promotions', 'Promotions', 'Promote people below their own rank'], ['promosettings', 'Promotion settings', 'Channel, message and roles for each rank'], ['requests', 'Requests', 'Approve or deny bounty requests and intel reports'], ['contracts', 'Contracts', 'Post, complete and remove contracts'], ['intel', 'Intel', 'Add, edit and remove groups'], ['treasury', 'Treasury', 'Remove ledger entries'], ['inventory', 'Inventory', 'Edit items, prices and stock'], ['handbook', 'Handbook', 'Edit, add and reorder handbook docs'], ['assets', 'Assets', 'See and download the site\'s images, fonts and colours'], ['settings', 'Site settings', 'Sign-in shield, Discord sync and feed channels'], ['audit', 'Audit log', 'See everything that changed on the site']]],
       ['Actions', 'Things they can do on the site\'s pages.', [['log', 'Log bank entries', 'On the Treasury page'], ['additem', 'Add inventory items', 'On the Inventory page'], ['request', 'Send requests', 'Request bounties and report groups'], ['comment', 'Comment on intel', 'On group pages']]],
       ['Pages', 'Pages they can open. Home, Roster and their profile are open to everyone.', [['view:contracts', 'Contracts', ''], ['view:intel', 'Intel', ''], ['view:treasury', 'Treasury', ''], ['view:inventory', 'Inventory', ''], ['view:handbook', 'Handbook', '']]],
     ];
@@ -1940,7 +1992,7 @@ class Component extends DCLogic {
     };
     const shieldOn = s.shield !== false;
     return {
-      ...manage, ...promoUI, ...assetsUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
+      ...manage, ...promoUI, ...assetsUI, ...auditUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',
