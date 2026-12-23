@@ -266,7 +266,7 @@ const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US'
 window.USEC_LIVE = LIVE;
 const BOOT_AT = Date.now();
 const PAGE_IDS = ['home', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage'];
-const MANAGE_TABS = ['members', 'promotions', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'permissions'];
+const MANAGE_TABS = ['members', 'promotions', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
 const TAB_AREAS = { promotions: ['promotions', 'promosettings'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
@@ -302,7 +302,17 @@ function syncAddress() {
     if (!routing) window.scrollTo(0, 0);
   }
   routing = false;
+  reportView(want);
 }
+// Analytics: tell the server once per page shown (not for every redraw). No cookies, nothing third-party.
+let lastViewed = '', firstView = true;
+function reportView(path) {
+  if (path === lastViewed) return; lastViewed = path;
+  const w = window.innerWidth, body = JSON.stringify({ path, device: w < 700 ? 'phone' : w < 1100 ? 'tablet' : 'desktop', ref: firstView ? document.referrer : '' });
+  firstView = false;
+  try { if (navigator.sendBeacon) navigator.sendBeacon('/api/hit', new Blob([body], { type: 'application/json' })); else fetch('/api/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }); } catch (e) {}
+}
+window.USEC_ANALYTICS = (days) => fetch('/api/analytics?days=' + days + '&tz=' + (-new Date().getTimezoneOffset())).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load analytics"); return j; }));
 // keep the clock on Home current (only redraw when nothing is being typed or opened)
 setInterval(() => { const s = comp && comp.state; if (!s || !s.authed || s.page !== 'home' || s.bDraft || s.iDraft || s.logOpen) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; comp.setState({ now: Date.now() }, true); }, 15000);
 window.addEventListener('popstate', () => { routing = true; comp.setState(Object.assign({ menu: false, openGroup: null, openEntry: null }, routeFromPath(location.pathname)), true); });

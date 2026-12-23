@@ -178,6 +178,36 @@ export default {
         const picks = (Array.isArray(out.picks) ? out.picks : []).map((n) => parseInt(n, 10)).filter((n, i, a) => n >= 0 && n < items.length && a.indexOf(n) === i).slice(0, 6).map((n) => items[n].id);
         return Response.json({ intent: String(out.intent || "").slice(0, 80), answer: String(out.answer || "").slice(0, 400), picks, ok: !!text });
       }
+      // Analytics: each page view the site reports (sent by the page itself as you move around)
+      if (path === "/api/hit" && req.method === "POST") {
+        if (!env.ANALYTICS) return new Response(null, { status: 204 });
+        const b = await req.json().catch(() => ({}));
+        const p = String(b.path || "/").split("?")[0].slice(0, 120);
+        if (!/^\/[a-z0-9\/-]*$/.test(p)) return new Response(null, { status: 204 });
+        const seg = p.split("/")[1] || "home";
+        const page = { "": "Home", home: "Home", contracts: "Contracts", intel: "Intel", treasury: "Treasury", inventory: "Inventory", handbook: "Handbook", roster: "Roster", manage: "Manage", profile: "Profile" }[seg] || cap(seg);
+        const now = Date.now(), d = new Date(now);
+        // signed-in people by their Discord id; visitors without a sign-in by a daily-changing fingerprint that can't be reversed
+        let visitor = user && !user.guest ? "u:" + user.id : "";
+        if (!visitor) { const raw = (req.headers.get("CF-Connecting-IP") || "") + "|" + (req.headers.get("User-Agent") || "") + "|" + d.toISOString().slice(0, 10) + "|" + (env.SESSION_SECRET || ""); visitor = "g:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw)))].slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join(""); }
+        let ref = "";
+        try { const r = new URL(String(b.ref || "")); ref = /discord/.test(r.hostname) ? "Discord" : /roblox/.test(r.hostname) ? "Roblox" : /google|bing|duckduckgo|yahoo/.test(r.hostname) ? "Search engines" : r.hostname === url.hostname ? "" : r.hostname.replace(/^www\./, "").slice(0, 60); } catch (e) {}
+        const device = ["phone", "tablet", "desktop"].includes(b.device) ? b.device : "desktop";
+        const rank = user && !user.guest ? (await currentRank(env, user)) || "" : "";
+        const hit = { ts: now, day: d.toISOString().slice(0, 10), hour: d.getUTCHours(), path: p, page, visitor, uid: user && !user.guest ? user.id : "", uname: user && !user.guest ? String(user.name || "").slice(0, 60) : "", rank, device, ref };
+        const stub = env.ANALYTICS.get(env.ANALYTICS.idFromName("main"));
+        const send = stub.fetch("https://analytics/hit", { method: "POST", body: JSON.stringify(hit) }).catch(() => {});
+        if (ctx && ctx.waitUntil) ctx.waitUntil(send); else await send;
+        return new Response(null, { status: 204 });
+      }
+      if (path === "/api/analytics" && req.method === "GET") {
+        if (!user || !(user.admin || (await permsFor(env, user)).includes("analytics"))) return Response.json({ error: "You don't have permission to see analytics." }, { status: 403 });
+        if (!env.ANALYTICS) return Response.json({ error: "Analytics isn't switched on yet." }, { status: 503 });
+        const stub = env.ANALYTICS.get(env.ANALYTICS.idFromName("main"));
+        const r = await stub.fetch("https://analytics/summary?days=" + encodeURIComponent(url.searchParams.get("days") || "30") + "&tz=" + encodeURIComponent(url.searchParams.get("tz") || "0"));
+        return new Response(r.body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+      }
+
       if (path === "/api/audit" && req.method === "GET") { // the newest audit entries, for the Audit log tab
         if (!user || !(user.admin || (await permsFor(env, user)).includes("audit"))) return Response.json({ error: "You don't have permission to see the audit log." }, { status: 403 });
         return Response.json({ audit: (JSON.parse((await env.USEC.get("audit")) || "[]")).slice(0, 300) });
@@ -868,7 +898,7 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
-const AREAS = ["members", "promotions", "promosettings", "requests", "contracts", "intel", "treasury", "inventory", "handbook", "assets", "settings", "audit"];
+const AREAS = ["members", "promotions", "promosettings", "requests", "contracts", "intel", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
 const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
 const VIEWS = ["view:contracts", "view:intel", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
@@ -1323,4 +1353,51 @@ async function verify(secret, token) {
   const bin = atob(body.replace(/-/g, "+").replace(/_/g, "/"));
   const data = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
   return data.exp > Date.now() ? data : null;
+}
+
+// ---------- Analytics: page views kept in a small SQLite database (a Durable Object), 120 days ----------
+// One row per page view. A "visit" starts when someone opens a page after 30 minutes away.
+export class Analytics {
+  constructor(state) {
+    this.sql = state.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS hits (ts INTEGER, day TEXT, hour INTEGER, path TEXT, page TEXT, visitor TEXT, uid TEXT, uname TEXT, rank TEXT, device TEXT, ref TEXT, newvisit INTEGER)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS hits_ts ON hits (ts)`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS hits_visitor ON hits (visitor, ts)`);
+  }
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === "/hit") {
+      const h = await req.json();
+      const last = this.sql.exec(`SELECT MAX(ts) AS t FROM hits WHERE visitor = ?`, h.visitor).toArray()[0];
+      const newvisit = !last || !last.t || h.ts - last.t > 30 * 60000 ? 1 : 0;
+      this.sql.exec(`INSERT INTO hits VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, h.ts, h.day, h.hour, h.path, h.page, h.visitor, h.uid || "", h.uname || "", h.rank || "", h.device, newvisit ? h.ref || "" : "", newvisit);
+      if (Math.random() < 0.02) this.sql.exec(`DELETE FROM hits WHERE ts < ?`, Date.now() - 120 * 86400000);
+      return new Response("ok");
+    }
+    if (url.pathname === "/summary") {
+      const days = Math.min(120, Math.max(1, Number(url.searchParams.get("days")) || 30)), tz = Number(url.searchParams.get("tz")) || 0;
+      const since = Date.now() - days * 86400000, prev = since - days * 86400000;
+      const q = (s, ...a) => this.sql.exec(s, ...a).toArray();
+      const tot = (from, to) => q(`SELECT COUNT(*) AS views, SUM(newvisit) AS visits, COUNT(DISTINCT visitor) AS visitors FROM hits WHERE ts >= ? AND ts < ?`, from, to)[0];
+      const now = tot(since, Date.now() + 1), before = tot(prev, since);
+      // days and hours in the viewer's time zone (tz = minutes ahead of UTC)
+      const off = tz * 60000;
+      const byDay = q(`SELECT strftime('%Y-%m-%d', (ts + ?) / 1000, 'unixepoch') AS d, COUNT(*) AS views, SUM(newvisit) AS visits, COUNT(DISTINCT visitor) AS visitors FROM hits WHERE ts >= ? GROUP BY d ORDER BY d`, off, since);
+      const byHour = q(`SELECT CAST(strftime('%H', (ts + ?) / 1000, 'unixepoch') AS INTEGER) AS h, COUNT(*) AS views FROM hits WHERE ts >= ? GROUP BY h`, off, since);
+      const pages = q(`SELECT page, COUNT(*) AS views, COUNT(DISTINCT visitor) AS visitors FROM hits WHERE ts >= ? GROUP BY page ORDER BY views DESC LIMIT 12`, since);
+      const paths = q(`SELECT path, COUNT(*) AS views FROM hits WHERE ts >= ? AND (path LIKE '/intel/%' OR path LIKE '/contracts/%' OR path LIKE '/handbook/%') GROUP BY path ORDER BY views DESC LIMIT 10`, since);
+      const devices = q(`SELECT device, COUNT(DISTINCT visitor) AS visitors, COUNT(*) AS views FROM hits WHERE ts >= ? GROUP BY device ORDER BY views DESC`, since);
+      const refs = q(`SELECT CASE WHEN ref = '' THEN 'Direct or a bookmark' ELSE ref END AS ref, COUNT(*) AS visits FROM hits WHERE ts >= ? AND newvisit = 1 GROUP BY 1 ORDER BY visits DESC LIMIT 8`, since);
+      const members = q(`SELECT uid, MAX(uname) AS name, MAX(rank) AS rank, COUNT(*) AS views, SUM(newvisit) AS visits, MAX(ts) AS last FROM hits WHERE ts >= ? AND uid != '' GROUP BY uid ORDER BY views DESC LIMIT 12`, since);
+      const recent = q(`SELECT ts, path, uname, rank, device, newvisit FROM hits ORDER BY ts DESC LIMIT 40`);
+      // how long visits last: time from a visit's first to last page view
+      const lens = q(`SELECT visitor, ts, newvisit FROM hits WHERE ts >= ? ORDER BY visitor, ts LIMIT 20000`, since);
+      let cur = null, start = 0, lastTs = 0; const durations = [];
+      for (const r of lens) { if (r.visitor !== cur || r.newvisit) { if (cur !== null) durations.push(lastTs - start); cur = r.visitor; start = r.ts; } lastTs = r.ts; }
+      if (cur !== null) durations.push(lastTs - start);
+      const avgVisitMs = durations.length ? durations.reduce((a, b) => a + b, 0) / durations.length : 0;
+      return Response.json({ days, now, before, byDay, byHour, pages, paths, devices, refs, members, recent, avgVisitMs });
+    }
+    return new Response("not found", { status: 404 });
+  }
 }

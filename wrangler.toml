@@ -19,3 +19,12 @@ custom_domain = true
 # Cloudflare Workers AI, for the site search
 [ai]
 binding = "AI"
+
+# Analytics: page views in a small SQLite database (a Durable Object, on Cloudflare's free plan)
+[[durable_objects.bindings]]
+name = "ANALYTICS"
+class_name = "Analytics"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Analytics"]
