@@ -15,3 +15,7 @@ crons = ["*/15 * * * *"]
 [[routes]]
 pattern = "usec-orp.com"
 custom_domain = true
+
+# Cloudflare Workers AI, for the site search
+[ai]
+binding = "AI"

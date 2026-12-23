@@ -153,6 +153,14 @@ window.USEC_PROMOTE = (body) => postJSON('/api/manage/promote', body, "Couldn't 
 window.USEC_PROMOSETUP = () => postJSON('/api/manage/promosetup', {}, "Couldn't load Discord settings");
 window.USEC_PROMOCFG = (config) => postJSON('/api/manage/promoconfig', { config }, "Couldn't save settings");
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && comp && comp.state.celebrate) comp.setState({ celebrate: null }, true); });
+// "/" or Ctrl+K opens the site search (not while typing in a box)
+document.addEventListener('keydown', (e) => {
+  if (!comp || !comp.state.authed || (comp.state.me && comp.state.me.guest)) return;
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') || (document.activeElement && document.activeElement.isContentEditable);
+  if ((e.key === '/' && !typing) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); lastVals.openSearch && lastVals.openSearch(); }
+  else if (e.key === 'Escape' && comp.state.searchOpen) comp.setState({ searchOpen: false }, true);
+});
+window.USEC_SEARCH_AI = (q, items) => postJSON('/api/search-ai', { q, items }, "AI search didn't answer");
 function rosterMembers(d) { // Discord roster → members list (null: keep what's there)
   const o = {};
   const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
