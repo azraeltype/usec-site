@@ -747,7 +747,7 @@ export default {
     }
     if (path === "/emoji-dedupe") { // one step of removing duplicate emojis; open it again until done is true
       const st = await dedupeEmojis(env).catch((e) => ({ error: String(e) }));
-      return Response.json({ done: !!st.done, phase: st.phase || "", emojis: st.total || 0, checked: st.checked || 0, duplicatesLeft: st.left == null ? null : st.left, deleted: (st.deleted || []).length, deletedNames: (st.deleted || []).slice(-60), emojisNow: st.remaining || null, problem: st.error || "" });
+      return Response.json({ done: !!st.done, phase: st.phase || "", emojis: st.total || 0, checked: st.checked || 0, duplicatesLeft: st.left == null ? null : st.left, deleted: (st.deleted || []).length, deletedNames: (st.deleted || []).slice(-60), all: url.searchParams.has("list") ? st.names || [] : undefined, emojisNow: st.remaining || null, problem: st.error || "" });
     }
     if (path === "/applications-backfill") { // starts (or continues) the one-time post of existing applications; shows how far it got
       if (ctx && ctx.waitUntil) ctx.waitUntil(backfillAppsOnce(env).catch(() => {}));
@@ -1088,6 +1088,7 @@ async function dedupeEmojis(env) {
     st.hashes[em.id] = (em.animated ? "a:" : "s:") + [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
   }
   st.total = list.length; st.checked = list.filter((em) => st.hashes[em.id]).length;
+  st.names = list.map((em) => em.name + "|" + (st.hashes[em.id] || "").slice(-8) + (em.managed ? "|managed" : "") + (em.animated ? "|gif" : ""));
   if (st.checked < list.length) { st.phase = "checking"; await env.USEC.put("emojiDedupe:v1", JSON.stringify(st)); return st; }
   const siteIds = new Set(Object.values((JSON.parse((await env.USEC.get("emojiUpload")) || "{}").ids) || {}));
   const groups = {};
@@ -1106,7 +1107,8 @@ async function dedupeEmojis(env) {
     const r = await discord(env, `/guilds/${GUILD_ID}/emojis/${em.id}`, { method: "DELETE" });
     if (r.ok || r.status === 204 || r.status === 404) { st.deleted.push(em.name); continue; }
     if (r.status === 429) break;
-    st.error = r.status === 403 ? "The bot needs Manage Expressions to delete emojis." : "Discord didn't delete " + em.name + " (" + r.status + ")."; break;
+    const eb = await r.json().catch(() => ({}));
+    st.error = r.status === 403 ? "The bot needs Manage Expressions to delete emojis." : "Discord didn't delete " + em.name + " (" + r.status + " " + String(eb.message || "").slice(0, 120) + ")."; break;
   }
   st.left = extra.length - st.deleted.length;
   const after = await discord(env, `/guilds/${GUILD_ID}/emojis`);
