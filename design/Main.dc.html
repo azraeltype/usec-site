@@ -480,7 +480,8 @@ Continue with Discord
 <button type="submit" class="pb">Add member</button>
 </form>
 <div style="flex: 2 1 460px; min-width: 0">
-<h2 style="margin: 0 0 6px; font-size: 20px; font-weight: 700">Roster</h2>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Roster</h2><sc-if value="{{ isFullAdmin }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ syncNow }}" class="gb">{{ syncLabel }}</button></sc-if></div>
+<sc-if value="{{ hasSyncNote }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0 0 12px; padding: 12px 16px; border-radius: 14px; background: var(--soft); font-size: 14px">{{ syncNote }}</p></sc-if>
 <p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Changing a rank here swaps their Discord roles quietly. To announce a promotion and celebrate it, use the Promotions tab. Fix anyone showing the wrong Roblox profile by typing their real username and clicking out of the box. Their Discord link from the bot stays as it is, and the bot won't overwrite your fix.</p>
 <sc-if value="{{ noMembersYet }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 48px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No members yet. Add one, or they'll appear after their first Discord sign-in.</p></sc-if>
 <sc-for list="{{ memberRows }}" as="m" hint-placeholder-count="0">
@@ -1220,10 +1221,10 @@ class Component extends DCLogic {
       balance: money(bal), income: money(inc), outcome: money(out), balShort: '$' + (bal / 1e6).toFixed(2) + 'M', inPct: (inc / (inc + out || 1) * 100).toFixed(1) + '%', outPct: (out / (inc + out || 1) * 100).toFixed(1) + '%',
       openCount: String(B.filter((b) => b.state === 'open').length), doneCount: B.filter((b) => b.state === 'completed').length + ' completed so far', groupCount: String(G.length), groupSub: G.filter((g) => g.state === 'active').length + ' active · ' + G.filter((g) => g.state !== 'active').length + ' dormant',
       hasMembers: s.members.length > 0,
-      rosterTiers: (() => { const SLOTS = { Captain: 2, Sergeant: 2, Corporal: 2, Private: 9 }; const card = (m) => ({ ...m, filled: true, vacant: false, name: nameOf(m), initial: nameOf(m)[0].toUpperCase(), rankIcon: 'ri ri-' + rslug(m.rank), discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', isLinked: !!m.discord, profile: 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });
+      rosterTiers: (() => { const card = (m) => ({ ...m, filled: true, vacant: false, name: nameOf(m), initial: nameOf(m)[0].toUpperCase(), rankIcon: 'ri ri-' + rslug(m.rank), discordLabel: m.discord ? '@' + m.discord : 'Discord not linked', isLinked: !!m.discord, profile: 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || '') });
         const tiers = [['High Command', ['Division Leader', 'High Command', 'Administration', 'Inspector']], ['High Rank', ['Captain']], ['United Security Employees', ['Deployment Lead', 'Sergeant', 'Corporal', 'Private First Class', 'Private']], ['Advisors', ['Advisor']]];
-        return tiers.map(([title, ranks]) => { const people = [], groups = []; let open = 0; ranks.forEach((r) => { const start = people.length; const ms = s.members.filter((m) => m.rank === r); ms.forEach((m) => people.push(card(m))); const v = Math.max(0, (SLOTS[r] || 0) - ms.length); open += v; for (let i = 0; i < v; i++) people.push({ id: r + i, filled: false, vacant: true, rank: r, rankIcon: 'ri ri-' + rslug(r) }); if (people.length > start) groups.push({ rank: r, people: people.slice(start) }); });
-          const filled = people.filter((p) => p.filled).length; return { title, people, groups, count: filled + (open ? ' · ' + open + ' open' : ''), show: people.length > 0 }; }).filter((t) => t.show); })()
+        return tiers.map(([title, ranks]) => { const people = [], groups = []; let open = 0; ranks.forEach((r) => { const start = people.length; const ms = s.members.filter((m) => m.rank === r); ms.forEach((m) => people.push(card(m))); if (people.length > start) groups.push({ rank: r, people: people.slice(start) }); });
+          const filled = people.filter((p) => p.filled).length; return { title, people, groups, count: String(filled), show: people.length > 0 }; }).filter((t) => t.show); })()
     };
     policy.forEach((p) => { s.extraRules.filter((r) => r.sec === p.id).forEach((r) => p.rules.push({ n: r.n, t: r.t, b: r.b })); });
 
@@ -1471,6 +1472,16 @@ class Component extends DCLogic {
     const promoUI = {
 
       canRankHere: canArea('promotions'),
+      syncLabel: s.syncing ? 'Syncing…' : 'Sync ranks from Discord', hasSyncNote: !!s.syncNote, syncNote: s.syncNote || '',
+      syncNow: () => {
+        if (s.syncing) return;
+        if (!(LIVEP && window.USEC_SYNC)) { say('Ranks synced from Discord'); return; }
+        this.setState({ syncing: true, syncNote: '' }, true);
+        window.USEC_SYNC().then((r) => {
+          const n = (r.roster || []).length;
+          this.setState({ syncing: false, syncNote: r.full ? 'Synced. Everyone\'s rank now matches their Discord roles (' + n + ' people). People without a rank role were taken off.' : 'Partly synced: the bot can\'t read the full member list, so it re-checked the ' + r.checked + ' people it knows. Turn on Server Members Intent for the bot (Discord Developer Portal → your app → Bot) so everyone syncs.' }, true);
+        }).catch((err) => this.setState({ syncing: false, syncNote: (err && err.message) || "Couldn't reach Discord." }, true));
+      },
       pWhoOpts: people.map((m) => ({ id: keyOf(m), label: nameOf(m) + ' · ' + m.rank })), pWho: who ? keyOf(who) : '', pNoMembers: !people.length,
       setPWho: (e) => this.setState({ pWho: e.target.value, pRank: null, pWhoFor: e.target.value }, true),
       pRankOpts: rankChoices.map((r) => ({ r })), pRank: to, setPRank: (e) => this.setState({ pRank: e.target.value, pWhoFor: who && keyOf(who) }, true),

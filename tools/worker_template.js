@@ -236,6 +236,12 @@ export default {
           return Response.json({ ok: true, entry: out.entry, messageError: out.messageError, promotions: JSON.parse((await env.USEC.get("promotions")) || "[]").slice(0, 30) });
         }
         if (kind === "promosetup") return Response.json(await promoSetup(env));
+        if (kind === "sync") { // full admins only (not in AREA_OF): re-read everyone's roles from Discord now
+          const full = await syncRoster(env);
+          const checked = full ? 0 : await refreshKnown(env);
+          const data = await loadAll(env, user, await permsFor(env, user));
+          return Response.json({ full: !!full, checked, roster: data.roster, rosterFull: data.rosterFull, rosterUpdated: data.rosterUpdated, members: data.members });
+        }
         if (kind === "promoconfig") { // full admins only (not in AREA_OF)
           const cfg = cleanPromoConfig(body.config || {});
           await env.USEC.put("promoconfig", JSON.stringify(cfg));
@@ -295,7 +301,7 @@ export default {
   async scheduled(_event, env) {
     await clearBoardsOnce(env);
     const full = await syncRoster(env);
-    if (!full) await linkByName(env);
+    if (!full) { await refreshKnown(env); await linkByName(env); }
   },
 };
 
@@ -357,7 +363,7 @@ async function syncRoster(env) {
     after = batch[batch.length - 1].user.id;
   }
   const overrides = await getOverrides(env);
-  const ours = members.filter((m) => !m.user.bot && m.roles.includes(MERCENARY_ROLE) && rankOf(m.roles));
+  const ours = members.filter((m) => !m.user.bot && onRoster(m.roles));
   const roster = ours.map((m) => memberEntry(m, overrides));
   const wanted = [...new Set(ours.flatMap((m, i) => (overrides[m.user.id] ? [roster[i].roblox] : [roster[i].roblox, ...nameTokens(m)])))];
   const rbx = [];
@@ -370,10 +376,35 @@ async function syncRoster(env) {
   });
   await env.USEC.put("roster", JSON.stringify(roster));
   await env.USEC.put("rosterUpdated", new Date().toISOString());
+  await env.USEC.put("rosterSource", "full");
+  // saved sign-ins follow Discord too: new rank, or gone once they lose their roles
+  const si = JSON.parse((await env.USEC.get("signins")) || "[]");
+  const kept = si.map((x) => { const r = roster.find((m) => m.discordId === x.discordId); return r ? { ...x, rank: r.rank } : null; }).filter(Boolean);
+  if (JSON.stringify(kept) !== JSON.stringify(si)) await env.USEC.put("signins", JSON.stringify(kept));
   return roster;
 }
 
+// On the roster: a rank role, plus the Mercenary role (Advisors don't need it)
+const onRoster = (roles) => { const r = rankOf(roles); return !!r && (r === "Advisor" || roles.includes(MERCENARY_ROLE)); };
+// When the full member list can't be read (Server Members Intent off), re-check everyone we know one by one
+async function refreshKnown(env) {
+  const roster = JSON.parse((await env.USEC.get("roster")) || "[]"), si = JSON.parse((await env.USEC.get("signins")) || "[]");
+  const ids = [...new Set(roster.concat(si).map((x) => x.discordId).filter(Boolean))].slice(0, 40);
+  const now = {};
+  for (const id of ids) {
+    try { const r = await discord(env, `/guilds/${GUILD_ID}/members/${id}`); if (r.status === 404) now[id] = null; else if (r.ok) { const m = await r.json(); now[id] = onRoster(m.roles) ? rankOf(m.roles) : null; } } catch (e) {}
+  }
+  const fix = (list) => list.map((x) => (x.discordId in now ? (now[x.discordId] ? { ...x, rank: now[x.discordId] } : null) : x)).filter(Boolean);
+  await env.USEC.put("roster", JSON.stringify(fix(roster)));
+  await env.USEC.put("signins", JSON.stringify(fix(si)));
+  await env.USEC.put("rosterSource", "partial");
+  return Object.keys(now).length;
+}
+
+// Advisors are their own group: the Advisor role wins over any other rank role they also have
 function rankOf(roles) {
+  const adv = RANKS.find((x) => x.name === "Advisor");
+  if (adv && roles.includes(adv.role)) return adv.name;
   const r = RANKS.find((x) => roles.includes(x.role));
   return r ? r.name : null;
 }
@@ -507,7 +538,7 @@ async function loadAll(env, user, perms) {
     promotions: user && (user.admin || (perms || []).includes("promotions")) ? ((await get("promotions")) || []).slice(0, 30) : undefined,
     shield: await shieldOn(env),
     roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet").map(fix),
-    rosterFull: synced.length > 0,
+    rosterFull: await (async () => { const src = await env.USEC.get("rosterSource"); return src ? src === "full" : synced.length > 0; })(),
     rosterUpdated: await env.USEC.get("rosterUpdated"),
     contracts: await get("contracts"), groups: await get("groups"),
     ledger: await get("ledger"), rules: await get("rules"), inventory: await get("inventory"), members: (await get("members")) || [],

@@ -141,6 +141,18 @@ window.USEC_PROMOTE = (body) => postJSON('/api/manage/promote', body, "Couldn't 
 window.USEC_PROMOSETUP = () => postJSON('/api/manage/promosetup', {}, "Couldn't load Discord settings");
 window.USEC_PROMOCFG = (config) => postJSON('/api/manage/promoconfig', { config }, "Couldn't save settings");
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && comp && comp.state.celebrate) comp.setState({ celebrate: null }, true); });
+function rosterMembers(d) { // Discord roster → members list (null: keep what's there)
+  const o = {};
+  const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
+  if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
+  else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name
+    const used = new Set(); const low = (v) => String(v || '').toLowerCase();
+    const merged = (comp.state.members || []).map((m) => { const x = synced.find((y) => !used.has(y.id) && (low(y.roblox) === low(m.roblox) || low(y.discord) === low(m.discord) && m.discord)); if (!x) return m; used.add(x.id); return { ...m, ...x, joined: m.joined || x.joined, rank: x.rank || m.rank }; });
+    o.members = merged.concat(synced.filter((y) => !used.has(y.id))).concat(d.members || []);
+  }
+  return o.members || null;
+}
+window.USEC_SYNC = () => postJSON('/api/manage/sync', {}, "Couldn't reach Discord").then((d) => { const m = rosterMembers(d); if (m) comp.setState({ members: m }, true); return d; });
 window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't send that request"); return j; }));
 function save(kind, payload) {
@@ -263,13 +275,7 @@ window.__boot = function (Component) {
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
       if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook;
-      const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
-      if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
-      else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name
-        const used = new Set(); const low = (v) => String(v || '').toLowerCase();
-        const merged = (comp.state.members || []).map((m) => { const x = synced.find((y) => !used.has(y.id) && (low(y.roblox) === low(m.roblox) || low(y.discord) === low(m.discord) && m.discord)); if (!x) return m; used.add(x.id); return { ...m, ...x, joined: m.joined || x.joined, rank: x.rank || m.rank }; });
-        o.members = merged.concat(synced.filter((y) => !used.has(y.id))).concat(d.members || []);
-      }
+      const m2 = rosterMembers(d); if (m2) o.members = m2;
       comp.setState(o, true);
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);
       return fetch('/api/roblox?users=' + encodeURIComponent(names.join(','))).then((r) => r.json()).then((list) => {
