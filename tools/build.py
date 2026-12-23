@@ -120,6 +120,17 @@ function el(node, sc) {
   return e;
 }
 let comp, lastKey, frame, seenAnim = new Set();
+// Text boxes grow with what's typed (browsers without CSS field-sizing: Safari, Firefox)
+const GROWS = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('field-sizing', 'content');
+function grow(t) {
+  if (GROWS || !t || t.tagName !== 'TEXTAREA') return;
+  const min = parseFloat(getComputedStyle(t).minHeight) || 0, max = window.innerHeight * 0.7;
+  t.style.height = 'auto';
+  const h = Math.max(min, t.scrollHeight + t.offsetHeight - t.clientHeight);
+  t.style.height = Math.min(h, max) + 'px';
+}
+document.addEventListener('input', (e) => grow(e.target));
+window.addEventListener('resize', () => document.querySelectorAll('textarea').forEach(grow));
 const toast = (msg) => comp.setState({ toast: msg });
 const KMAP = { bRaw: 'contracts', gRaw: 'groups', lRaw: 'ledger', extraRules: 'rules', invRaw: 'inventory', rbxNames: 'rbxnames', hbDocs: 'handbook' };
 window.USEC_LOG = (entry) => fetch('/api/ledger-entry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(entry) })
@@ -208,6 +219,7 @@ function render() {
   const shown = new Set();
   app.querySelectorAll('.pop, .toast').forEach((el) => { const id = (el.classList.contains('toast') ? 'toast|' + el.textContent : 'pop|' + (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || '')); if (seenAnim.has(id)) el.style.animation = 'none'; shown.add(id); });
   seenAnim = shown;
+  app.querySelectorAll('textarea').forEach(grow);
   lastVals = vals;
   if (LIVE) syncAddress();
   if (comp.state.hbScroll && comp.state.hbSec && comp.state.page === 'handbook') {
