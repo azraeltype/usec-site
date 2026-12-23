@@ -205,6 +205,40 @@ export default {
         return Response.json(entry);
       }
 
+      // Comments on intel group pages. A group's key is its saved id, or its name as a link slug.
+      if (path === "/api/comment" && req.method === "POST") {
+        if (!user || user.guest) return Response.json({ error: "Sign in to comment." }, { status: 401 });
+        const perms = await permsFor(env, user);
+        if (!perms.includes("comment") || !perms.includes("view:intel")) return Response.json({ error: "You don't have permission to comment." }, { status: 403 });
+        const b = await req.json().catch(() => ({}));
+        const key = String(b.group || "");
+        if (!/^[a-z0-9-]{1,80}$/.test(key)) return Response.json({ error: "Unknown group." }, { status: 400 });
+        const text = String(b.text || "").replace(/\r/g, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, 1000);
+        if (!text) return Response.json({ error: "Write something first." }, { status: 400 });
+        const all = JSON.parse((await env.USEC.get("comments")) || "{}");
+        const list = Array.isArray(all[key]) ? all[key] : [];
+        const last = list.filter((c) => c.by && c.by.id === user.id).slice(-1)[0];
+        if (last && Date.now() - new Date(last.at).getTime() < 3000) return Response.json({ error: "Slow down a little." }, { status: 429 });
+        list.push({ id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), text,
+          by: { id: user.id, name: String(user.name || "Member").slice(0, 60), avatar: user.avatar || "", rank: (await currentRank(env, user)) || "" } });
+        all[key] = list.slice(-300);
+        await env.USEC.put("comments", JSON.stringify(all));
+        return Response.json({ comments: all[key] });
+      }
+      if (path === "/api/comment-delete" && req.method === "POST") {
+        if (!user || user.guest) return Response.json({ error: "Sign in first." }, { status: 401 });
+        const b = await req.json().catch(() => ({}));
+        const all = JSON.parse((await env.USEC.get("comments")) || "{}");
+        const list = Array.isArray(all[String(b.group || "")]) ? all[String(b.group)] : null;
+        const c = list && list.find((x) => x.id === b.id);
+        if (!c) return Response.json({ error: "That comment is gone." }, { status: 404 });
+        const mod = user.admin || (await permsFor(env, user)).includes("intel");
+        if (!(c.by && c.by.id === user.id) && !mod) return Response.json({ error: "You can only delete your own comments." }, { status: 403 });
+        all[String(b.group)] = list.filter((x) => x.id !== b.id);
+        await env.USEC.put("comments", JSON.stringify(all));
+        return Response.json({ comments: all[String(b.group)] });
+      }
+
       if (path === "/api/roblox") {
         const names = (url.searchParams.get("users") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 50);
         return Response.json(await robloxLookup(names, env), { headers: { "Cache-Control": "max-age=60" } });
@@ -237,6 +271,22 @@ export default {
           return Response.json({ ok: true, entry: out.entry, messageError: out.messageError, promotions: JSON.parse((await env.USEC.get("promotions")) || "[]").slice(0, 30) });
         }
         if (kind === "promosetup") return Response.json(await promoSetup(env));
+        if (kind === "emoji") { // full admins only (not in AREA_OF): upload one USEC icon to the server's emojis
+          const name = String(body.name || ""), image = String(body.image || "");
+          if (!/^usec_[a-z0-9_]{1,26}$/.test(name)) return Response.json({ status: "error", error: "Bad emoji name." }, { status: 400 });
+          if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 340000) return Response.json({ status: "error", error: "The picture must be a PNG under 256 KB." }, { status: 400 });
+          const lr = await discord(env, `/guilds/${GUILD_ID}/emojis`);
+          if (!lr.ok) return Response.json({ status: "forbidden", error: "The bot can't read the server's emojis. Give it the Manage Expressions permission." });
+          const old = (await lr.json()).find((e) => e.name === name);
+          if (old && !body.replace) return Response.json({ status: "exists", id: old.id });
+          if (old) await discord(env, `/guilds/${GUILD_ID}/emojis/${old.id}`, { method: "DELETE" });
+          const cr = await discord(env, `/guilds/${GUILD_ID}/emojis`, { method: "POST", body: JSON.stringify({ name, image }) });
+          const j = await cr.json().catch(() => ({}));
+          if (cr.status === 429) return Response.json({ status: "rate", retry: Number(j.retry_after) || 5 });
+          if (cr.status === 403) return Response.json({ status: "forbidden", error: "The bot needs the Manage Expressions permission (Server Settings → Roles → the bot's role)." });
+          if (!cr.ok) return Response.json({ status: "error", error: j.code === 30008 ? "The server is out of emoji slots." : (j.message || "Discord refused it.") });
+          return Response.json({ status: old ? "replaced" : "created", id: j.id });
+        }
         if (kind === "sync") { // Site settings: re-read everyone's roles from Discord now
           const full = await syncRoster(env);
           const checked = full ? 0 : await refreshKnown(env);
@@ -430,12 +480,12 @@ async function clearBoardsOnce(env) {
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
 const AREAS = ["members", "promotions", "promosettings", "requests", "contracts", "intel", "treasury", "inventory", "handbook", "assets", "settings"];
-const ACTIONS = ["log", "additem", "request"];          // log bank entries · add inventory items · send bounty and intel requests
+const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
 const VIEWS = ["view:contracts", "view:intel", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
 // Before the Permissions page saved the new kind of settings, everyone could open every page and send requests,
 // and Sergeants and above could log bank entries and add items. Those stay the defaults.
-function defaultKeys(rank) { return ["request", ...VIEWS, ...(LOG_RANKS.includes(rank) ? ["log", "additem"] : [])]; }
+function defaultKeys(rank) { return ["request", "comment", ...VIEWS, ...(LOG_RANKS.includes(rank) ? ["log", "additem"] : [])]; }
 const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", rbxnames: "members", inventory: "inventory", requests: "requests" };
 async function getPermConfig(env) {
   let c = {};
@@ -558,6 +608,7 @@ async function loadAll(env, user, perms) {
     rosterUpdated: await env.USEC.get("rosterUpdated"),
     // pages someone may not open come back empty (visitors with the shield off may read everything)
     contracts: can("view:contracts") ? await get("contracts") : [], groups: can("view:intel") ? await get("groups") : [],
+    comments: can("view:intel") ? (await get("comments")) || {} : {},
     ledger: can("view:treasury") ? await get("ledger") : [], rules: can("view:handbook") ? await get("rules") : [], inventory: can("view:inventory") ? await get("inventory") : [], members: (await get("members")) || [],
   };
 }

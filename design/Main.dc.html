@@ -226,6 +226,7 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ pIntel }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ gListView }}" hint-placeholder-val="{{ true }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Intel</h1>
 <p style="margin: 0 0 24px; max-width: 560px; color: var(--muted); font-size: 18px">Groups we keep an eye on: who leads them, where they operate and how active they are. Open a group to see everything we know.</p>
 <sc-if value="{{ canRequest }}" hint-placeholder-val="{{ true }}"><button onClick="{{ reportGroup }}" class="pb" style="margin-bottom: 32px; padding: 0 24px"><svg class="ic" aria-hidden="true"><use href="#ic-intel"/></svg>Report a group</button></sc-if>
@@ -239,16 +240,57 @@ Continue with Discord
 </div>
 <div style="display: flex; flex-direction: column; gap: 20px">
 <sc-for list="{{ gRows }}" as="g" hint-placeholder-count="3">
-<button onClick="{{ g.open }}" aria-label="{{ g.openLabel }}" class="gcard" style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px 36px; width: 100%; padding: 28px 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px var(--shadow); color: var(--text); font: inherit; text-align: left; cursor: pointer">
+<a href="{{ g.href }}" onClick="{{ g.open }}" aria-label="{{ g.openLabel }}" class="gcard" style="text-decoration: none; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 20px 36px; width: 100%; padding: 28px 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px var(--shadow); color: var(--text); font: inherit; text-align: left; cursor: pointer">
 <span style="flex: 0 0 auto; width: 76px; height: 76px; border-radius: 20px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--soft); font-size: 28px; font-weight: 700"><sc-if value="{{ g.hasImage }}" hint-placeholder-val="{{ false }}"><img src="{{ g.image }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ g.noImage }}" hint-placeholder-val="{{ true }}">{{ g.initial }}</sc-if></span>
 <span style="flex: 2 1 240px; min-width: 0"><span style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px"><span style="{{ g.threatPill }}">{{ g.threat }} threat</span><span style="{{ g.statePill }}">{{ g.state }}</span></span><span style="display: block; font-size: 24px; font-weight: 700; letter-spacing: -0.01em">{{ g.name }}</span><span style="display: block; margin-top: 2px; color: var(--muted)">{{ g.ledBy }}</span></span>
 <span style="flex: 1 1 120px"><span style="display: block; color: var(--muted); font-size: 14px">Members</span><span style="display: block; font-size: 28px; font-weight: 700">{{ g.estLabel }}</span></span>
 <span style="flex: 1 1 150px"><span style="display: block; color: var(--muted); font-size: 14px"><svg class="ic" aria-hidden="true"><use href="#ic-territory"/></svg>Territory</span><span style="display: block; margin-top: 4px; font-size: 18px; font-weight: 600">{{ g.areaLabel }}</span></span>
+<sc-if value="{{ g.hasComments }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; color: var(--muted); font-size: 14px"><svg class="ic" aria-hidden="true" style="width: 16px; height: 16px; margin-right: 6px"><use href="#ic-comment"/></svg>{{ g.nComments }}</span></sc-if>
 <span aria-hidden="true" style="color: var(--muted); font-size: 20px">›</span>
-</button>
+</a>
 </sc-for>
 </div>
 <sc-if value="{{ gEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 64px; text-align: center; color: var(--muted)"><svg class="ic lg" aria-hidden="true"><use href="#ic-intel"/></svg><br>{{ gEmptyText }}</p></sc-if>
+</sc-if>
+<sc-if value="{{ gMissing }}" hint-placeholder-val="{{ false }}"><div style="padding: 64px 24px; border-radius: 28px; background: var(--soft); text-align: center"><p style="margin: 0 0 16px; font-size: 18px; font-weight: 600">That group isn't on the watchlist.</p><a href="/intel" onClick="{{ backToIntel }}" class="gb" style="display: inline-flex; align-items: center; text-decoration: none">← All groups</a></div></sc-if>
+<sc-if value="{{ gPageView }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 880px">
+<a href="/intel" onClick="{{ backToIntel }}" style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 24px; color: var(--muted); font-size: 15px; font-weight: 500; text-decoration: none">← All groups</a>
+<sc-if value="{{ grp.hasImage }}" hint-placeholder-val="{{ true }}"><img src="{{ grp.image }}" alt="" style="display: block; width: 100%; height: clamp(180px, 34vw, 320px); object-fit: cover; border-radius: 28px; background: var(--soft); margin-bottom: 28px"></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px">
+<div style="display: flex; align-items: center; gap: 18px; min-width: 0">
+<sc-if value="{{ grp.noImage }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="flex: none; width: 72px; height: 72px; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: var(--soft); font-size: 30px; font-weight: 700">{{ grp.initial }}</span></sc-if>
+<div style="min-width: 0"><p style="margin: 0 0 4px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase">Group intel</p><h1 style="margin: 0; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(28px, 4vw, 42px); line-height: 1.15; overflow-wrap: anywhere">{{ grp.name }}</h1></div>
+</div>
+<sc-if value="{{ isAdminView }}" hint-placeholder-val="{{ true }}"><button onClick="{{ editGroup }}" class="gb"><svg class="ic" aria-hidden="true"><use href="#ic-settings"/></svg>Edit group</button></sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px"><span style="{{ grp.threatPill }}"><svg class="ic" aria-hidden="true" style="width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px"><use href="#ic-threat"/></svg>{{ grp.threat }} threat</span><span style="{{ grp.statePill }}">{{ grp.state }}</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-bottom: 28px">
+<div style="padding: 20px 22px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border)"><p style="margin: 0; color: var(--muted); font-size: 14px"><svg class="ic" aria-hidden="true"><use href="#ic-territory"/></svg>Territory</p><p style="margin: 6px 0 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere">{{ grp.areaLabel }}</p></div>
+<div style="padding: 20px 22px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border)"><p style="margin: 0; color: var(--muted); font-size: 14px"><svg class="ic" aria-hidden="true"><use href="#ic-operator"/></svg>Leader</p><p style="margin: 6px 0 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere">{{ grp.leaderLabel }}</p></div>
+<div style="padding: 20px 22px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border)"><p style="margin: 0; color: var(--muted); font-size: 14px"><svg class="ic" aria-hidden="true"><use href="#ic-hq"/></svg>Members</p><p style="margin: 6px 0 0; font-size: 18px; font-weight: 600">{{ grp.estLabel }}</p></div>
+</div>
+<sc-if value="{{ grp.hasDesc }}" hint-placeholder-val="{{ true }}"><section style="margin-bottom: 40px; padding: 24px 26px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border)"><h2 style="margin: 0 0 10px; font-size: 17px; font-weight: 700">About</h2><p style="margin: 0; font-size: 16px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere">{{ grp.desc }}</p></section></sc-if>
+<section aria-labelledby="comments-h">
+<h2 id="comments-h" style="display: flex; align-items: center; gap: 10px; margin: 0 0 16px; font-size: 22px; font-weight: 700"><svg class="ic" aria-hidden="true" style="width: 22px; height: 22px; margin: 0"><use href="#ic-comment"/></svg>Comments <span style="color: var(--muted); font-weight: 500">{{ cCount }}</span></h2>
+<sc-if value="{{ canComment }}" hint-placeholder-val="{{ true }}"><form onSubmit="{{ postComment }}" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; padding: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border)">
+<textarea class="f" aria-label="Write a comment" placeholder="Share what you know about this group…" rows="2" style="padding: 12px 16px; line-height: 1.5; resize: none" onChange="{{ setCDraft }}" onKeyDown="{{ cKeys }}">{{ cDraft }}</textarea>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><span style="color: var(--muted); font-size: 13px">Everyone who can open Intel can read comments. Ctrl + Enter posts.</span><button type="submit" class="pb" style="padding: 0 24px; min-height: 46px">{{ cBtn }}</button></div>
+</form></sc-if>
+<sc-if value="{{ noComments }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 36px 24px; border-radius: 22px; background: var(--soft); color: var(--muted); text-align: center">No comments yet.</p></sc-if>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column"><sc-for list="{{ cItems }}" as="c" hint-placeholder-count="2">
+<li style="display: flex; gap: 14px; padding: 16px 0; border-top: 1px solid var(--border)">
+<span style="flex: none; width: 40px; height: 40px; border-radius: 999px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--soft); font-weight: 700"><sc-if value="{{ c.hasAv }}" hint-placeholder-val="{{ false }}"><img src="{{ c.av }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ c.noAv }}" hint-placeholder-val="{{ true }}">{{ c.initial }}</sc-if></span>
+<div style="flex: 1; min-width: 0">
+<p style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px"><b style="font-weight: 600">{{ c.name }}</b><sc-if value="{{ c.hasRank }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px"><span class="{{ c.rankIcon }}" aria-hidden="true" style="width: 15px; height: 15px"></span>{{ c.rank }}</span></sc-if><time title="{{ c.whenFull }}" style="color: var(--muted); font-size: 13px">{{ c.when }}</time></p>
+<p style="margin: 4px 0 0; font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere">{{ c.text }}</p>
+</div>
+<sc-if value="{{ c.canDel }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ c.del }}" aria-label="{{ c.lDel }}" class="gb" style="align-self: flex-start; width: 40px; min-height: 40px; padding: 0"><svg class="ic" aria-hidden="true" style="margin: 0; width: 16px; height: 16px"><use href="#ic-deny"/></svg></button></sc-if>
+</li>
+</sc-for></ol>
+</section>
+</div>
+</sc-if>
 </sc-if>
 
 <sc-if value="{{ pTreasury }}" hint-placeholder-val="{{ false }}">
@@ -780,12 +822,20 @@ Continue with Discord
 
 <sc-if value="{{ mAssets }}" hint-placeholder-val="{{ false }}">
 <div role="group" aria-label="Show" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); margin-bottom: 36px"><sc-for list="{{ aChips }}" as="c" hint-placeholder-count="7"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
-<sc-if value="{{ aShowIcons }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Icons</h3><p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">USEC's own icon set, used around the site. <b>PNG</b> is light grey for Discord's dark theme and works as a custom emoji. <b>Dark</b> is for light backgrounds. <b>SVG</b> scales to any size.</p>
-<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 12px; margin-bottom: 44px"><sc-for list="{{ aIcons }}" as="i" hint-placeholder-count="27">
+<sc-if value="{{ aShowIcons }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Icons and Discord emojis</h3><p style="margin: 0 0 16px; max-width: 720px; color: var(--muted); font-size: 14px">USEC's own icon set. Pick a style: every icon gets the same background, so they look uniform as Discord emojis. The thin edge keeps them visible on every Discord theme.</p>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 18px"><span style="font-size: 14px; font-weight: 600">Shape</span><div role="group" aria-label="Shape" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ eShapes }}" as="c" hint-placeholder-count="3"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div><span style="font-size: 14px; font-weight: 600">Colour</span><div role="group" aria-label="Colour" style="display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ eCols }}" as="c" hint-placeholder-count="3"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 10px; margin-bottom: 20px"><sc-for list="{{ eThemes }}" as="t" hint-placeholder-count="4"><div style="{{ t.style }}; padding: 12px 14px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--border)"><p style="margin: 0 0 8px; font-size: 12px; font-weight: 600; opacity: .8">Discord {{ t.name }}</p><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ t.icons }}" as="x" hint-placeholder-count="9"><img src="{{ x.src }}" alt="{{ x.alt }}" style="width: 32px; height: 32px"></sc-for></div></div></sc-for></div>
+<sc-if value="{{ canUploadEmoji }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 12px; padding: 18px 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border)">
+<button type="button" onClick="{{ uploadAll }}" class="pb" style="padding: 0 24px"><svg class="ic" aria-hidden="true"><use href="#ic-announce"/></svg>{{ emoBtn }}</button>
+<button type="button" role="switch" aria-checked="{{ eReplaceOn }}" aria-label="Replace USEC emojis that are already there" onClick="{{ toggleReplace }}" style="display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; cursor: pointer"><span aria-hidden="true" style="{{ eReplaceTrack }}"><span style="{{ eReplaceKnob }}"></span></span>Replace ones already there</button>
+<p style="flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 13px">Adds every icon in the style above as <code>:usec_name:</code>. The bot needs Manage Expressions, and the server needs a free emoji slot for each.</p>
+</div></sc-if>
+<sc-if value="{{ hasEmoMsg }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: var(--soft); font-size: 14px">{{ emoMsg }}</p></sc-if>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: 12px; margin: 16px 0 44px"><sc-for list="{{ aIcons }}" as="i" hint-placeholder-count="27">
 <article style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); min-width: 0">
-<div style="height: 86px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--soft)"><svg aria-hidden="true" style="width: 48px; height: 48px"><use href="{{ i.href }}"/></svg></div>
-<div><p style="margin: 0; font-weight: 600; font-size: 14px">{{ i.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px">{{ i.use }}</p></div>
-<div style="display: flex; gap: 4px; margin-top: auto"><button type="button" onClick="{{ i.pngDiscord }}" aria-label="{{ i.lDiscord }}" class="gb" style="flex: 1; min-height: 34px; padding: 0 6px; font-size: 12px">PNG</button><button type="button" onClick="{{ i.pngDark }}" aria-label="{{ i.lDark }}" class="gb" style="flex: 1; min-height: 34px; padding: 0 6px; font-size: 12px">Dark</button><a href="{{ i.svg }}" download="{{ i.svgFile }}" aria-label="{{ i.lSvg }}" class="gb" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 6px; font-size: 12px; text-decoration: none">SVG</a></div>
+<div style="height: 86px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: {{ i.previewBg }}"><img src="{{ i.src }}" alt="" style="width: 56px; height: 56px"></div>
+<div><p style="margin: 0; font-weight: 600; font-size: 14px">{{ i.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px">{{ i.use }}</p><p style="margin: 4px 0 0; color: var(--muted); font: 12px ui-monospace, monospace">{{ i.emoji }}</p></div>
+<div style="display: flex; gap: 6px; margin-top: auto"><button type="button" onClick="{{ i.png }}" aria-label="{{ i.lPng }}" class="gb" style="flex: 1; min-height: 34px; padding: 0 8px; font-size: 12px">PNG</button><a href="{{ i.svg }}" download="{{ i.svgFile }}" aria-label="{{ i.lSvg }}" class="gb" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 8px; font-size: 12px; text-decoration: none">SVG</a></div>
 </article></sc-for></div></sc-if>
 <sc-if value="{{ aShowBrand }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Logo</h3><div style="height: 12px"></div><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-bottom: 44px"><sc-for list="{{ aBrand }}" as="a" hint-placeholder-count="1"><article style="{{ a.dim }}; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); min-width: 0">
 <div style="height: 120px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--soft)"><img src="{{ a.url }}" alt="{{ a.name }}" loading="lazy" style="max-width: 80%; max-height: 92px; object-fit: contain"></div>
@@ -843,22 +893,6 @@ Continue with Discord
 </div>
 </sc-if>
 <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div role="status" class="toast" style="position: fixed; z-index: 50; left: 50%; bottom: 32px; transform: translateX(-50%); padding: 14px 22px; border-radius: 999px; background: var(--text); color: var(--bg); font-weight: 600; box-shadow: 0 12px 40px var(--shadow)">{{ toast }}</div></sc-if>
-<sc-if value="{{ hasGroup }}" hint-placeholder-val="{{ false }}">
-<div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
-<div role="dialog" aria-modal="true" aria-label="Group intel" class="pop" style="width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
-<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px"><div style="min-width: 0"><p style="margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--muted)">Group intel</p><h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em; overflow-wrap: anywhere">{{ grp.name }}</h2></div><button onClick="{{ closeGroup }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
-<sc-if value="{{ grp.hasImage }}" hint-placeholder-val="{{ false }}"><img src="{{ grp.image }}" alt="" style="display: block; width: 100%; max-height: 320px; object-fit: cover; margin-top: 20px; border-radius: 20px; background: var(--soft)"></sc-if>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0"><span style="{{ grp.threatPill }}">{{ grp.threat }} threat</span><span style="{{ grp.statePill }}">{{ grp.state }}</span></div>
-<sc-if value="{{ grp.hasDesc }}" hint-placeholder-val="{{ true }}"><p style="margin: 0 0 20px; font-size: 16px; line-height: 1.6; white-space: pre-line">{{ grp.desc }}</p></sc-if>
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; padding-top: 20px; border-top: 1px solid var(--soft)">
-<div><p style="margin: 0; color: var(--muted); font-size: 14px">Territory</p><p style="margin: 4px 0 0; font-weight: 600">{{ grp.areaLabel }}</p></div>
-<div><p style="margin: 0; color: var(--muted); font-size: 14px">Leader</p><p style="margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere">{{ grp.leaderLabel }}</p></div>
-<div><p style="margin: 0; color: var(--muted); font-size: 14px">Members</p><p style="margin: 4px 0 0; font-weight: 600">{{ grp.estLabel }}</p></div>
-</div>
-<sc-if value="{{ isAdminView }}" hint-placeholder-val="{{ true }}"><button onClick="{{ editGroup }}" class="gb" style="margin-top: 24px">Edit this group</button></sc-if>
-</div>
-</div>
-</sc-if>
 <sc-if value="{{ hasIForm }}" hint-placeholder-val="{{ false }}">
 <div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
 <form onSubmit="{{ saveIntel }}" onPaste="{{ pasteImage }}" role="dialog" aria-modal="true" aria-label="{{ iTitle }}" class="pop" style="display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 640px; box-sizing: border-box; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 80px var(--shadow)">
@@ -1022,7 +1056,7 @@ class Component extends DCLogic {
     const anyManage = isAdmin || MANAGE_AREAS.some((a) => (s.perms || []).includes(a));
     const canPage = (id) => (id === 'manage' ? anyManage : ['contracts', 'intel', 'treasury', 'inventory', 'handbook'].includes(id) ? has('view:' + id) : true);
     const pages = [['home', 'Home'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
-    const nav = pages.filter(([id]) => canPage(id)).map(([id, label]) => ({ label, current: s.page === id ? 'page' : 'false', go: set({ page: id, menu: false }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
+    const nav = pages.filter(([id]) => canPage(id)).map(([id, label]) => ({ label, current: s.page === id ? 'page' : 'false', go: set({ page: id, menu: false, grpSlug: null }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
 
     const RID = {'Trips410': 1968140994,'noniesB2': 3350552663,'fishyw1mpy': 10995151637,'TheNathan444': 189721697,'Arxnel': 319974681,'karuma1471': 331631614,'grumpy_cat563': 1885692225};
     const SL = { online: 'Online', ingame: 'In game', offline: 'Offline' };
@@ -1034,6 +1068,7 @@ class Component extends DCLogic {
     const bRows = B.filter((b) => (s.bf === 'all' || b.state === s.bf) && (!bq || (b.roblox + ' ' + b.alias + ' ' + b.assoc + ' ' + b.title).toLowerCase().includes(bq)));
     const bChips = ['all', 'open', 'completed'].map((k) => ({ label: k, n: k === 'all' ? B.length : B.filter((b) => b.state === k).length, style: chip(s.bf === k), go: () => this.setState({ bf: k }) }));
 
+    const gslug = (t) => String(t || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
     const GRAW = []; const THREATS = ['low', 'medium', 'high', 'severe'], ACTS = ['dormant', 'inactive', 'active'];
     const normT = (t) => ({ moderate: 'medium', elevated: 'high' })[t] || (THREATS.includes(t) ? t : 'low');
     const normA = (a) => (ACTS.includes(a) ? a : 'active');
@@ -1042,7 +1077,10 @@ class Component extends DCLogic {
         return { gi, name, leader, area, est, threat: t, state: a, image: X.image || '', desc: X.desc || '', hasImage: !!X.image, noImage: !X.image, hasDesc: !!X.desc,
           initial: String(name || '?').charAt(0).toUpperCase(), threatPill: pill(t), statePill: pill(a), areaLabel: area === '—' || !area ? 'Not known' : area,
           leaderLabel: leader && leader !== 'Unknown' ? leader : 'Not known', ledBy: leader && leader !== 'Unknown' ? 'Led by ' + leader : 'Leader not known', estLabel: est && est !== '?' ? est : '—', openLabel: 'Open ' + name,
-          open: () => this.setState({ openGroup: gi }) }; });
+          key: X.id || gslug(name), slug: '', open: null }; });
+    { const seen = {}; G.forEach((g) => { let b = gslug(g.name) || 'group', sl = b, n = 2; while (seen[sl]) sl = b + '-' + n++; seen[sl] = 1; g.slug = sl; const nC = ((s.comments || {})[g.key] || []).length;
+      g.nComments = nC; g.hasComments = nC > 0; g.commentsLabel = nC + (nC === 1 ? ' comment' : ' comments'); g.href = '/intel/' + sl;
+      g.open = (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ grpSlug: sl, cDraft: '' }); try { window.scrollTo(0, 0); } catch (err) {} }; }); }
     const gq = s.gq.toLowerCase();
     const gRows = G.filter((g) => (s.gf === 'all' || g.state === s.gf) && (!gq || (g.name + ' ' + g.leader + ' ' + g.area).toLowerCase().includes(gq)));
     const gChips = ['all', 'active', 'inactive', 'dormant'].map((k) => ({ label: k, n: k === 'all' ? G.length : G.filter((g) => g.state === k).length, style: chip(s.gf === k), go: () => this.setState({ gf: k }) }));
@@ -1329,7 +1367,7 @@ class Component extends DCLogic {
       send({ kind, data }).then((saved) => { this.setState({ sending: false, iDraft: null, bDraft: null, requests: [saved, ...(this.state.requests || [])] }); say('Request sent. An admin will review it.'); })
         .catch((err) => { this.setState({ sending: false }); say((err && err.message) || "Couldn't send that request"); });
     };
-    const openIntel = (mode, g) => this.setState({ openGroup: null, iDraft: g
+    const openIntel = (mode, g) => this.setState({ iDraft: g
       ? { mode, gi: g.gi, name: g.name, image: g.image, desc: g.desc, area: g.area === '—' ? '' : g.area, threat: g.threat, activity: g.state, leader: g.leader === 'Unknown' ? '' : g.leader, est: g.est === '?' ? '' : g.est }
       : { mode, name: '', image: '', desc: '', area: '', threat: 'low', activity: 'active', leader: '', est: '' } });
     const iD = s.iDraft || null;
@@ -1370,9 +1408,10 @@ class Component extends DCLogic {
       const t = (v) => String(v || '').trim();
       if (!t(d0.name)) { say('Give the group a name'); return; }
       const clean = { name: t(d0.name), image: d0.image || '', desc: t(d0.desc), area: t(d0.area), threat: normT(d0.threat), activity: normA(d0.activity), leader: t(d0.leader), est: t(d0.est) };
-      const row = [clean.name, clean.leader || 'Unknown', clean.area || '—', clean.est || '?', clean.threat, clean.activity, { image: clean.image, desc: clean.desc }];
+      const oldG = d0.mode === 'edit' ? G.find((g) => g.gi === d0.gi) : null;
+      const row = [clean.name, clean.leader || 'Unknown', clean.area || '—', clean.est || '?', clean.threat, clean.activity, { image: clean.image, desc: clean.desc, id: oldG ? oldG.key : 'g' + Date.now().toString(36) }];
       if (d0.mode === 'request') { sendRequest('intel', clean); return; }
-      if (d0.mode === 'edit') { const r = gRawNow.slice(); r[d0.gi] = row; this.setState({ gRaw: r, iDraft: null }); say(clean.name + ' updated'); return; }
+      if (d0.mode === 'edit') { const r = gRawNow.slice(); r[d0.gi] = row; this.setState({ gRaw: r, iDraft: null, grpSlug: this.state.grpSlug ? gslug(clean.name) : this.state.grpSlug }); say(clean.name + ' updated'); return; }
       this.setState({ gRaw: [...gRawNow, row], iDraft: null }); say(clean.name + ' added');
     };
     const bD = s.bDraft || null;
@@ -1408,7 +1447,29 @@ class Component extends DCLogic {
           this.setState({ requests: reqs.map((q) => (q.id === r.id ? { ...q, status: 'denied', decidedAt: new Date().toISOString() } : q)) }); say('Request denied'); } };
     };
     const mine = (k) => reqs.filter((r) => r.kind === k && (!myId || (r.by && r.by.id === myId))).slice(0, 5).map(reqView);
-    const og = s.openGroup == null ? null : G.find((g) => g.gi === s.openGroup);
+    const og = s.grpSlug ? G.find((g) => g.slug === s.grpSlug) || null : null;
+    const LIVEC = typeof window !== 'undefined' && !!window.USEC_LIVE;
+    const myIdC = s.me && s.me.id;
+    const canComment = !(s.me && s.me.guest) && has('comment');
+    const canModC = isAdmin || (s.perms || []).includes('intel');
+    const ago = (iso) => { const t = new Date(iso).getTime(); if (!t) return ''; const sec = Math.round((Date.now() - t) / 1000); return sec < 45 ? 'just now' : sec < 3600 ? Math.round(sec / 60) + ' min ago' : sec < 86400 ? Math.round(sec / 3600) + ' h ago' : sec < 604800 ? Math.round(sec / 86400) + ' d ago' : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
+    const cList = og ? (s.comments || {})[og.key] || [] : [];
+    const setComments = (key, list) => this.setState({ comments: { ...(this.state.comments || {}), [key]: list } }, true);
+    const postComment = () => {
+      const text = String(this.state.cDraft || '').trim();
+      if (!og || !text || this.state.cSending) return;
+      if (LIVEC && window.USEC_COMMENT) {
+        this.setState({ cSending: true }, true);
+        window.USEC_COMMENT(og.key, text).then((r) => { setComments(og.key, r.comments); this.setState({ cDraft: '', cSending: false }, true); })
+          .catch((err) => { this.setState({ cSending: false }, true); say((err && err.message) || "Couldn't post that comment"); });
+      } else { setComments(og.key, [...cList, { id: 'c' + Date.now(), at: new Date().toISOString(), text, by: { id: myIdC || 'me', name: (s.me && s.me.name) || 'AzraelType', avatar: (s.me && s.me.avatar) || '', rank: (s.me && s.me.rank) || 'Captain' } }]); this.setState({ cDraft: '' }, true); }
+    };
+    const groupUI = og ? {
+      cItems: cList.slice().reverse().map((c) => { const by = c.by || {}; const mineC = by.id && by.id === (myIdC || 'me');
+        return { id: c.id, name: by.name || 'Member', rank: by.rank || '', rankIcon: 'ri ri-' + rslug(by.rank), hasRank: !!by.rank, when: ago(c.at), whenFull: new Date(c.at).toLocaleString('en-US'), text: c.text,
+          hasAv: !!by.avatar, noAv: !by.avatar, av: by.avatar || '', initial: String(by.name || 'M').charAt(0).toUpperCase(), canDel: mineC || canModC, lDel: 'Delete comment by ' + (by.name || 'member'),
+          del: () => { if (LIVEC && window.USEC_UNCOMMENT) window.USEC_UNCOMMENT(og.key, c.id).then((r) => { setComments(og.key, r.comments); say('Comment deleted'); }).catch((err) => say((err && err.message) || "Couldn't delete that")); else { setComments(og.key, cList.filter((x) => x.id !== c.id)); say('Comment deleted'); } } }; }),
+    } : { cItems: [] };
     const requestsUI = {
       canRequest, sending: !!s.sending, sendLabel: s.sending ? 'Sending…' : 'Send request',
       requestBounty: () => this.setState({ bDraft: { title: '', roblox: '', alias: '', reason: '', assoc: '', prio: 'medium' } }),
@@ -1417,7 +1478,11 @@ class Component extends DCLogic {
       pendingReqs: reqs.filter((r) => r.status === 'pending').map(reqView), noPending: !reqs.some((r) => r.status === 'pending'),
       doneReqs: reqs.filter((r) => r.status !== 'pending').slice(0, 12).map(reqView), hasDone: reqs.some((r) => r.status !== 'pending'),
       // intel popup
-      hasGroup: !!og, grp: og || {}, closeGroup: () => this.setState({ openGroup: null }), editGroup: () => og && openIntel('edit', og), isAdminView: (s.admin !== false || (s.perms || []).includes('intel')) && !(s.me && s.me.guest),
+      gPageView: !!s.grpSlug && !!og, gListView: !s.grpSlug, gMissing: !!s.grpSlug && !og, grp: og || {}, backToIntel: (e) => { if (e && e.preventDefault) e.preventDefault(); this.setState({ grpSlug: null }); },
+      ...groupUI, cCount: cList.length ? String(cList.length) : '', noComments: !cList.length, canComment, cDraft: s.cDraft || '', cBtn: s.cSending ? 'Posting…' : 'Post comment',
+      setCDraft: (e) => this.setState({ cDraft: e.target.value }, true), postComment: (e) => { if (e && e.preventDefault) e.preventDefault(); postComment(); },
+      cKeys: (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); postComment(); } },
+      editGroup: () => og && openIntel('edit', og), isAdminView: (s.admin !== false || (s.perms || []).includes('intel')) && !(s.me && s.me.guest),
       // intel form
       hasIForm: !!iD, iTitle: iD ? (iD.mode === 'request' ? 'Report a group' : iD.mode === 'edit' ? 'Edit ' + (iD.name || 'group') : 'Add a group') : '',
       iIsRequest: !!iD && iD.mode === 'request', iSubmit: iD && iD.mode === 'request' ? (s.sending ? 'Sending…' : 'Send report') : iD && iD.mode === 'edit' ? 'Save changes' : 'Add group',
@@ -1664,15 +1729,48 @@ class Component extends DCLogic {
     }
     const kb = (n) => (n == null ? '' : n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB' : (n / 1048576).toFixed(1) + ' MB');
     const copyLink = (url, what) => () => { const full = /^https?:|^data:/.test(url) ? url : (typeof location !== 'undefined' ? location.origin : '') + url; try { navigator.clipboard.writeText(full).then(() => say('Link to ' + what + ' copied'), () => say('Couldn\'t copy the link')); } catch (e) { say('Couldn\'t copy the link'); } };
-    const iconSvg = (k, color, px) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' + px + '" height="' + px + '" fill="' + color + '" color="' + color + '">' + ICON_SET[k][2] + '</svg>';
-    const svgUrl = (k, color) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(k, color, 128));
-    const savePng = (k, color, file) => () => {
-      if (typeof document === 'undefined') return;
-      const img = new Image();
-      img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(img, 0, 0, 256, 256);
-        c.toBlob((bl) => { if (!bl) return say("Couldn't make the PNG"); const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); say('Downloaded ' + file); }, 'image/png'); };
-      img.onerror = () => say("Couldn't make the PNG");
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg(k, color, 256));
+    // Icon badges: the same rounded square or circle behind every icon, in black, grey or white.
+    // Each has a thin edge so it shows on Discord's Light, Ash, Dark and Onyx themes.
+    const EMO_COL = { black: ['#111111', '#FFFFFF', '#46464D'], grey: ['#5A5A63', '#FFFFFF', '#7A7A84'], white: ['#FFFFFF', '#111111', '#CFCFD4'] };
+    const EMO_PLAIN = { black: '#111111', grey: '#9A9AA3', white: '#FFFFFF' };
+    const eShape = ['square', 'circle', 'none'].includes(s.eShape) ? s.eShape : 'square', eCol = EMO_COL[s.eCol] ? s.eCol : 'black';
+    const badgeSvg = (k, px, shape, col) => {
+      shape = shape || eShape; col = col || eCol; const body = ICON_SET[k][2];
+      if (shape === 'none') { const c = EMO_PLAIN[col]; return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' + px + '" height="' + px + '" fill="' + c + '" color="' + c + '">' + body + '</svg>'; }
+      const [bg, fg, ring] = EMO_COL[col];
+      const back = shape === 'circle' ? '<circle cx="64" cy="64" r="62" fill="' + bg + '" stroke="' + ring + '" stroke-width="3"/>' : '<rect x="2" y="2" width="124" height="124" rx="30" fill="' + bg + '" stroke="' + ring + '" stroke-width="3"/>';
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="' + px + '" height="' + px + '">' + back + '<g transform="translate(26 26) scale(3.1667)" fill="' + fg + '" color="' + fg + '">' + body + '</g></svg>';
+    };
+    const svgData = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    const toPng = (svg, px) => new Promise((ok, no) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(img, 0, 0, px, px); ok(c.toDataURL('image/png')); }; img.onerror = no; img.src = svgData(svg); });
+    const styleName = eShape === 'none' ? eCol : eCol + '-' + eShape;
+    const savePng = (k) => () => { if (typeof document === 'undefined') return; const file = 'usec-' + k + '-' + styleName + '.png';
+      toPng(badgeSvg(k, 256), 256).then((url) => { const a = document.createElement('a'); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove(); say('Downloaded ' + file); }).catch(() => say("Couldn't make the PNG")); };
+    const THEMES = [['Light', '#FFFFFF', '#313338'], ['Ash', '#313338', '#DBDEE1'], ['Dark', '#1A1A1E', '#DBDEE1'], ['Onyx', '#070709', '#DBDEE1']];
+    const upd = s.emoUp || {};
+    const uploadAll = () => {
+      if (this._emoBusy) return;
+      if (!(typeof window !== 'undefined' && window.USEC_LIVE && window.USEC_EMOJI)) { say('Uploading to Discord works on the live site'); return; }
+      this._emoBusy = true;
+      const keys = Object.keys(ICON_SET), replace = !!this.state.eReplace, n0 = { created: 0, replaced: 0, exists: 0 };
+      const report = (msg, busy) => this.setState({ emoUp: { busy, msg } }, true);
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      (async () => {
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i]; report('Uploading ' + (i + 1) + ' of ' + keys.length + ': ' + ICON_SET[k][0] + '…', true);
+          const image = await toPng(badgeSvg(k, 128), 128);
+          let r;
+          for (let tries = 0; tries < 6; tries++) {
+            r = await window.USEC_EMOJI({ name: 'usec_' + k, image, replace }).catch((err) => ({ status: 'error', error: (err && err.message) || 'No answer' }));
+            if (r.status !== 'rate') break;
+            report('Discord asked to slow down. Waiting ' + Math.ceil(r.retry) + ' seconds…', true); await wait(r.retry * 1000 + 400);
+          }
+          if (r.status === 'forbidden' || r.status === 'error') { this._emoBusy = false; report('Stopped at ' + ICON_SET[k][0] + ': ' + r.error + ' ' + (n0.created + n0.replaced) + ' uploaded before that.', false); return; }
+          n0[r.status] = (n0[r.status] || 0) + 1;
+        }
+        this._emoBusy = false;
+        report('Done. ' + n0.created + ' added' + (n0.replaced ? ', ' + n0.replaced + ' replaced' : '') + (n0.exists ? ', ' + n0.exists + ' already there (turn on Replace to update them)' : '') + '. Type :usec_ in Discord to find them.', false);
+      })();
     };
     const aFilter = s.aFilter || 'all';
     const uploads = (s.gRaw || []).map((g) => ({ name: g[0], img: g[6] && g[6].image })).filter((x) => x.img);
@@ -1682,9 +1780,14 @@ class Component extends DCLogic {
     const assetsUI = {
       aChips: [['all', 'All'], ['icons', 'Icons'], ['brand', 'Logo'], ['fonts', 'Fonts'], ['ranks', 'Rank icons'], ['colours', 'Colours'], ['reference', 'Reference'], ['pictures', 'Pictures'], ['uploads', 'Uploaded']].map(([k, l]) => ({ label: l, on: aFilter === k ? 'true' : 'false', style: chip(aFilter === k), go: () => this.setState({ aFilter: k }, true) })),
       aShowIcons: show('icons'), aShowRef: show('reference'), aRef: ASSETS.filter((a) => a.cat === 'reference').map(card),
-      aIcons: Object.keys(ICON_SET).map((k) => ({ key: k, name: ICON_SET[k][0], use: ICON_SET[k][1], href: '#ic-' + k,
-        pngDiscord: savePng(k, '#DCDCDC', 'usec-' + k + '.png'), pngDark: savePng(k, '#111111', 'usec-' + k + '-dark.png'), svg: svgUrl(k, '#111111'), svgFile: 'usec-' + k + '.svg',
-        lDiscord: 'Download ' + ICON_SET[k][0] + ' as a light PNG for Discord', lDark: 'Download ' + ICON_SET[k][0] + ' as a dark PNG', lSvg: 'Download ' + ICON_SET[k][0] + ' as SVG' })),
+      aIcons: Object.keys(ICON_SET).map((k) => ({ key: k, name: ICON_SET[k][0], use: ICON_SET[k][1], emoji: ':usec_' + k + ':', src: svgData(badgeSvg(k, 96)), previewBg: eShape === 'none' && eCol === 'white' ? '#313338' : 'var(--soft)',
+        png: savePng(k), svg: svgData(badgeSvg(k, 128)), svgFile: 'usec-' + k + '-' + styleName + '.svg',
+        lPng: 'Download ' + ICON_SET[k][0] + ' as PNG', lSvg: 'Download ' + ICON_SET[k][0] + ' as SVG' })),
+      eShapes: [['square', 'Square'], ['circle', 'Circle'], ['none', 'No background']].map(([k, l]) => ({ label: l, on: eShape === k ? 'true' : 'false', style: chip(eShape === k), go: () => this.setState({ eShape: k }, true) })),
+      eCols: [['black', 'Black'], ['grey', 'Grey'], ['white', 'White']].map(([k, l]) => ({ label: l, on: eCol === k ? 'true' : 'false', style: chip(eCol === k), go: () => this.setState({ eCol: k }, true) })),
+      eThemes: THEMES.map(([n, bg, fg]) => ({ name: n, style: 'background: ' + bg + '; color: ' + fg, icons: ['bounty', 'intel', 'threat', 'territory', 'verified', 'approve', 'deny', 'promote', 'treasury'].map((k) => ({ src: svgData(badgeSvg(k, 64)), alt: ':usec_' + k + ':' })) })),
+      canUploadEmoji: isAdmin && !(s.me && s.me.guest), uploadAll, emoBusy: !!upd.busy, emoBtn: upd.busy ? 'Uploading…' : 'Upload all ' + Object.keys(ICON_SET).length + ' to Discord', hasEmoMsg: !!upd.msg, emoMsg: upd.msg || '',
+      eReplaceOn: s.eReplace ? 'true' : 'false', eReplaceTrack: 'flex: none; position: relative; width: 44px; height: 26px; border-radius: 999px; transition: background-color .2s; background: ' + (s.eReplace ? 'var(--text)' : 'var(--border)'), eReplaceKnob: 'position: absolute; top: 3px; left: ' + (s.eReplace ? '21px' : '3px') + '; width: 20px; height: 20px; border-radius: 999px; background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .2s', toggleReplace: () => this.setState({ eReplace: !s.eReplace }, true),
       aShowBrand: show('brand'), aShowFonts: show('fonts'), aShowRanks: show('ranks'), aShowPics: show('pictures'), aShowColours: show('colours'), aShowUploads: show('uploads'),
       aBrand: ASSETS.filter((a) => a.cat === 'brand').map(card), aRanks: ASSETS.filter((a) => a.cat === 'ranks').map(card), aPics: ASSETS.filter((a) => a.cat === 'pictures').map(card),
       aFonts: FONTS.map((f) => { const i = info[f.id] || {}; const url = f.id ? aUrl(f.id) : f.link; return { ...f, isFile: !!f.id, isLink: !f.id, url, meta: [f.file, f.meta, kb(i.size)].filter(Boolean).join(' · '), sample: 'style="font-family: ' + f.family + '"', fam: 'font-family: ' + f.family, copy: copyLink(url, f.name), lCopy: 'Copy link to ' + f.name, lDl: 'Download ' + f.name, lOpen: 'Open ' + f.name + ' on Google Fonts' }; }),
@@ -1698,11 +1801,11 @@ class Component extends DCLogic {
     const PERM_RANKS = ['Division Leader', 'High Command', 'Inspector', 'Captain', 'Sergeant', 'Corporal', 'Private', 'Advisor']; // ranks with a Discord role
     const PGROUPS = [
       ['Manage sections', 'Which parts of Manage they can open and change.', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly, add people'], ['promotions', 'Promotions', 'Promote people below their own rank'], ['promosettings', 'Promotion settings', 'Channel, message and roles for each rank'], ['requests', 'Requests', 'Approve or deny bounty requests and intel reports'], ['contracts', 'Contracts', 'Post, complete and remove contracts'], ['intel', 'Intel', 'Add, edit and remove groups'], ['treasury', 'Treasury', 'Remove ledger entries'], ['inventory', 'Inventory', 'Edit items, prices and stock'], ['handbook', 'Handbook', 'Edit, add and reorder handbook docs'], ['assets', 'Assets', 'See and download the site\'s images, fonts and colours'], ['settings', 'Site settings', 'Turn the sign-in shield on or off, sync ranks from Discord']]],
-      ['Actions', 'Things they can do on the site\'s pages.', [['log', 'Log bank entries', 'On the Treasury page'], ['additem', 'Add inventory items', 'On the Inventory page'], ['request', 'Send requests', 'Request bounties and report groups']]],
+      ['Actions', 'Things they can do on the site\'s pages.', [['log', 'Log bank entries', 'On the Treasury page'], ['additem', 'Add inventory items', 'On the Inventory page'], ['request', 'Send requests', 'Request bounties and report groups'], ['comment', 'Comment on intel', 'On group pages']]],
       ['Pages', 'Pages they can open. Home, Roster and their profile are open to everyone.', [['view:contracts', 'Contracts', ''], ['view:intel', 'Intel', ''], ['view:treasury', 'Treasury', ''], ['view:inventory', 'Inventory', ''], ['view:handbook', 'Handbook', '']]],
     ];
     const DEF_LOG = ['Sergeant', 'Captain', 'High Command', 'Division Leader', 'Inspector', 'Advisor'];
-    const defKeys = (r) => ['request', 'view:contracts', 'view:intel', 'view:treasury', 'view:inventory', 'view:handbook'].concat(DEF_LOG.includes(r) ? ['log', 'additem'] : []);
+    const defKeys = (r) => ['request', 'comment', 'view:contracts', 'view:intel', 'view:treasury', 'view:inventory', 'view:handbook'].concat(DEF_LOG.includes(r) ? ['log', 'additem'] : []);
     const pc0 = s.permsCfg || { v: 2, byRank: Object.fromEntries(PERM_RANKS.map((r) => [r, defKeys(r)])), byUser: {} };
     const pc = { v: 2, byRank: { ...Object.fromEntries(PERM_RANKS.map((r) => [r, defKeys(r)])), ...(pc0.byRank || {}) }, byUser: pc0.byUser || {} };
     const setPc = (o) => this.setState({ permsCfg: { ...pc, ...(this.state.permsCfg || {}), v: 2, ...o } });

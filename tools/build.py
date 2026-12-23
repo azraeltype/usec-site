@@ -165,6 +165,9 @@ function rosterMembers(d) { // Discord roster → members list (null: keep what'
   return o.members || null;
 }
 window.USEC_SYNC = () => postJSON('/api/manage/sync', {}, "Couldn't reach Discord").then((d) => { const m = rosterMembers(d); comp.setState(Object.assign({ rosterUpdated: d.rosterUpdated }, m ? { members: m } : {}), true); return d; });
+window.USEC_COMMENT = (group, text) => postJSON('/api/comment', { group, text }, "Couldn't post that comment");
+window.USEC_UNCOMMENT = (group, id) => postJSON('/api/comment-delete', { group, id }, "Couldn't delete that comment");
+window.USEC_EMOJI = (body) => postJSON('/api/manage/emoji', body, "Couldn't upload that emoji");
 window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't send that request"); return j; }));
 function save(kind, payload) {
@@ -244,6 +247,7 @@ function routeFromPath(path) {
   const page = PAGE_IDS.includes(seg[0]) ? seg[0] : 'home';
   const o = { page };
   if (page === 'manage') o.mt = MANAGE_TABS.includes(seg[1]) ? seg[1] : 'members';
+  if (page === 'intel') o.grpSlug = seg[1] && /^[a-z0-9-]{1,70}$/.test(seg[1]) ? seg[1] : null; // /intel/<group>
   if (page === 'handbook') { // /handbook/<doc>/<section>
     const ok = (x) => x && /^[a-z0-9-]{1,60}$/.test(x);
     o.hb = ok(seg[1]) ? seg[1] : undefined;
@@ -255,6 +259,7 @@ function routeFromPath(path) {
 let lastVals = {};
 function pathFromState(s) {
   if (!s.authed || !s.page || s.page === 'home') return '/';
+  if (s.page === 'intel') return '/intel' + (s.grpSlug ? '/' + s.grpSlug : '');
   if (s.page === 'manage') return '/manage' + (s.mt && s.mt !== 'members' ? '/' + s.mt : '');
   if (s.page === 'handbook' && !s.hbEdit) return '/handbook' + (s.hb || s.hbSec ? '/' + (lastVals.hbDocSlug || s.hb) : '') + (s.hbSec ? '/' + s.hbSec : '');
   return '/' + s.page;
@@ -293,7 +298,7 @@ window.__boot = function (Component) {
     }
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook;
       const m2 = rosterMembers(d); if (m2) o.members = m2;
       comp.setState(o, true);
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);
