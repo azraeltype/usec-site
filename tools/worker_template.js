@@ -229,7 +229,7 @@ export default {
         if (touched) inventory.forEach((x) => { const dl = built.delta[x.id]; if (dl) { x.stock = (x.stock || 0) + dl; if (dl < 0) x.sold = (x.sold || 0) - dl; else x.bought = (x.bought || 0) + dl; } });
         await env.USEC.put("ledger", JSON.stringify(ledger));
         if (touched) await env.USEC.put("inventory", JSON.stringify(inventory));
-        const bal = ledger.reduce((s, x) => s + (Number(x[4]) || 0) * (Number(x[5]) || 0), 0);
+        const bal = await bankBalance(env, ledger);
         if (ctx && ctx.waitUntil) ctx.waitUntil((async () => { await audit(env, user, built.row[4] > 0 ? "Logged income" : "Logged outcome", built.row[0] + " · " + money(built.row[5]), "finance"); await feedTransaction(env, built.row, bal); })().catch(() => {}));
         return Response.json({ ledger, inventory });
       }
@@ -343,6 +343,14 @@ export default {
           return Response.json({ ok: true, entry: out.entry, messageError: out.messageError, promotions: JSON.parse((await env.USEC.get("promotions")) || "[]").slice(0, 30) });
         }
         if (kind === "promosetup") return Response.json(await promoSetup(env));
+        if (kind === "opening") {
+          const v = Math.round(Number(String(body.amount).replace(/[$,\s]/g, "")) * 100) / 100;
+          if (!isFinite(v) || Math.abs(v) > 1e12) return Response.json({ error: "That isn't an amount." }, { status: 400 });
+          const was = await openingBalance(env);
+          await env.USEC.put("openingBalance", String(v));
+          await audit(env, user, "Changed the starting balance", money(was) + " → " + money(v), "finance");
+          return Response.json({ ok: true, openingBalance: v, balance: await bankBalance(env) });
+        }
         if (kind === "feedsetup") { // Site settings: channels for the feeds
           const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
           const channels = cr.ok ? (await cr.json()).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).map((c) => ({ id: c.id, name: c.name })) : [];
@@ -480,6 +488,12 @@ export default {
   },
 };
 
+// ---------- The bank balance ----------
+// Money the group had before the ledger began isn't a ledger entry, so it's kept as a starting balance.
+const DEFAULT_OPENING = 1000000;
+async function openingBalance(env) { const v = Number(await env.USEC.get("openingBalance")); return isFinite(v) && (await env.USEC.get("openingBalance")) !== null ? v : DEFAULT_OPENING; }
+async function bankBalance(env, ledger) { if (!ledger) ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger || []; return (await openingBalance(env)) + ledger.reduce((s, x) => s + (Number(x[4]) || 0) * (Number(x[5]) || 0), 0); }
+
 // ---------- Discord feeds and the website audit log ----------
 // Messages use Discord's container layout (Components V2): a coloured edge, text blocks, dividers, a picture and a link button.
 const SITE_URL = "https://usec-orp.com";
@@ -616,7 +630,7 @@ async function sampleTransactionOnce(env) {
   const total = lines.reduce((t, l) => t + l.qty * (l.unit + l.atts.reduce((s, a) => s + a.p, 0)), 0);
   const row = ["Sample: weapons and equipment sale", lines.length + " itemized lines", "item", "", 1, total, 0, { party: "Falconi Crime Family", partyLabel: "Sold to", notes: "This is a sample message to show how transactions look. It isn't a real entry and isn't in the ledger.", lines, by: "the USEC website" }];
   const ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger || [];
-  const out = await feedTransaction(env, row, ledger.reduce((s, x) => s + (Number(x[4]) || 0) * (Number(x[5]) || 0), 0));
+  const out = await feedTransaction(env, row, await bankBalance(env, ledger));
   if (out && out.ok) await env.USEC.put("sampleTx:v1", new Date().toISOString());
 }
 
@@ -905,7 +919,7 @@ const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
 // Before the Permissions page saved the new kind of settings, everyone could open every page and send requests,
 // and Sergeants and above could log bank entries and add items. Those stay the defaults.
 function defaultKeys(rank) { return ["request", "comment", ...VIEWS, ...(LOG_RANKS.includes(rank) ? ["log", "additem"] : [])]; }
-const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests" };
+const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests" };
 async function getPermConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("permissions")) || "{}"); } catch (e) {}
@@ -1020,6 +1034,7 @@ async function loadAll(env, user, perms) {
     // admins see every request; everyone else only their own
     requests: user && !user.guest ? ((await get("requests")) || []).filter((r) => user.admin || (perms || []).includes("requests") || (r.by && r.by.id === user.id)).slice(0, 200) : [],
     permissions: user && user.admin ? await getPermConfig(env) : undefined,
+    openingBalance: await openingBalance(env),
     audit: user && (user.admin || (perms || []).includes("audit")) ? ((await get("audit")) || []).slice(0, 300) : undefined,
     promotions: user && (user.admin || (perms || []).includes("promotions")) ? ((await get("promotions")) || []).slice(0, 30) : undefined,
     shield: await shieldOn(env),
@@ -1090,7 +1105,7 @@ async function interactions(req, env) {
     l.unshift([opts.entry, "Logged from Discord by " + who.user.username, opts.type || "item", today(), opts.direction === "out" ? -1 : 1, amount, order]);
     await env.USEC.put("ledger", JSON.stringify(l));
     { const by = who.nick || who.user.global_name || who.user.username; l[0][7] = { by }; await env.USEC.put("ledger", JSON.stringify(l)); await audit(env, { id: who.user.id, name: by }, (l[0][4] > 0 ? "Logged income" : "Logged outcome") + " (Discord command)", l[0][0] + " · " + money(amount), "finance");
-      await feedTransaction(env, l[0], l.reduce((s, x) => s + (Number(x[4]) || 0) * (Number(x[5]) || 0), 0)); }
+      await feedTransaction(env, l[0], await bankBalance(env, l)); }
     return reply(`💰 Logged ${opts.direction === "out" ? "−" : "+"}$${amount.toLocaleString("en-US")} — ${opts.entry}`, false);
   }
   if (name === "promote") {

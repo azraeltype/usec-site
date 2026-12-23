@@ -751,6 +751,11 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ mTreasury }}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{ saveOpening }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 20px; margin-bottom: 28px; padding: 24px 28px; border-radius: 24px; background: var(--surface); border: 1px solid var(--border)">
+<div style="flex: 1 1 280px; min-width: 0"><p style="margin: 0; font-weight: 700"><svg class="ic" aria-hidden="true"><use href="#ic-treasury"/></svg>Bank balance: {{ balance }}</p><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">The starting balance (money from before the ledger began) plus every ledger entry. This is the balance shown everywhere on the site and in Discord.</p></div>
+<label class="lb" style="flex: 0 1 220px">Starting balance<input class="f" name="opening" inputmode="decimal" aria-label="Starting balance" value="{{ openingLabel }}" autocomplete="off"></label>
+<button type="submit" class="pb" style="padding: 0 24px">Save</button>
+</form>
 <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
 <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
 <h2 style="margin: 0; font-size: 20px; font-weight: 700">Log a bank entry</h2>
@@ -1206,7 +1211,7 @@ class Component extends DCLogic {
       { label: 'Critical priority', value: '0', a: 'Live orders', av: '2', hasB: false },
       { label: 'Groups of interest', value: '3', a: 'Live', av: '1', b: 'Dormant', bv: '2', hasB: true },
       { label: 'Hits confirmed', value: '8', a: 'Closed', av: '0', hasB: false },
-      { label: 'Bank balance', value: '$2,825,436', a: 'In', av: '$2,093,136', b: 'Out', bv: '$267,700', hasB: true },
+      { label: 'Bank balance', value: '', a: 'In', av: '', b: 'Out', bv: '', hasB: true },
       { label: 'Guns in stock', value: gunsStock.toLocaleString('en-US'), a: 'Potential', av: '$' + Math.round(potential).toLocaleString('en-US'), b: 'Sold', bv: gunsSold.toLocaleString('en-US'), hasB: true },
       { label: 'Orders completed', value: '9', a: 'Guns sold', av: '396', b: 'Value', bv: '$593,136', hasB: true }
     ];
@@ -1377,7 +1382,8 @@ class Component extends DCLogic {
 
     // ---------- management ----------
     const money = (n) => '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2 });
-    const inc = L.filter((l) => l.sign > 0).reduce((a, l) => a + Math.abs(l.v), 0), out = L.filter((l) => l.sign < 0).reduce((a, l) => a + Math.abs(l.v), 0), bal = 1000000 + inc - out;
+    const inc = L.filter((l) => l.sign > 0).reduce((a, l) => a + Math.abs(l.v), 0), out = L.filter((l) => l.sign < 0).reduce((a, l) => a + Math.abs(l.v), 0), opening = typeof s.openingBalance === 'number' ? s.openingBalance : 1000000, bal = opening + inc - out;
+    { const bc = stats.find((x) => x.label === 'Bank balance'); if (bc) { bc.value = money(bal); bc.av = money(inc); bc.bv = money(out); } } // the same balance as the Treasury
     const RANKS = ['Private', 'Private First Class', 'Corporal', 'Sergeant', 'Deployment Lead', 'Captain', 'High Command', 'Division Leader', 'Administration', 'Inspector', 'Advisor'];
     const fields = (e) => { e.preventDefault(); const f = e.target, o = {}; Array.from(f.elements).forEach((el) => { if (el.name) o[el.name] = el.value.trim(); }); return [o, f]; };
     const say = (msg) => { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), 2500); };
@@ -1435,6 +1441,10 @@ class Component extends DCLogic {
       addRule: (e) => { const [o, f] = fields(e); if (!o.t || !o.b) return; this.setState({ extraRules: [...s.extraRules, { id: Date.now(), sec: o.sec, n: o.n || 'New', t: o.t, b: o.b }] }); f.reset(); say('Rule added to the handbook'); },
       ruleRows: s.extraRules.map((r) => ({ ...r, secTitle: (policy.find((p) => p.id === r.sec) || {}).title, remove: () => { this.setState({ extraRules: s.extraRules.filter((x) => x.id !== r.id) }); say('Rule removed'); } })),
       noRulesYet: s.extraRules.length === 0,
+      openingLabel: money(opening).replace('$', ''),
+      saveOpening: (e) => { e.preventDefault(); const raw = String(new FormData(e.target).get('opening') || '').replace(/[$,\s]/g, ''); const v = Number(raw); if (!raw || !isFinite(v)) { say("That isn't an amount"); return; }
+        if (typeof window !== 'undefined' && window.USEC_LIVE && window.USEC_OPENING) window.USEC_OPENING(v).then((r) => { this.setState({ openingBalance: r.openingBalance }, true); say('Starting balance saved. Balance is now ' + money(r.balance)); }).catch((err) => say((err && err.message) || "Couldn't save"));
+        else { this.setState({ openingBalance: v }, true); say('Starting balance saved'); } },
       balance: money(bal), income: money(inc), outcome: money(out), balShort: '$' + (bal / 1e6).toFixed(2) + 'M', inPct: (inc / (inc + out || 1) * 100).toFixed(1) + '%', outPct: (out / (inc + out || 1) * 100).toFixed(1) + '%',
       openCount: String(B.filter((b) => b.state === 'open').length), doneCount: B.filter((b) => b.state === 'completed').length + ' completed so far', groupCount: String(G.length), groupSub: G.filter((g) => g.state === 'active').length + ' active · ' + G.filter((g) => g.state !== 'active').length + ' dormant',
       hasMembers: s.members.length > 0,
@@ -2129,8 +2139,8 @@ class Component extends DCLogic {
       PAGES.filter(([id]) => canPage(id)).forEach(([id, t, sub, ic]) => add({ id: 'p:' + id, type: 'Page', icon: ic, title: t, sub, text: sub, go: { page: id, grpSlug: null } }));
       if (anyManage) MGROUPS.forEach(([g, items]) => items.filter(([k]) => canTab(k)).forEach(([k, name, blurb]) => add({ id: 'm:' + k, type: 'Manage', icon: 'settings', title: name, sub: 'Manage · ' + g, text: blurb, go: { page: 'manage', mt: k } })));
       if (has('view:treasury')) {
-        const bal = L.reduce((t, x) => t + x.v, 0), inc = L.filter((x) => x.v > 0).reduce((t, x) => t + x.v, 0), out = L.filter((x) => x.v < 0).reduce((t, x) => t - x.v, 0);
-        add({ id: 'f:balance', type: 'Fact', icon: 'treasury', title: 'Treasury balance: $' + Math.round(bal).toLocaleString('en-US'), sub: 'Treasury', text: 'how much money we have in the bank. Income $' + Math.round(inc).toLocaleString('en-US') + ', outcome $' + Math.round(out).toLocaleString('en-US') + ', ' + L.length + ' entries', kw: 'balance money cash bank funds total', go: { page: 'treasury' } });
+        const bal = (typeof s.openingBalance === 'number' ? s.openingBalance : 1000000) + L.reduce((t, x) => t + x.v, 0), inc = L.filter((x) => x.v > 0).reduce((t, x) => t + x.v, 0), out = L.filter((x) => x.v < 0).reduce((t, x) => t - x.v, 0);
+        add({ id: 'f:balance', type: 'Fact', icon: 'treasury', title: 'Treasury balance: $' + Math.round(bal).toLocaleString('en-US'), sub: 'Treasury', text: 'how much money we have in the bank, including the starting balance. Income $' + Math.round(inc).toLocaleString('en-US') + ', outcome $' + Math.round(out).toLocaleString('en-US') + ', ' + L.length + ' entries', kw: 'balance money cash bank funds total', go: { page: 'treasury' } });
         L.slice(0, 200).forEach((x, i) => add({ id: 'l:' + i, type: 'Bank entry', icon: 'treasury', title: x.name, sub: (x.v > 0 ? 'Income' : 'Outcome') + ' · $' + Math.abs(x.v).toLocaleString('en-US') + ' · ' + (x.date || ''), text: [x.detail, x.x && x.x.party, x.x && x.x.notes, x.x && (x.x.lines || []).map((l) => l.qty + ' ' + l.item).join(', '), x.x && x.x.by].filter(Boolean).join(' · '), kw: x.v > 0 ? 'income sold' : 'outcome bought spent', go: { page: 'treasury' } }));
       }
       if (has('view:contracts')) {

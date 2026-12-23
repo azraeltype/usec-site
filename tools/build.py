@@ -193,6 +193,7 @@ window.USEC_FEEDSETUP = () => postJSON('/api/manage/feedsetup', {}, "Couldn't lo
 window.USEC_FEEDS = (config) => postJSON('/api/manage/feeds', { config }, "Couldn't save the channels");
 window.USEC_FEEDTEST = (feed) => postJSON('/api/manage/feedtest', { feed }, "Couldn't send the test");
 window.USEC_AUDIT = () => fetch('/api/audit').then((r) => r.json());
+window.USEC_OPENING = (amount) => postJSON('/api/manage/opening', { amount }, "Couldn't save the starting balance");
 window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req) })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't send that request"); return j; }));
 function save(kind, payload) {
@@ -336,7 +337,7 @@ window.__boot = function (Component) {
     }
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook;
       const m2 = rosterMembers(d); if (m2) o.members = m2;
       comp.setState(o, true);
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);
