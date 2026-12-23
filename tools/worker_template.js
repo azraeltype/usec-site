@@ -44,6 +44,7 @@ const RANKS = [
 ];
 const SITE_HTML = /*SITE_HTML*/null;
 const ASSETS = /*ASSETS*/null;
+const ROLE_ICONS = /*ROLE_ICONS*/null; // { divisionleader: base64 PNG } — rank insignia for the Discord rank roles
 const EMOJIS = /*EMOJIS*/null; // { usec_name: base64 PNG } — the USEC icon set as Discord emojis
 // Starting data (used until something is saved)
 const SEED = { contracts: /*SEED_CONTRACTS*/null, groups: /*SEED_GROUPS*/null, ledger: /*SEED_LEDGER*/null, names: /*SEED_NAMES*/null, inventory: /*SEED_INVENTORY*/null };
@@ -754,6 +755,10 @@ export default {
       const one = async (k) => { const st = JSON.parse((await env.USEC.get("forum:" + k)) || "{}"); return { forum: st.type === 15 || st.type === 16, posts: Object.keys(st.items || {}).length, comments: Object.values(st.comments || {}).reduce((n, m) => n + Object.keys(m).length, 0), allPosted: !!st.done, problem: st.error || "", lastRun: st.at || null }; };
       return Response.json({ goi: await one("goi"), bounty: await one("bounty"), sampleTransactionSent: await env.USEC.get("sampleTx:v1") });
     }
+    if (path === "/role-icons") { // puts the rank insignia on the Discord rank roles; open again to retry anything that failed
+      const st = await setRoleIconsOnce(env).catch((e) => ({ problems: { error: String(e) } }));
+      return Response.json({ done: !!st.done, set: st.set || [], problems: st.problems || {} });
+    }
     if (path === "/emoji-dedupe") { // one step of removing duplicate emojis; open it again until done is true
       const st = await dedupeEmojis(env).catch((e) => ({ error: String(e) }));
       return Response.json({ done: !!st.done, phase: st.phase || "", emojis: st.total || 0, checked: st.checked || 0, duplicatesLeft: st.left == null ? null : st.left, deleted: (st.deleted || []).length, deletedNames: (st.deleted || []).slice(-60), all: url.searchParams.has("list") ? st.names || [] : undefined, emojisNow: st.remaining || null, problem: st.error || "" });
@@ -939,6 +944,24 @@ async function getMercCount(env) {
   }
   await env.USEC.put("mercCount", String(n), { expirationTtl: 1800 });
   return n;
+}
+// Put each rank's insignia on its Discord role (needs the server's role icons, Boost level 2, and Manage Roles above those roles)
+async function setRoleIconsOnce(env) {
+  const st = JSON.parse((await env.USEC.get("roleIcons:v1")) || "{}");
+  if (st.done) return st;
+  st.set = st.set || []; st.problems = {}; st.at = new Date().toISOString();
+  for (const r of RANKS) {
+    const key = r.name.toLowerCase().replace(/[^a-z]/g, "");
+    if (st.set.includes(r.name) || !ROLE_ICONS[key]) continue;
+    let res = await discord(env, `/guilds/${GUILD_ID}/roles/${r.role}`, { method: "PATCH", body: JSON.stringify({ icon: "data:image/png;base64," + ROLE_ICONS[key] }) });
+    if (res.status === 429) { const j = await res.json().catch(() => ({})); await new Promise((ok) => setTimeout(ok, Math.min(8, Number(j.retry_after) || 2) * 1000 + 250)); res = await discord(env, `/guilds/${GUILD_ID}/roles/${r.role}`, { method: "PATCH", body: JSON.stringify({ icon: "data:image/png;base64," + ROLE_ICONS[key] }) }); }
+    if (res.ok) { st.set.push(r.name); continue; }
+    const j = await res.json().catch(() => ({}));
+    st.problems[r.name] = res.status === 403 ? "The bot can't edit this role: give it Manage Roles and drag its role above " + r.name + "." : res.status === 400 && /feature|boost|ROLE_ICONS/i.test(JSON.stringify(j)) ? "Role icons need the server at Boost level 2." : res.status + " " + String(j.message || "").slice(0, 120);
+  }
+  st.done = RANKS.every((r) => st.set.includes(r.name) || !ROLE_ICONS[r.name.toLowerCase().replace(/[^a-z]/g, "")]);
+  await env.USEC.put("roleIcons:v1", JSON.stringify(st));
+  return st;
 }
 async function hasClientRole(env, id) { const m = await memberInfo(env, id); return !!(m && (m.roles || []).includes(CLIENT_ROLE)); }
 // Give or take the client role. Returns "" when it worked, or what went wrong (shown in Manage).

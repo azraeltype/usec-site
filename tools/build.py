@@ -416,6 +416,7 @@ worker = worker.replace("/*SITE_HTML*/null", json.dumps(html))
 import sys as _s; _s.path.insert(0, f"{ROOT}/tools"); from handbook_extra import EXTRA as _HB_EXTRA
 worker = worker.replace("/*HB_EXTRA*/null", json.dumps(_HB_EXTRA))
 worker = worker.replace("/*ASSETS*/null", json.dumps({k: [t, d] for k, (t, d) in assets.items()}))
+worker = worker.replace("/*ROLE_ICONS*/null", json.dumps({os.path.basename(f)[:-4]: base64.b64encode(open(f, "rb").read()).decode() for f in sorted(glob.glob(f"{ROOT}/assets/roleicons/*.png"))}))
 worker = worker.replace("/*EMOJIS*/null", json.dumps({os.path.basename(f)[:-4]: base64.b64encode(open(f, "rb").read()).decode() for f in sorted(glob.glob(f"{ROOT}/assets/emojis/usec_*.png"))}))
 worker = worker.replace("/*SEED_CONTRACTS*/null", seeds["contracts"]).replace("/*SEED_GROUPS*/null", seeds["groups"]).replace("/*SEED_LEDGER*/null", seeds["ledger"]).replace("/*SEED_NAMES*/null", seeds["names"]).replace("/*SEED_INVENTORY*/null", seeds["inventory"])
 open(f"{ROOT}/src/worker.js", "w").write(worker)
