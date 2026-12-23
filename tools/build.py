@@ -182,6 +182,9 @@ window.USEC_APPDECIDE = (id, status, note) => postJSON('/api/manage/appdecide', 
 window.USEC_APPCONFIG = (config) => postJSON('/api/manage/appconfig', { config }, "Couldn't save the settings");
 window.USEC_GUESTS = () => fetch('/api/guests').then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load guests"); return j; }));
 window.USEC_GUEST_ACTIVITY = (id) => fetch('/api/guest-activity?id=' + encodeURIComponent(id)).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load their activity"); return j; }));
+window.USEC_CLIENT = () => fetch('/api/client').then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load your portal"); return j; }));
+window.USEC_CLIENT_ACT = (body) => postJSON('/api/client', body, "Couldn't send that");
+window.USEC_PRIO = (body) => postJSON('/api/priority/act', body, "Couldn't save that");
 window.USEC_CLIENTS = (body) => postJSON('/api/manage/clients', body, "Couldn't save that");
 window.USEC_SEARCH_AI = (q, items) => postJSON('/api/search-ai', { q, items }, "AI search didn't answer");
 function rosterMembers(d) { // Discord roster → members list (null: keep what's there)
@@ -277,16 +280,18 @@ const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US'
 window.USEC_LIVE = LIVE;
 const BOOT_AT = Date.now();
 const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage'];
-const FRONT_IDS = ['front', 'apply', 'priority', 'status']; // the public side: '/' is its home, the portal's home is /portal
-const MANAGE_TABS = ['members', 'promotions', 'applications', 'guests', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
-const TAB_AREAS = { promotions: ['promotions', 'promosettings'], guests: ['applications'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
+const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client']; // the public side: '/' is its home, the portal's home is /portal
+const MANAGE_TABS = ['members', 'promotions', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
+const TAB_AREAS = { promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
+  if (seg[0] === 'client') return { page: 'client', cpOpen: seg[1] && /^[a-z0-9]{3,40}$/.test(seg[1]) ? seg[1] : null }; // /client/<request>
   if (!seg.length || FRONT_IDS.includes(seg[0]) || !(PAGE_IDS.includes(seg[0]) || seg[0] === 'portal')) return { page: FRONT_IDS.includes(seg[0]) ? seg[0] : 'front' };
   const page = seg[0] === 'portal' ? 'home' : seg[0];
   const o = { page };
   if (page === 'manage') o.mt = MANAGE_TABS.includes(seg[1]) ? seg[1] : 'members';
   if (page === 'intel') o.grpSlug = seg[1] && /^[a-z0-9-]{1,70}$/.test(seg[1]) ? seg[1] : null; // /intel/<group>
+  if (page === 'clients') o.prOpen = seg[1] === 'r' && seg[2] && /^[a-z0-9]{3,40}$/.test(seg[2]) ? seg[2] : null; // /clients/r/<request>
   if (page === 'contracts') o.bSlug = seg[1] && /^[a-z0-9-]{1,70}$/.test(seg[1]) ? seg[1] : null; // /contracts/<contract>
   if (page === 'handbook') { // /handbook/<doc>/<section>
     const ok = (x) => x && /^[a-z0-9-]{1,60}$/.test(x);
@@ -298,7 +303,9 @@ function routeFromPath(path) {
 }
 let lastVals = {};
 function pathFromState(s) {
+  if (s.page === 'client') return '/client' + (s.cpOpen ? '/' + s.cpOpen : '');
   if (FRONT_IDS.includes(s.page)) return s.page === 'front' ? '/' : '/' + s.page;
+  if (s.page === 'clients') return '/clients' + (s.prOpen ? '/r/' + s.prOpen : '');
   if (!s.page || s.page === 'home') return '/portal';
   if (s.page === 'intel') return '/intel' + (s.grpSlug ? '/' + s.grpSlug : '');
   if (s.page === 'contracts') return '/contracts' + (s.bSlug ? '/' + s.bSlug : '');
@@ -355,7 +362,7 @@ window.__boot = function (Component) {
     }
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (Array.isArray(d.prioReqs)) o.prioReqs = d.prioReqs; if (d.monthKey) o.monthKey = d.monthKey; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
       const m2 = rosterMembers(d); if (m2) o.members = m2;
       comp.setState(o, true);
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);

@@ -23,7 +23,8 @@
 
 const CLIENT_ID = "1571741751612411935";          // your Discord application
 const GUILD_ID = "1386976941206147122";           // United Security (U.S.E.C.) ORP Division
-const MERCENARY_ROLE = "1386976941269057547";     // United Security Mercenary: required to sign in
+const MERCENARY_ROLE = "1386976941269057547";
+const CLIENT_ROLE = "1585343022600560784";        // USEC Priority client: opens the Priority portal     // United Security Mercenary: required to sign in
 const ADMIN_USER_IDS = ["952733986646552617"];    // AzraelType: the only one allowed on Manage
 const SESSION_HOURS = 12;
 
@@ -139,14 +140,56 @@ export default {
     let applicant = null;
     if (user && user.applicant) { applicant = user; user = null; }
 
+    // ---------- USEC Priority: the members' portal (front side) and the mercenaries' side ----------
+    if (path.startsWith("/api/client")) {
+      const who = user ? { id: user.id, name: user.name, avatar: user.avatar, handle: user.handle || "" } : applicant ? { id: applicant.id, name: applicant.name, avatar: applicant.avatar, handle: applicant.handle || "" } : null;
+      if (!who) return Response.json({ error: "Sign in with Discord first." }, { status: 401 });
+      const { c } = await clientFor(env, who);
+      if (!c) return Response.json({ error: "The Priority portal is for USEC Priority members with the client role." }, { status: 403 });
+      const reqs = await getPrioReqs(env);
+      const mine = () => reqs.filter((r) => r.clientId === who.id).slice(0, 60).map(clientView);
+      if (path === "/api/client" && req.method === "GET") return Response.json({ paid: clientPaid(c), month: monthLabel(monthKey()), status: clientStatus(c), requests: mine(), shop: await shopList(env) });
+      if (req.method !== "POST") return Response.json({ error: "Not found" }, { status: 404 });
+      const now = Date.now(), hits = (APPLY_HITS.get("c" + who.id) || []).filter((t) => now - t < 3600000);
+      if (hits.length >= 40) return Response.json({ error: "Too many changes. Try again in an hour." }, { status: 429 });
+      APPLY_HITS.set("c" + who.id, [...hits, now]);
+      const b = await req.json().catch(() => ({}));
+      if (b.op === "new") {
+        if (!clientPaid(c)) return Response.json({ error: "Your membership isn't paid for " + monthLabel(monthKey()) + ". Pay in your ticket to use the portal." }, { status: 400 });
+        if (reqs.filter((r) => r.clientId === who.id && !CLOSED.includes(r.status)).length >= 15) return Response.json({ error: "You have too many open requests." }, { status: 400 });
+        const built = await cleanPrioRequest(env, b.kind, b.data || {});
+        if (built.error) return Response.json({ error: built.error }, { status: 400 });
+        const r = { id: "pr" + now.toString(36) + Math.random().toString(36).slice(2, 5), kind: b.kind, status: b.kind === "assist" ? "open" : "requested", at: new Date(now).toISOString(), updated: new Date(now).toISOString(),
+          clientId: who.id, client: { name: c.roblox, handle: c.handle || who.handle, avatar: who.avatar || c.avatar || "" }, data: built.data, msgs: [], assigned: [], clientSeen: new Date(now).toISOString(), log: [] };
+        reqs.unshift(r); await savePrioReqs(env, reqs);
+        if (ctx && ctx.waitUntil) ctx.waitUntil(feedPriority(env, r, "new").catch(() => {}));
+        return Response.json({ request: clientView(r), requests: mine() });
+      }
+      const r = reqs.find((x) => x.id === String(b.id || "") && x.clientId === who.id);
+      if (!r) return Response.json({ error: "That request is gone." }, { status: 404 });
+      if (b.op === "message") {
+        const text = String(b.text || "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 800);
+        if (!text) return Response.json({ error: "Write a message." }, { status: 400 });
+        r.msgs.push({ id: "m" + now.toString(36), side: "client", by: { id: who.id, name: c.roblox }, text, at: new Date(now).toISOString() });
+        r.msgs = r.msgs.slice(-200); r.updated = r.clientSeen = new Date(now).toISOString();
+        if (ctx && ctx.waitUntil && r.kind === "assist" && !CLOSED.includes(r.status)) ctx.waitUntil(feedPriority(env, r, "reply", text).catch(() => {}));
+      } else if (b.op === "cancel") {
+        if (CLOSED.includes(r.status)) return Response.json({ error: "That request is already closed." }, { status: 400 });
+        r.status = "cancelled"; r.updated = new Date(now).toISOString(); r.log.push({ at: r.updated, by: c.roblox, text: "Cancelled by the client" });
+      } else if (b.op === "seen") { r.clientSeen = new Date(now).toISOString(); }
+      else return Response.json({ error: "Unknown change." }, { status: 400 });
+      await savePrioReqs(env, reqs);
+      return Response.json({ request: clientView(r), requests: mine() });
+    }
+
     // ---------- Public side: applications and USEC Priority ----------
     if (path.startsWith("/api/front") || path.startsWith("/api/apply")) {
       const who = user ? { id: user.id, name: user.name, avatar: user.avatar, handle: user.handle || "", merc: true } : applicant ? { id: applicant.id, name: applicant.name, avatar: applicant.avatar, handle: applicant.handle || "", merc: false, inServer: !!applicant.inServer } : null;
       if (path === "/api/front") {
         if (applicant && ctx && ctx.waitUntil) ctx.waitUntil(trackGuest(env, applicant, false).catch(() => {}));
         const apps = who ? (await getApps(env)).filter((a) => a.discordId === who.id).slice(0, 20).map(publicApp) : [];
-        const cl = who ? (await getClients(env)).find((c) => c.discordId === who.id && c.status !== "ended") : null;
-        return Response.json({ me: who, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paidThrough: cl.paidThrough } : null });
+        const cl = who ? (await clientFor(env, who)).c : null; // the client role opens the portal
+        return Response.json({ me: who, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paid: clientPaid(cl), month: monthLabel(monthKey()), months: (cl.months || []).slice(0, 12) } : null });
       }
       if (!who) return Response.json({ error: "Sign in with Discord first." }, { status: 401 });
       if (req.method !== "POST") return Response.json({ error: "Not found" }, { status: 404 });
@@ -258,7 +301,7 @@ export default {
         const p = String(b.path || "/").split("?")[0].slice(0, 120);
         if (!/^\/[a-z0-9\/-]*$/.test(p)) return new Response(null, { status: 204 });
         const seg = p.split("/")[1] || "home";
-        const page = { "": "Public home", home: "Public home", portal: "Portal home", apply: "Apply", priority: "USEC Priority", status: "My applications", clients: "Clients", contracts: "Contracts", intel: "Intel", treasury: "Treasury", inventory: "Inventory", handbook: "Handbook", roster: "Roster", manage: "Manage", profile: "Profile" }[seg] || cap(seg);
+        const page = { "": "Public home", home: "Public home", portal: "Portal home", apply: "Apply", priority: "USEC Priority", status: "My applications", client: "Priority portal", clients: "USEC Priority (portal)", contracts: "Contracts", intel: "Intel", treasury: "Treasury", inventory: "Inventory", handbook: "Handbook", roster: "Roster", manage: "Manage", profile: "Profile" }[seg] || cap(seg);
         const now = Date.now(), d = new Date(now);
         // signed-in people by their Discord id; visitors without a sign-in by a daily-changing fingerprint that can't be reversed
         const who = user && !user.guest ? user : applicant; // mercenaries, and guests signed in with Discord
@@ -395,6 +438,51 @@ export default {
         return Response.json({ comments: all[String(b.group)] });
       }
 
+      // Mercenaries working USEC Priority requests: take one, reply to the client, change its status
+      if (path === "/api/priority/act" && req.method === "POST") {
+        if (!user || user.guest) return Response.json({ error: "Sign in first." }, { status: 401 });
+        const perms = await permsFor(env, user);
+        if (!user.admin && !perms.includes("view:clients")) return Response.json({ error: "You can't open USEC Priority requests." }, { status: 403 });
+        const b = await req.json().catch(() => ({}));
+        const reqs = await getPrioReqs(env), r = reqs.find((x) => x.id === String(b.id || ""));
+        if (!r) return Response.json({ error: "That request is gone." }, { status: 404 });
+        const now = new Date().toISOString(), me = { id: user.id, name: String(user.name || "").slice(0, 60) };
+        const canManage = user.admin || perms.includes("clients") || (r.assigned || []).some((a) => a.id === user.id);
+        let ledger, inventory;
+        if (b.op === "claim") { if (!(r.assigned || []).some((a) => a.id === user.id)) { r.assigned = (r.assigned || []).concat(me).slice(0, 12); r.log.push({ at: now, by: me.name, text: "Took this request" }); if (r.kind === "assist" && r.status === "open") r.status = "responding"; } }
+        else if (b.op === "unclaim") { r.assigned = (r.assigned || []).filter((a) => a.id !== user.id); r.log.push({ at: now, by: me.name, text: "Stepped off this request" }); }
+        else if (b.op === "message") {
+          const text = String(b.text || "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 800);
+          if (!text) return Response.json({ error: "Write a message." }, { status: 400 });
+          r.msgs.push({ id: "m" + Date.now().toString(36), side: "usec", by: me, text, at: now }); r.msgs = r.msgs.slice(-200);
+        } else if (b.op === "status") {
+          if (!canManage) return Response.json({ error: "Take the request first, or ask someone who manages Clients." }, { status: 403 });
+          const allowed = STATUSES[r.kind] || [];
+          if (!allowed.includes(b.status)) return Response.json({ error: "Unknown status." }, { status: 400 });
+          if (r.kind === "deal" && b.when) { const t = Date.parse(b.when); if (isFinite(t)) r.data.when = new Date(t).toISOString(); }
+          if (r.kind === "deal" && b.status === "completed" && b.log) { // log the sale in the Treasury and take the guns out of stock
+            if (!user.admin && !perms.includes("log")) return Response.json({ error: "You don't have permission to log bank entries. Untick Log the sale." }, { status: 403 });
+            const built = buildLedgerEntry({ name: "USEC Priority deal · " + r.client.name, dir: "in", type: "item", stock: "remove", party: r.client.name, notes: "USEC Priority price (10% off)",
+              lines: r.data.items.map((i) => ({ item: i.name, cat: i.cat, invId: i.invId, qty: i.qty, unit: Math.round(i.unit * 0.9 * 100) / 100 })) }, user);
+            if (built.error) return Response.json({ error: built.error }, { status: 400 });
+            ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger;
+            inventory = JSON.parse((await env.USEC.get("inventory")) || "null") || SEED.inventory;
+            built.row[6] = Math.min(0, ...ledger.map((x) => Number(x[6]) || 0)) - 1; ledger.unshift(built.row);
+            inventory.forEach((x) => { const dl = built.delta[x.id]; if (dl) { x.stock = (x.stock || 0) + dl; if (dl < 0) x.sold = (x.sold || 0) - dl; } });
+            await env.USEC.put("ledger", JSON.stringify(ledger)); await env.USEC.put("inventory", JSON.stringify(inventory));
+            const bal = await bankBalance(env, ledger);
+            if (ctx && ctx.waitUntil) ctx.waitUntil(feedTransaction(env, built.row, bal).catch(() => {}));
+            r.logged = true;
+          }
+          r.status = b.status; r.log.push({ at: now, by: me.name, text: "Marked " + (STATUS_LABEL[b.status] || b.status).toLowerCase() + (r.kind === "deal" && b.when ? " · " + new Date(r.data.when).toISOString() : "") });
+          await audit(env, user, "Updated a USEC Priority " + KIND_LABEL[r.kind].toLowerCase(), r.client.name + " · " + (STATUS_LABEL[b.status] || b.status), "operations");
+        } else if (b.op === "seen") { r.usecSeen = now; }
+        else return Response.json({ error: "Unknown change." }, { status: 400 });
+        if (b.op !== "seen") r.updated = now;
+        await savePrioReqs(env, reqs);
+        return Response.json({ request: r, requests: reqs.slice(0, 300), ledger, inventory });
+      }
+
       if (path === "/api/roblox") {
         const names = (url.searchParams.get("users") || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 50);
         return Response.json(await robloxLookup(names, env), { headers: { "Cache-Control": "max-age=60" } });
@@ -441,19 +529,21 @@ export default {
           app.decidedAt = st === "pending" ? null : new Date().toISOString(); app.updated = new Date().toISOString(); app.decidedBy = st === "pending" ? null : { id: user.id, name: user.name || "" };
           await saveApps(env, apps);
           let clients;
+          let roleNote = "";
+          if (app.type === "priority" && st === "accepted") roleNote = (await setClientRole(env, app.discordId, true).catch(() => "")) || "";
           if (app.type === "priority" && st === "accepted") { // a new Priority client, waiting for their ticket
             clients = await getClients(env);
             if (!clients.some((c) => c.discordId === app.discordId && c.status !== "ended")) {
-              clients.unshift({ id: "cl" + Date.now().toString(36), roblox: app.answers.roblox, discordId: app.discordId, handle: app.handle, name: app.name, avatar: app.avatar, status: "waiting", since: new Date().toISOString(), paidThrough: null, notes: "", payments: [], appId: app.id });
+              clients.unshift({ id: "cl" + Date.now().toString(36), roblox: app.answers.roblox, discordId: app.discordId, handle: app.handle, name: app.name, avatar: app.avatar, status: "waiting", since: new Date().toISOString(), paidThrough: null, months: [], notes: "", payments: [], appId: app.id });
               await env.USEC.put("clients", JSON.stringify(clients));
             }
           }
           await audit(env, user, (st === "pending" ? "Reopened " : st === "accepted" ? "Accepted " : "Denied ") + (app.type === "priority" ? "a USEC Priority application" : "an application to join"), app.answers.roblox + " (" + app.handle + ")", "people");
           if (st !== "pending" && ctx && ctx.waitUntil) ctx.waitUntil(feedApplication(env, app, "decided", user.name).catch(() => {}));
-          return Response.json({ ok: true, applications: await getApps(env), clients });
+          return Response.json({ ok: true, applications: await getApps(env), clients, roleNote });
         }
         if (kind === "appconfig") {
-          const c = cleanAppConfig(body.config || {});
+          const c = cleanAppConfig({ ...(await appConfig(env)), ...(body.config || {}) }); // a form can send only the settings it shows
           if (c.error) return Response.json({ error: c.error }, { status: 400 });
           await env.USEC.put("appConfig", JSON.stringify(c));
           await audit(env, user, "Changed the application settings", "Join USEC " + (c.mercOpen ? "open" : "closed") + " · Priority " + (c.priorityOpen ? "open" : "closed") + " at " + money(c.price) + "/month", "settings");
@@ -463,7 +553,7 @@ export default {
           const clients = await getClients(env);
           const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
           const c = clients.find((x) => x.id === String(body.id || ""));
-          let ledger;
+          let ledger, roleNote = "";
           if (body.op === "add" || body.op === "edit") {
             const d = body.client || {};
             const roblox = t(d.roblox, 20);
@@ -478,18 +568,45 @@ export default {
               if (["waiting", "active", "paused", "ended"].includes(d.status)) c.status = d.status;
               if (d.paidThrough === null || d.paidThrough === "") c.paidThrough = null; else if (d.paidThrough && !isNaN(Date.parse(d.paidThrough))) c.paidThrough = new Date(d.paidThrough).toISOString();
             }
+            const target = body.op === "add" ? clients[0] : c;
+            if (target.discordId) roleNote = (await setClientRole(env, target.discordId, target.status !== "ended").catch(() => "")) || "";
             await audit(env, user, body.op === "add" ? "Added a USEC Priority client" : "Edited a USEC Priority client", roblox, "people");
           } else if (body.op === "remove") {
             if (!c) return Response.json({ error: "That client is gone." }, { status: 404 });
             clients.splice(clients.indexOf(c), 1);
+            if (c.discordId) roleNote = (await setClientRole(env, c.discordId, false).catch(() => "")) || "";
             await audit(env, user, "Removed a USEC Priority client", c.roblox, "people");
-          } else if (body.op === "pay") { // a month (or more) paid: extends their membership, and can log the money in the bank
+          } else if (body.op === "paymonth" || body.op === "unpay") { // this month (or a chosen one) paid or not
+            if (!c) return Response.json({ error: "That client is gone." }, { status: 404 });
+            const key = /^\d{4}-\d{2}$/.test(String(body.month || "")) ? String(body.month) : monthKey();
+            c.months = (c.months || []).filter((x) => x !== key);
+            if (body.op === "paymonth") {
+              const amount = Math.round(Number(String(body.amount).replace(/[$,\s]/g, "")) * 100) / 100;
+              if (!isFinite(amount) || amount < 0 || amount > 1e9) return Response.json({ error: "Enter the amount they paid." }, { status: 400 });
+              if (body.log !== false && amount > 0 && !user.admin && !(await permsFor(env, user)).includes("log")) return Response.json({ error: "You can mark it paid, but you don't have permission to log bank entries. Untick Log it in the Treasury." }, { status: 403 });
+              c.months = [key].concat(c.months).sort().reverse().slice(0, 36);
+              if (c.status === "waiting" || c.status === "ended") c.status = "active";
+              c.payments = [{ at: new Date().toISOString(), amount, month: key, by: user.name || "" }].concat(c.payments || []).slice(0, 60);
+              if (body.log !== false && amount > 0) {
+                const built = buildLedgerEntry({ name: "USEC Priority · " + c.roblox, dir: "in", type: "general", amount, party: c.roblox, notes: "USEC Priority for " + monthLabel(key) }, user);
+                if (built.error) return Response.json({ error: built.error }, { status: 400 });
+                ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger;
+                built.row[6] = Math.min(0, ...ledger.map((x) => Number(x[6]) || 0)) - 1;
+                ledger.unshift(built.row);
+                await env.USEC.put("ledger", JSON.stringify(ledger));
+                const bal = await bankBalance(env, ledger);
+                if (ctx && ctx.waitUntil) ctx.waitUntil(feedTransaction(env, built.row, bal).catch(() => {}));
+              }
+            }
+            await audit(env, user, body.op === "paymonth" ? "Marked a USEC Priority month paid" : "Marked a USEC Priority month unpaid", c.roblox + " · " + monthLabel(key), "finance");
+          } else if (body.op === "pay") { // older 30-day payments (kept for old pages): counts as this month
             if (!c) return Response.json({ error: "That client is gone." }, { status: 404 });
             const months = Math.max(1, Math.min(12, Math.floor(Number(body.months) || 1)));
             const amount = Math.round(Number(String(body.amount).replace(/[$,\s]/g, "")) * 100) / 100;
             if (!isFinite(amount) || amount < 0 || amount > 1e9) return Response.json({ error: "Enter the amount they paid." }, { status: 400 });
             const from = Math.max(Date.now(), c.paidThrough ? new Date(c.paidThrough).getTime() : 0);
             c.paidThrough = new Date(from + months * 30 * 86400000).toISOString();
+            c.months = [...new Set([monthKey()].concat(c.months || []))];
             if (c.status === "waiting" || c.status === "paused" || c.status === "ended") c.status = "active";
             c.payments = [{ at: new Date().toISOString(), amount, months, by: user.name || "" }].concat(c.payments || []).slice(0, 60);
             if (body.log !== false && amount > 0) {
@@ -506,7 +623,7 @@ export default {
             await audit(env, user, "Recorded a USEC Priority payment", c.roblox + " · " + money(amount) + " · " + months + (months === 1 ? " month" : " months"), "finance");
           } else return Response.json({ error: "Unknown change." }, { status: 400 });
           await env.USEC.put("clients", JSON.stringify(clients));
-          return Response.json({ ok: true, clients, ledger });
+          return Response.json({ ok: true, clients, ledger, roleNote });
         }
         if (kind === "opening") {
           const v = Math.round(Number(String(body.amount).replace(/[$,\s]/g, "")) * 100) / 100;
@@ -520,7 +637,7 @@ export default {
           const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
           const channels = cr.ok ? (await cr.json()).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).map((c) => ({ id: c.id, name: c.name })) : [];
           const saved = await env.USEC.get("feeds"), cfg = await getFeeds(env);
-          const guess = { transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i };
+          const guess = { transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i, priority: /priority|client/i };
           if (!saved) FEED_KINDS.forEach((k) => { const g = channels.find((c) => guess[k].test(c.name)); if (g) cfg[k] = g.id; });
           return Response.json({ channels, config: cfg, saved: !!saved, channelsOk: cr.ok, errors: JSON.parse((await env.USEC.get("feedErrors")) || "{}") });
         }
@@ -534,7 +651,7 @@ export default {
         if (kind === "feedtest") {
           const k = FEED_KINDS.includes(body.feed) ? body.feed : "audit";
           const e = await emojiOf(env);
-          const out = await postFeed(env, k, box(0x71717a, [TXT("## " + e("announce") + "Test message"), TXT("This channel gets the **" + { transactions: "transactions", goi: "GOI feed", bounty: "bounty feed", audit: "website audit log", applications: "applications" }[k] + "** from the USEC website."), TXT("-# Sent by " + md(user.name || "an admin") + " · " + stamp())], ["Open the website", SITE_URL]));
+          const out = await postFeed(env, k, box(0x71717a, [TXT("## " + e("announce") + "Test message"), TXT("This channel gets the **" + { transactions: "transactions", goi: "GOI feed", bounty: "bounty feed", audit: "website audit log", applications: "applications", priority: "USEC Priority requests" }[k] + "** from the USEC website."), TXT("-# Sent by " + md(user.name || "an admin") + " · " + stamp())], ["Open the website", SITE_URL]));
           return Response.json(out.ok ? { ok: true } : { error: out.skipped ? "Pick a channel and save first." : out.error });
         }
         if (kind === "emoji") { // full admins only (not in AREA_OF): upload one USEC icon to the server's emojis
@@ -728,7 +845,7 @@ function cleanAppConfig(b) {
   const ticketUrl = t(b.ticketUrl, 200);
   if (ticketUrl && !/^https:\/\/[^\s"'<>]+$/.test(ticketUrl)) return { error: "The ticket link must start with https://" };
   const m = b.msgs || {};
-  return { mercOpen: b.mercOpen !== false, priorityOpen: b.priorityOpen !== false, price, benefits, ticketUrl: ticketUrl || APP_DEFAULTS.ticketUrl,
+  return { mercOpen: b.mercOpen !== false, priorityOpen: b.priorityOpen !== false, price, benefits, ticketUrl: ticketUrl || APP_DEFAULTS.ticketUrl, helpRole: isId(b.helpRole) ? String(b.helpRole) : "",
     msgs: Object.fromEntries(Object.keys(APP_DEFAULTS.msgs).map((k) => [k, t(m[k], 400) || APP_DEFAULTS.msgs[k]])) };
 }
 const getApps = async (env) => JSON.parse((await env.USEC.get("applications")) || "[]");
@@ -738,6 +855,97 @@ async function saveApps(env, list) { // newest first; keeps every waiting one an
 }
 // What the applicant sees about their own application (not who reviewed it)
 const publicApp = (a) => ({ id: a.id, type: a.type, status: a.status, at: a.at, updated: a.updated, decidedAt: a.decidedAt || null, answers: a.answers, note: a.note || "" });
+// The client role in the USEC server is what opens the Priority portal. Looked up with the bot, kept for 2 minutes.
+const ROLE_CACHE = new Map();
+async function memberInfo(env, id) {
+  const hit = ROLE_CACHE.get(id);
+  if (hit && Date.now() - hit.t < 120000) return hit.m;
+  let m = null;
+  try { const r = await discord(env, `/guilds/${GUILD_ID}/members/${id}`); m = r.ok ? await r.json() : r.status === 404 ? { notInServer: true, roles: [] } : null; } catch (e) {}
+  if (m) ROLE_CACHE.set(id, { t: Date.now(), m });
+  return m;
+}
+async function hasClientRole(env, id) { const m = await memberInfo(env, id); return !!(m && (m.roles || []).includes(CLIENT_ROLE)); }
+// Give or take the client role. Returns "" when it worked, or what went wrong (shown in Manage).
+async function setClientRole(env, id, on) {
+  if (!isId(id)) return "No Discord account is linked, so the client role wasn't changed.";
+  const r = await discord(env, `/guilds/${GUILD_ID}/members/${id}/roles/${CLIENT_ROLE}`, { method: on ? "PUT" : "DELETE" });
+  ROLE_CACHE.delete(id);
+  if (r.ok || r.status === 204) return "";
+  if (r.status === 404) return on ? "They aren't in the USEC server, so they couldn't get the client role. Give it to them when they join." : "";
+  if (r.status === 403) return "The bot can't change the client role. Give it Manage Roles and move its role above the client role.";
+  return "Discord didn't change the client role (" + r.status + ").";
+}
+// Someone with the client role but no client record (the role was given in Discord): add them, waiting for their first payment
+async function clientFor(env, who) {
+  const clients = await getClients(env);
+  let c = clients.find((x) => x.discordId === who.id && x.status !== "ended");
+  if (!(await hasClientRole(env, who.id))) return { c: null, clients };
+  if (!c) {
+    const m = await memberInfo(env, who.id), app = (await getApps(env)).find((a) => a.discordId === who.id && a.type === "priority");
+    const roblox = (app && app.answers && app.answers.roblox) || String((m && m.nick) || who.handle || who.name || "Client").replace(/[^A-Za-z0-9_]/g, "").slice(0, 20) || "Client";
+    c = { id: "cl" + Date.now().toString(36), roblox, discordId: who.id, handle: who.handle || "", name: who.name || roblox, avatar: who.avatar || "", status: "waiting", since: new Date().toISOString(), paidThrough: null, months: [], notes: "Added automatically: they have the client role in Discord.", payments: [] };
+    clients.unshift(c); await env.USEC.put("clients", JSON.stringify(clients));
+  }
+  return { c, clients };
+}
+
+// USEC Priority requests from members: contracts, gun deals and calls for help, each with its own messages
+const getPrioReqs = async (env) => JSON.parse((await env.USEC.get("prioReqs")) || "[]");
+async function savePrioReqs(env, list) { // keeps every open one and the latest 800 closed
+  const open = list.filter((r) => !CLOSED.includes(r.status)), closed = list.filter((r) => CLOSED.includes(r.status)).slice(0, 800);
+  await env.USEC.put("prioReqs", JSON.stringify(list.filter((r) => open.includes(r) || closed.includes(r))));
+}
+const STATUSES = { contract: ["requested", "accepted", "in_progress", "completed", "declined", "cancelled"], deal: ["requested", "scheduled", "completed", "declined", "cancelled"], assist: ["open", "responding", "resolved", "cancelled"] };
+const CLOSED = ["completed", "declined", "cancelled", "resolved"];
+const STATUS_LABEL = { requested: "Requested", accepted: "Accepted", in_progress: "In progress", completed: "Completed", declined: "Declined", cancelled: "Cancelled", scheduled: "Scheduled", open: "Waiting for help", responding: "Help on the way", resolved: "Resolved" };
+const KIND_LABEL = { contract: "Contract", deal: "Deal", assist: "Help request" };
+// what the member sees: their request, who's on it by name, and the messages
+const clientView = (r) => ({ id: r.id, kind: r.kind, status: r.status, at: r.at, updated: r.updated, data: r.data, msgs: r.msgs, assigned: (r.assigned || []).map((a) => a.name), unread: (r.msgs || []).some((m) => m.side === "usec" && (!r.clientSeen || m.at > r.clientSeen)) });
+const GUN_CATS = ["Rifle", "SMG", "Pistol", "Revolver", "Shotgun", "Sniper"];
+async function shopList(env) {
+  const inv = JSON.parse((await env.USEC.get("inventory")) || "null") || SEED.inventory || [];
+  return inv.filter((i) => i && i.id && Number(i.sell) > 0).map((i) => ({ id: i.id, name: i.name, cat: i.cat, price: Number(i.sell), inStock: (Number(i.stock) || 0) > 0 }));
+}
+async function cleanPrioRequest(env, kind, d) {
+  const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const tl = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
+  if (kind === "contract") {
+    const data = { target: t(d.target, 20), reason: tl(d.reason, 1000), details: tl(d.details, 1000), deadline: t(d.deadline, 80), prio: ["low", "medium", "high", "critical"].includes(d.prio) ? d.prio : "medium" };
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(data.target)) return { error: "Enter the target's Roblox username." };
+    if (!data.reason) return { error: "Say what you need done and why." };
+    return { data };
+  }
+  if (kind === "deal") {
+    const shop = await shopList(env);
+    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 20).map((x) => { const s = shop.find((y) => y.id === String(x && x.id)); const qty = Math.floor(Number(x && x.qty)); return s && qty >= 1 && qty <= 500 ? { invId: s.id, name: s.name, cat: s.cat, qty, unit: s.price } : null; }).filter(Boolean);
+    if (!items.length) return { error: "Pick at least one item." };
+    const when = Date.parse(d.when);
+    if (!isFinite(when)) return { error: "Pick a time you're available." };
+    if (when < Date.now() - 3600000) return { error: "Pick a time that hasn't passed." };
+    const subtotal = items.reduce((s, i) => s + i.qty * i.unit, 0);
+    return { data: { items, when: new Date(when).toISOString(), place: t(d.place, 120), notes: tl(d.notes, 500), subtotal, total: Math.round(subtotal * 0.9 * 100) / 100 } };
+  }
+  if (kind === "assist") {
+    const data = { where: t(d.where, 120), what: tl(d.what, 600), urgency: d.urgency === "soon" ? "soon" : "now" };
+    if (!data.where) return { error: "Say where you are." };
+    if (!data.what) return { error: "Say what's happening." };
+    return { data };
+  }
+  return { error: "Unknown request." };
+}
+// Discord: new requests, and calls for help (with the role to ping, if one is set in Manage)
+async function feedPriority(env, r, what, text) {
+  const e = await emojiOf(env), cfg = await appConfig(env), link = SITE_URL + "/clients/r/" + r.id, who = "**" + md(r.client.name) + "** · <@" + r.clientId + ">";
+  const ping = r.kind === "assist" && what === "new" && cfg.helpRole ? cfg.helpRole : "";
+  let blocks;
+  if (r.kind === "assist") blocks = [TXT((ping ? "<@&" + ping + ">\n" : "") + "## " + e("threat") + (what === "new" ? md(r.client.name) + " needs help" : md(r.client.name) + " sent an update")), TXT(who + "\n**Where:** " + md(r.data.where) + "\n**Urgency:** " + (r.data.urgency === "now" ? "Right now" : "Soon")), TXT(md(what === "new" ? r.data.what : text || ""))];
+  else if (r.kind === "contract") blocks = [TXT("## " + e("bounty") + "Contract request from " + md(r.client.name)), TXT(who + "\n**Target:** " + md(r.data.target) + " · **Priority:** " + r.data.prio + (r.data.deadline ? "\n**Needed by:** " + md(r.data.deadline) : "")), TXT(md(r.data.reason))];
+  else blocks = [TXT("## " + e("inventory") + "Deal request from " + md(r.client.name)), TXT(who + "\n**When:** " + stamp(r.data.when) + (r.data.place ? "\n**Where:** " + md(r.data.place) : "")), TXT(r.data.items.map((i) => "• " + i.qty + "× " + md(i.name)).join("\n") + "\n**Total (10% off):** " + money(r.data.total))];
+  const payload = box(r.kind === "assist" ? 0xef4444 : 0xD9A441, [...blocks, TXT("-# " + stamp(r.at))], ["Open the request", link]);
+  if (ping) payload.allowed_mentions = { parse: [], roles: [ping] };
+  return postFeed(env, "priority", payload);
+}
 // Everyone who signed in to the public side with Discord (not mercenaries): who they are, when they came, how often
 const getGuests = async (env) => JSON.parse((await env.USEC.get("guests")) || "[]");
 async function trackGuest(env, g, signin) {
@@ -751,9 +959,14 @@ async function trackGuest(env, g, signin) {
   await env.USEC.put("guests", JSON.stringify(list.slice(0, 3000)));
 }
 const getClients = async (env) => JSON.parse((await env.USEC.get("clients")) || "[]");
+// Payments run by calendar month (New York time): paid for this month, or not. A new month starts unpaid.
+const monthKey = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit" }).format(d).slice(0, 7);
+const monthLabel = (k) => { const [y, m] = String(k).split("-").map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }); };
+const clientPaid = (c, key = monthKey()) => (c.months || []).includes(key);
 function clientStatus(c) {
-  if (c.status === "ended" || c.status === "paused" || c.status === "waiting") return c.status;
-  return c.paidThrough && new Date(c.paidThrough).getTime() < Date.now() ? "due" : "active";
+  if (c.status === "ended" || c.status === "paused") return c.status;
+  if (clientPaid(c)) return "active";
+  return (c.months || []).length ? "due" : "waiting";
 }
 // The questions from the USEC Employee Interest Form, and the short USEC Priority form
 function cleanAnswers(type, a) {
@@ -785,7 +998,7 @@ async function feedApplication(env, app, what, by) {
   const blocks = what === "new" ? [TXT(head), TXT(who), HR, ...lines.filter(Boolean).map(TXT), TXT("-# " + stamp(app.at))] : [TXT(head), TXT(who + (by ? "\n-# Reviewed by " + md(by) + " · " + stamp(app.decidedAt) : ""))];
   return postFeed(env, "applications", box(colour, blocks, ["Review on the website", SITE_URL + "/manage/applications"]));
 }
-const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications"];
+const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority"];
 async function getFeeds(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("feeds")) || "{}"); } catch (e) {}
@@ -1341,6 +1554,8 @@ async function loadAll(env, user, perms) {
     applications: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? ((await get("applications")) || []).slice(0, 400) : undefined,
     appConfig: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? await appConfig(env) : undefined,
     clients: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? (await get("clients")) || [] : [],
+    prioReqs: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? ((await get("prioReqs")) || []).slice(0, 300) : [],
+    monthKey: monthKey(),
     priorityPrice: (await appConfig(env)).price, priorityBenefits: (await appConfig(env)).benefits,
     shield: await shieldOn(env),
     roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet").map(fix),

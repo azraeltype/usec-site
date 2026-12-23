@@ -58,7 +58,7 @@ textarea{field-sizing:content;max-height:70vh;overflow-y:auto}textarea.f{min-hei
 
 /* public side */
 .fnav{display:flex;flex-wrap:wrap;gap:4px;flex:1 1 auto;min-width:0}
-.fnl{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:600 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.fnl{min-height:44px;padding:0 13px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:600 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 .fnl:hover{color:var(--text)}.fnl[aria-current="page"]{background:var(--soft);color:var(--text)}
 .fbadge{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--text);color:var(--bg);font-size:12px;display:inline-flex;align-items:center;justify-content:center}
 .fchip{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 14px 4px 4px;box-sizing:border-box;border-radius:999px;border:1px solid var(--border);background:var(--surface);font:600 14px Inter,sans-serif}
@@ -110,7 +110,7 @@ textarea{field-sizing:content;max-height:70vh;overflow-y:auto}textarea.f{min-hei
 .fdet dl,.apdl{margin:12px 0 0;display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:10px 20px}
 .fdet dt,.apdl dt{color:var(--muted);font-size:14px;font-weight:600}.fdet dd,.apdl dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .apdl{margin:20px 0}
-@media (max-width:640px){.fportal{padding:0 14px!important;font-size:14px}.fdet dl,.apdl{grid-template-columns:1fr;gap:2px}.fdet dd,.apdl dd{margin-bottom:10px}.frow .fnav{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap}.fchip .pname{display:none}.fphero{border-radius:28px}}
+.fnav{scrollbar-width:none}.fnav::-webkit-scrollbar{display:none}@media (min-width:1101px){.frow{flex-wrap:nowrap!important}.fnav{flex-wrap:nowrap}}@media (max-width:1100px){.frow .fnav{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto}}.fchip .pname{display:none}.fchip{padding-right:4px}@media (max-width:1240px) and (min-width:1101px){.frow>button:first-child span{display:none}}@media (max-width:640px){.fportal{padding:0 14px!important;font-size:14px}.fdet dl,.apdl{grid-template-columns:1fr;gap:2px}.fdet dd,.apdl dd{margin-bottom:10px}.frow .fnav{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap}.fchip .pname{display:none}.fphero{border-radius:28px}}
 /* clients */
 .cperks{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 20px;border-radius:20px;background:var(--soft);font-size:14px}
 .cperk{padding:6px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font-weight:600}
@@ -122,6 +122,34 @@ textarea{field-sizing:content;max-height:70vh;overflow-y:auto}textarea.f{min-hei
 .aprow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;width:100%;padding:20px 24px;border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer}
 .aprow:hover{background:var(--soft)}
 @media (max-width:520px){.hpub{display:none}}
+
+/* USEC Priority portal */
+.cpstat{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;padding:22px 26px;border-radius:24px;background:var(--text);color:var(--bg);margin:0 0 20px}
+.cpstat[data-paid="false"]{background:var(--soft);color:var(--text);box-shadow:inset 0 0 0 2px var(--text)}
+.cpstat .ficon{background:rgba(127,127,127,.2);color:inherit}
+.cptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.cptile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:24px;border-radius:24px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.cptile b{font-size:19px}.cptile span:last-child{color:var(--muted);font-size:14px}
+.cptile[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--text)}
+.cptile[data-kind="assist"]{background:#b91c1c;color:#fff;border-color:#b91c1c}.cptile[data-kind="assist"] span:last-child{color:rgba(255,255,255,.8)}.cptile[data-kind="assist"] .ficon{background:rgba(255,255,255,.18);color:#fff}
+.cphelp{box-shadow:inset 0 0 0 2px #b91c1c}.helpbtn{background:#b91c1c!important;color:#fff!important}
+.shop{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:4px}
+.shoprow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 12px;border-radius:14px;background:var(--bg)}
+.shoprow[data-in="false"] b{opacity:.65}
+.qty{display:inline-flex;align-items:center;gap:6px}.qbtn{width:38px;height:38px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:700 18px Inter,sans-serif;cursor:pointer}
+.dealsum{display:flex;flex-direction:column;gap:8px;padding:18px 20px;border-radius:18px;background:var(--soft)}
+.reqrow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;width:100%;padding:16px 20px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.reqrow:hover{background:var(--soft)}.reqrow[data-kind="assist"]{box-shadow:inset 4px 0 0 #b91c1c}
+.thread{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:22px;background:var(--soft);max-height:520px;overflow-y:auto}
+.msg{max-width:82%;padding:12px 16px;border-radius:18px;background:var(--surface);border:1px solid var(--border);align-self:flex-start}
+.msg[data-side="usec"]{align-self:flex-end;background:var(--text);color:var(--bg);border-color:var(--text)}
+.fClientPage{}
+.prgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;margin-top:28px;align-items:start}
+@media (max-width:860px){.prgrid{grid-template-columns:1fr}}
+.stbtn{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:600 14px Inter,sans-serif;text-align:left;cursor:pointer}
+.stbtn[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.mon{min-width:38px;height:30px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--border);font:600 12px Inter,sans-serif;color:var(--muted)}
+.mon[data-paid="true"]{background:var(--text);border-color:var(--text);color:var(--bg)}
 </style>
 </helmet>
 <!--ICONS--><svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden"><symbol id="ic-verified" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12.00 2.00 L14.17 3.89 L17.00 3.34 L17.94 6.06 L20.66 7.00 L20.11 9.83 L22.00 12.00 L20.11 14.17 L20.66 17.00 L17.94 17.94 L17.00 20.66 L14.17 20.11 L12.00 22.00 L9.83 20.11 L7.00 20.66 L6.06 17.94 L3.34 17.00 L3.89 14.17 L2.00 12.00 L3.89 9.83 L3.34 7.00 L6.06 6.06 L7.00 3.34 L9.83 3.89Z M7.4 12.4 9 10.8l2.1 2.1 4.6-4.6 1.6 1.6-6.2 6.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol><symbol id="ic-approve" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10a4.5 4.5 0 0 1 4.5 4.5v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5Z M7.4 12.4 9 10.8l2.1 2.1 4.6-4.6 1.6 1.6-6.2 6.2Z"/></symbol><symbol id="ic-deny" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10a4.5 4.5 0 0 1 4.5 4.5v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5Z M8.3 9.9 9.9 8.3 12 10.4l2.1-2.1 1.6 1.6-2.1 2.1 2.1 2.1-1.6 1.6-2.1-2.1-2.1 2.1-1.6-1.6 2.1-2.1Z"/></symbol><symbol id="ic-help" viewBox="0 0 24 24" fill="currentColor"><path d="M8.6 8.8a3.6 3.6 0 1 1 5.5 3.1c-1.2.7-2.1 1.4-2.1 2.9v.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="20" r="1.9"/></symbol><symbol id="ic-star" viewBox="0 0 24 24" fill="currentColor"><path d="M12.00 3.00 L14.41 9.28 L21.13 9.63 L15.90 13.87 L17.64 20.37 L12.00 16.70 L6.36 20.37 L8.10 13.87 L2.87 9.63 L9.59 9.28Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol><symbol id="ic-territory" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 1.8a7.6 7.6 0 0 0-7.6 7.6c0 5.4 6.3 12.1 7 12.8a.8.8 0 0 0 1.2 0c.7-.7 7-7.4 7-12.8A7.6 7.6 0 0 0 12 1.8Zm0 4.6a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"/></symbol><symbol id="ic-map" viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 5.6 8.5 3v16l-6 2.6V5.6Z"/><path opacity=".45" d="M8.5 3l7 2.4v16L8.5 19V3Z"/><path d="M15.5 5.4 21.5 3v15.4l-6 3V5.4Z"/></symbol><symbol id="ic-link" viewBox="0 0 24 24" fill="currentColor"><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></g></symbol><symbol id="ic-attach" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 7.2 9.4 14.3a1.7 1.7 0 0 0 2.4 2.4l7.3-7.3a3.6 3.6 0 0 0-5.1-5.1l-7.6 7.6a5.4 5.4 0 0 0 7.6 7.6l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="ic-settings" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M14.9 2.6a5.6 5.6 0 0 0-5.3 7.3l-6.4 6.4a2.3 2.3 0 0 0 3.2 3.2l6.4-6.4a5.6 5.6 0 0 0 7.2-6.7l-3.3 3.3-2.9-.6-.6-2.9 3.3-3.3a5.6 5.6 0 0 0-1.6-.3ZM5.2 17.7a1 1 0 1 1 1.4 1.4 1 1 0 0 1-1.4-1.4Z"/></symbol><symbol id="ic-threat" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 2.6c-4.8 0-8.6 3.4-8.6 7.9 0 2.5 1.2 4.6 3 6v2.7c0 .7.6 1.2 1.2 1.2h8.8c.7 0 1.2-.6 1.2-1.2v-2.7c1.8-1.4 3-3.5 3-6 0-4.5-3.8-7.9-8.6-7.9ZM8.7 9.4a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Zm6.6 0a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM12 13.6l1.4 2.4h-2.8L12 13.6Zm-2.4 4h1v2h-1v-2Zm1.9 0h1v2h-1v-2Zm1.9 0h1v2h-1v-2Z"/></symbol><symbol id="ic-intel" viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 21c0-3.9 3.4-6.4 7.6-6.4s7.6 2.5 7.6 6.4H4.4Z"/><path opacity=".45" d="M8 11.9h8c0 2.6-1.8 4.2-4 4.2s-4-1.6-4-4.2Z"/><path d="M2.5 10.4c0-1.1 4.2-2.1 9.5-2.1s9.5 1 9.5 2.1-4.2 1.9-9.5 1.9-9.5-.8-9.5-1.9Z"/><path d="M6.6 9.4 8.1 4c.2-.8 1-1.2 1.8-.9l2.1.8 2.1-.8c.8-.3 1.6.1 1.8.9l1.5 5.4H6.6Z"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" fill="currentColor"><circle cx="10.2" cy="10.2" r="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="m14.6 14.6 5.6 5.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></symbol><symbol id="ic-bounty" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5.8 2.2h12.4c.9 0 1.6.7 1.6 1.6v16.4c0 .9-.7 1.6-1.6 1.6H5.8c-.9 0-1.6-.7-1.6-1.6V3.8c0-.9.7-1.6 1.6-1.6ZM7.2 4.8v2.2h9.6V4.8H7.2Zm4.8 4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Zm-4.2 9.6c0-2.3 1.9-3.8 4.2-3.8s4.2 1.5 4.2 3.8H7.8Z"/></symbol><symbol id="ic-target" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 1.6v5M12 17.4v5M1.6 12h5M17.4 12h5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2"/></symbol><symbol id="ic-ticket" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4.6 5h14.8c1.1 0 2.1.9 2.1 2.1v2.6a2.4 2.4 0 0 0 0 4.6v2.6c0 1.2-1 2.1-2.1 2.1H4.6c-1.1 0-2.1-.9-2.1-2.1v-2.6a2.4 2.4 0 0 0 0-4.6V7.1C2.5 5.9 3.5 5 4.6 5Zm10 2.2v2.4h1.4V7.2h-1.4Zm0 3.6v2.4h1.4v-2.4h-1.4Zm0 3.6v2.4h1.4v-2.4h-1.4Z"/></symbol><symbol id="ic-arrow" viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 10h9.2V5.4c0-.6.7-.9 1.1-.5l7.1 6.5c.3.3.3.8 0 1.1l-7.1 6.5c-.4.4-1.1.1-1.1-.5V14H3.5c-.6 0-1-.4-1-1v-2c0-.6.4-1 1-1Z"/></symbol><symbol id="ic-hq" viewBox="0 0 24 24" fill="currentColor"><path opacity=".45" d="M15 9.5h5.3c.7 0 1.2.5 1.2 1.2V21.5H15v-12Z"/><path fill-rule="evenodd" d="M4.2 2.5h9.6c.7 0 1.2.5 1.2 1.2v17.8H3V3.7c0-.7.5-1.2 1.2-1.2ZM5.6 5.2v2.2h2.2V5.2H5.6Zm4.6 0v2.2h2.2V5.2h-2.2Zm-4.6 4.2v2.2h2.2V9.4H5.6Zm4.6 0v2.2h2.2V9.4h-2.2Zm-4.6 4.2v2.2h2.2v-2.2H5.6Zm4.6 0v2.2h2.2v-2.2h-2.2ZM7.8 17.8v3.7h2.4v-3.7H7.8Z"/></symbol><symbol id="ic-operator" viewBox="0 0 24 24" fill="currentColor"><circle cx="9.5" cy="6.3" r="3.8"/><path d="M2.5 20.5c0-4.1 3.1-7 7-7 1.6 0 3 .5 4.2 1.3v5.7H2.5Z"/><path opacity=".45" d="M15 13.2v-1.1c0-.6.5-1.1 1.1-1.1h2.6c.6 0 1.1.5 1.1 1.1v1.1h1.1c.6 0 1.1.5 1.1 1.1v5.1c0 .6-.5 1.1-1.1 1.1h-7.4c-.6 0-1.1-.5-1.1-1.1v-5.1c0-.6.5-1.1 1.1-1.1H15Zm1.3 0h2.2v-.9h-2.2v.9Z"/></symbol><symbol id="ic-treasury" viewBox="0 0 24 24" fill="currentColor"><path opacity=".45" d="M5 4h15a1.5 1.5 0 0 1 1.5 1.5v9h-2.5V8H5V4Z"/><path fill-rule="evenodd" d="M2.5 8h15A1.5 1.5 0 0 1 19 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 1 18.5v-9A1.5 1.5 0 0 1 2.5 8ZM10 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></symbol><symbol id="ic-inventory" viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 7.5 12 3l9.5 4.5L12 12 2.5 7.5Z"/><path d="M2.5 9.3 11.2 13.5V21L3.3 17.2a1.4 1.4 0 0 1-.8-1.3V9.3Z"/><path opacity=".45" d="M21.5 9.3 12.8 13.5V21l7.9-3.8c.5-.2.8-.7.8-1.3V9.3Z"/></symbol><symbol id="ic-handbook" viewBox="0 0 24 24" fill="currentColor"><path opacity=".45" d="M12.8 5.2c1.8-1.4 4.6-2 8.2-1.7.3 0 .5.3.5.6V18c0 .3-.3.6-.6.6-3.1-.3-5.8.3-8.1 1.9V5.2Z"/><path d="M11.2 5.2C9.4 3.8 6.6 3.2 3 3.5c-.3 0-.5.3-.5.6V18c0 .3.3.6.6.6 3.1-.3 5.8.3 8.1 1.9V5.2Z"/></symbol><symbol id="ic-promote" viewBox="0 0 24 24" fill="currentColor"><path d="m4.5 12.6 7.5-6.4 7.5 6.4v-4L12 2.2 4.5 8.6v4Z"/><path opacity=".45" d="m4.5 21 7.5-6.4 7.5 6.4v-4L12 10.6 4.5 17v4Z"/></symbol><symbol id="ic-announce" viewBox="0 0 24 24" fill="currentColor"><path d="M3.5 9h3.8L16 4.2c.7-.4 1.5.1 1.5.9v13.8c0 .8-.8 1.3-1.5.9L7.3 15H3.5c-.6 0-1-.4-1-1v-4c0-.6.4-1 1-1Z"/><path opacity=".45" d="M7.4 15.2 9 20.4c.2.6-.3 1.1-.9 1.1H6.9c-.5 0-.9-.3-1-.7L4.3 15.2h3.1Z"/><path d="M20 9.2a3.6 3.6 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="ic-shield" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 1.8 3.8 5v6.1c0 5.2 3.5 9.6 8.2 11.1 4.7-1.5 8.2-5.9 8.2-11.1V5L12 1.8Zm0 4.6-4.8 3.9v3.1L12 9.5l4.8 3.9v-3.1L12 6.4Z"/></symbol><symbol id="ic-comment" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3.5h14c1.4 0 2.5 1.1 2.5 2.5v8.5c0 1.4-1.1 2.5-2.5 2.5h-6.8L7 21.1c-.5.4-1.2 0-1.2-.6V17H5c-1.4 0-2.5-1.1-2.5-2.5V6c0-1.4 1.1-2.5 2.5-2.5Z"/></symbol><symbol id="ic-image" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5 3h14a2.5 2.5 0 0 1 2.5 2.5v13A2.5 2.5 0 0 1 19 21H5a2.5 2.5 0 0 1-2.5-2.5v-13A2.5 2.5 0 0 1 5 3Zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 18.5h14l-4.6-6.3c-.4-.5-1.1-.5-1.5 0l-2.8 3.8-1.6-1.9c-.4-.5-1.1-.4-1.5 0L5 18.5Z"/></symbol></svg><!--/ICONS-->
@@ -176,7 +204,7 @@ Continue with Discord
 </sc-if>
 <sc-if value="{{ fOpen }}" hint-placeholder-val="{{ true }}">
 <header style="position: sticky; top: 0; z-index: 10; background: var(--header); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border)">
-<div class="frow" style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px">
+<div class="frow" style="max-width: 1180px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px">
 <button onClick="{{ fGoHome }}" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer"><img src="/_blob/65868f515c67b40c0aa2bff1858a2b05" alt="" style="width: 36px; height: 36px; border-radius: 10px"><span style="font-family: Korataki, Michroma, sans-serif; font-size: 15px">United Security</span></button>
 <nav aria-label="Public pages" class="fnav"><sc-for list="{{ fNav }}" as="n" hint-placeholder-count="4"><button onClick="{{ n.go }}" aria-current="{{ n.current }}" class="fnl">{{ n.label }}<sc-if value="{{ n.hasBadge }}" hint-placeholder-val="{{ false }}"><span class="fbadge">{{ n.badge }}</span></sc-if></button></sc-for></nav>
 <div style="display: flex; align-items: center; gap: 8px; margin-left: auto">
@@ -319,6 +347,72 @@ Continue with Discord
 </article>
 </sc-for>
 </div>
+</div>
+</sc-if>
+<sc-if value="{{ fClientPage }}" hint-placeholder-val="{{ false }}">
+<div style="max-width: 980px">
+<sc-if value="{{ cpNotClient }}" hint-placeholder-val="{{ false }}"><div class="fcard" style="padding: 36px"><h1 style="margin: 0 0 8px; font-size: 26px">The Priority portal is for USEC Priority members</h1><p style="margin: 0 0 22px; color: var(--muted)">Apply for USEC Priority to get better prices, our protection and a direct line to our operators.</p><button onClick="{{ fGoPriority }}" class="pb" style="padding: 0 24px">See USEC Priority</button></div></sc-if>
+<sc-if value="{{ cpIsClient }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ cpList }}" hint-placeholder-val="{{ true }}">
+<p class="fkick">USEC Priority</p>
+<h1 class="fh1" style="font-size: clamp(34px, 5vw, 56px)">Your portal</h1>
+<div class="cpstat" data-paid="{{ cpPaidAttr }}"><span class="ficon"><svg class="ic" aria-hidden="true"><use href="#ic-star"/></svg></span><div style="flex: 1 1 260px; min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 18px">{{ cpPaidTitle }}</p><p style="margin: 2px 0 0; opacity: .7">{{ cpPaidText }}</p></div><sc-if value="{{ cpUnpaid }}" hint-placeholder-val="{{ false }}"><a href="{{ fTicketUrl }}" target="_blank" rel="noopener" class="pb fa-btn">Open a ticket</a></sc-if></div>
+<div class="cptiles"><sc-for list="{{ cpTiles }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.go }}" aria-pressed="{{ t.on }}" class="cptile" data-kind="{{ t.kind }}"><span class="ficon"><svg class="ic" aria-hidden="true"><use href="{{ t.icon }}"/></svg></span><b>{{ t.title }}</b><span>{{ t.text }}</span></button></sc-for></div>
+
+<sc-if value="{{ cpFormContract }}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{ cpSend }}" class="fsec" style="margin-top: 20px">
+<p class="fstep">Request a contract</p>
+<p style="margin: 0; color: var(--muted); font-size: 14px">Tell us who and why. Members get 30% off hits. We'll reply here with the price and what happens next.</p>
+<label class="lb">Target's Roblox username *<input class="f" aria-label="Target Roblox username" value="{{ cpc.target }}" onChange="{{ cpc.setTarget }}" autocomplete="off"></label>
+<label class="lb">What do you need done, and why? *<textarea class="f" aria-label="What and why" rows="3" value="{{ cpc.reason }}" onChange="{{ cpc.setReason }}"></textarea></label>
+<label class="lb">Anything that helps us find them<textarea class="f" aria-label="Contract details" rows="2" value="{{ cpc.details }}" onChange="{{ cpc.setDetails }}" placeholder="Where they hang out, who they run with, what they drive"></textarea></label>
+<div style="display: flex; flex-wrap: wrap; gap: 14px"><label class="lb" style="flex: 1 1 220px">Needed by<input class="f" aria-label="Needed by" value="{{ cpc.deadline }}" onChange="{{ cpc.setDeadline }}" placeholder="e.g. Friday night"></label>
+<div class="lb" style="flex: 1 1 300px">How urgent<div role="radiogroup" aria-label="How urgent" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ cpc.prios }}" as="c" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{ c.on }}" onClick="{{ c.go }}" class="fopt" style="min-height: 44px; padding: 0 16px">{{ c.label }}</button></sc-for></div></div></div>
+<sc-if value="{{ fHasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" class="ferr">{{ fErr }}</p></sc-if>
+<div style="display: flex; gap: 10px"><button type="submit" class="pb" style="padding: 0 26px">{{ cpSendBtn }}</button><button type="button" onClick="{{ cpCloseForm }}" class="gb">Cancel</button></div>
+</form>
+</sc-if>
+
+<sc-if value="{{ cpFormDeal }}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{ cpSend }}" class="fsec" style="margin-top: 20px">
+<p class="fstep">Set up a deal</p>
+<p style="margin: 0; color: var(--muted); font-size: 14px">Pick what you want and when you can meet. Your 10% member discount comes off the total. Prices are our current sale prices.</p>
+<input class="f" aria-label="Search the shop" placeholder="Search guns, attachments, ammo…" value="{{ cpd.q }}" onChange="{{ cpd.setQ }}" style="border-radius: 999px">
+<div class="shop"><sc-for list="{{ cpd.groups }}" as="g" hint-placeholder-count="3"><div><p class="pickhead" style="position: static; padding: 6px 2px">{{ g.title }}</p><sc-for list="{{ g.items }}" as="i" hint-placeholder-count="4"><div class="shoprow" data-in="{{ i.inAttr }}"><span style="flex: 1 1 160px; min-width: 0"><b style="display: block">{{ i.name }}</b><span style="font-size: 13px; color: var(--muted)">{{ i.price }}{{ i.stockText }}</span></span><span class="qty"><button type="button" onClick="{{ i.dec }}" aria-label="{{ i.lDec }}" class="qbtn">−</button><span aria-live="polite" style="min-width: 28px; text-align: center; font-weight: 700">{{ i.qty }}</span><button type="button" onClick="{{ i.inc }}" aria-label="{{ i.lInc }}" class="qbtn">+</button></span></div></sc-for></div></sc-for></div>
+<div class="dealsum"><sc-if value="{{ cpd.none }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; color: var(--muted)">Nothing picked yet.</p></sc-if><sc-for list="{{ cpd.lines }}" as="l" hint-placeholder-count="2"><div style="display: flex; justify-content: space-between; gap: 12px"><span>{{ l.qty }} × {{ l.name }}</span><span>{{ l.total }}</span></div></sc-for><sc-if value="{{ cpd.some }}" hint-placeholder-val="{{ false }}"><div style="display: flex; justify-content: space-between; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px"><span>Subtotal</span><span>{{ cpd.subtotal }}</span></div><div style="display: flex; justify-content: space-between; color: var(--muted)"><span>Member discount (10%)</span><span>−{{ cpd.discount }}</span></div><div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 20px"><span>Total</span><span>{{ cpd.total }}</span></div></sc-if></div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px"><label class="lb" style="flex: 1 1 240px">When are you available? *<input class="f" type="datetime-local" aria-label="When are you available" value="{{ cpd.when }}" onChange="{{ cpd.setWhen }}"></label><label class="lb" style="flex: 1 1 240px">Where to meet<input class="f" aria-label="Where to meet" value="{{ cpd.place }}" onChange="{{ cpd.setPlace }}" placeholder="Or leave it to us"></label></div>
+<label class="lb">Notes<textarea class="f" aria-label="Deal notes" rows="2" value="{{ cpd.notes }}" onChange="{{ cpd.setNotes }}"></textarea></label>
+<sc-if value="{{ fHasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" class="ferr">{{ fErr }}</p></sc-if>
+<div style="display: flex; gap: 10px"><button type="submit" class="pb" style="padding: 0 26px">{{ cpSendBtn }}</button><button type="button" onClick="{{ cpCloseForm }}" class="gb">Cancel</button></div>
+</form>
+</sc-if>
+
+<sc-if value="{{ cpFormAssist }}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{ cpSend }}" class="fsec cphelp" style="margin-top: 20px">
+<p class="fstep">Get help now</p>
+<p style="margin: 0; opacity: .75; font-size: 14px">This alerts our operators straight away in Discord. Keep it short.</p>
+<label class="lb">Where are you? *<input class="f" aria-label="Where are you" value="{{ cpa.where }}" onChange="{{ cpa.setWhere }}" placeholder="e.g. Gas station on Route 4"></label>
+<label class="lb">What's happening? *<textarea class="f" aria-label="What is happening" rows="3" value="{{ cpa.what }}" onChange="{{ cpa.setWhat }}" placeholder="Who, how many, are they armed"></textarea></label>
+<div role="radiogroup" aria-label="How soon" style="display: flex; gap: 8px"><sc-for list="{{ cpa.urg }}" as="c" hint-placeholder-count="2"><button type="button" role="radio" aria-checked="{{ c.on }}" onClick="{{ c.go }}" class="fopt">{{ c.label }}</button></sc-for></div>
+<sc-if value="{{ fHasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" class="ferr">{{ fErr }}</p></sc-if>
+<div style="display: flex; gap: 10px"><button type="submit" class="pb helpbtn" style="padding: 0 30px; min-height: 56px">{{ cpHelpBtn }}</button><button type="button" onClick="{{ cpCloseForm }}" class="gb">Cancel</button></div>
+</form>
+</sc-if>
+
+<h2 style="margin: 48px 0 16px; font-size: 24px; font-weight: 700">Your requests</h2>
+<sc-if value="{{ cpNoReqs }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 40px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">Nothing yet. Requests you send show up here with our replies.</p></sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ cpReqs }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.open }}" class="reqrow"><span class="ficon" style="width: 44px; height: 44px"><svg class="ic" aria-hidden="true"><use href="{{ r.icon }}"/></svg></span><span style="flex: 1 1 220px; min-width: 0; text-align: left"><b style="display: block">{{ r.title }}</b><span style="color: var(--muted); font-size: 14px">{{ r.sub }}</span></span><sc-if value="{{ r.unread }}" hint-placeholder-val="{{ false }}"><span class="fbadge" style="padding: 0 10px">New reply</span></sc-if><span style="{{ r.pill }}">{{ r.statusLabel }}</span></button></sc-for></div>
+</sc-if>
+
+<sc-if value="{{ cpDetail }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ cpBack }}" class="gb" style="margin-bottom: 24px">← Your portal</button>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px"><div><p class="fkick" style="margin-bottom: 8px">{{ cpr.kindLabel }}</p><h1 style="margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -0.02em">{{ cpr.title }}</h1><p style="margin: 6px 0 0; color: var(--muted)">Sent {{ cpr.date }}{{ cpr.whoText }}</p></div><span style="{{ cpr.pill }}">{{ cpr.statusLabel }}</span></div>
+<dl class="apdl" style="margin: 28px 0"><sc-for list="{{ cpr.facts }}" as="q" hint-placeholder-count="4"><dt>{{ q.q }}</dt><dd>{{ q.a }}</dd></sc-for></dl>
+<div class="thread"><sc-if value="{{ cpr.noMsgs }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; color: var(--muted); text-align: center; padding: 18px">No messages yet. Our operators will reply here.</p></sc-if><sc-for list="{{ cpr.msgs }}" as="m" hint-placeholder-count="3"><div class="msg" data-side="{{ m.side }}"><p style="margin: 0 0 4px; font-size: 13px; font-weight: 700; opacity: .7">{{ m.who }} · {{ m.when }}</p><p style="margin: 0; white-space: pre-line; overflow-wrap: anywhere">{{ m.text }}</p></div></sc-for></div>
+<form onSubmit="{{ cpReply }}" style="display: flex; gap: 10px; margin-top: 14px"><textarea class="f" aria-label="Your message" rows="2" value="{{ cpReplyText }}" onChange="{{ cpSetReply }}" placeholder="Write to our operators…" style="flex: 1"></textarea><button type="submit" class="pb" style="padding: 0 22px; align-self: flex-end">Send</button></form>
+<sc-if value="{{ cpr.canCancel }}" hint-placeholder-val="{{ false }}"><button onClick="{{ cpCancelReq }}" class="gb" style="margin-top: 20px; color: var(--muted)">Cancel this request</button></sc-if>
+</sc-if>
+</sc-if>
 </div>
 </sc-if>
 </main>
@@ -677,11 +771,14 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ pClients }}" hint-placeholder-val="{{ false }}">
-<h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Clients</h1>
-<p style="margin: 0 0 32px; max-width: 640px; color: var(--muted); font-size: 18px">USEC Priority members: who they are, whether they've paid, and what they get. Check here before a deal.</p>
-<div class="cperks"><span style="font-weight: 700">Priority clients get</span><sc-for list="{{ cPerks }}" as="x" hint-placeholder-count="4"><span class="cperk">{{ x }}</span></sc-for></div>
+<sc-if value="{{ prList }}" hint-placeholder-val="{{ true }}">
+<h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">USEC Priority</h1>
+<p style="margin: 0 0 28px; max-width: 660px; color: var(--muted); font-size: 18px">Our Priority members and what they've asked for. Take a request, talk to the client and keep its status up to date. Members get 10% off firearms and 30% off hits.</p>
+<div role="tablist" aria-label="USEC Priority" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); margin-bottom: 28px; align-self: flex-start; width: fit-content"><sc-for list="{{ prTabs }}" as="t" hint-placeholder-count="4"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="fbadge" style="margin-left: 8px">{{ t.n }}</span></sc-if></button></sc-for></div>
+
+<sc-if value="{{ prMembers }}" hint-placeholder-val="{{ true }}">
 <div class="cstats"><sc-for list="{{ cStats }}" as="x" hint-placeholder-count="4"><div class="cstat"><p style="margin: 0; color: var(--muted); font-size: 14px; font-weight: 600">{{ x.label }}</p><p style="margin: 6px 0 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">{{ x.value }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px">{{ x.sub }}</p></div></sc-for></div>
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 40px 0 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 32px 0 20px">
 <input class="f" aria-label="Search clients" placeholder="Search by Roblox or Discord" value="{{ cq }}" onChange="{{ setCq }}" style="flex: 1 1 240px; max-width: 360px">
 <div role="group" aria-label="Show" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ cChips }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
 <sc-if value="{{ canClients }}" hint-placeholder-val="{{ true }}"><button onClick="{{ cAddOpen }}" class="pb" style="margin-left: auto; padding: 0 22px">+ Add client</button></sc-if>
@@ -692,9 +789,8 @@ Continue with Discord
 <div style="display: flex; flex-wrap: wrap; gap: 14px">
 <label class="lb" style="flex: 1 1 200px">Roblox username<input class="f" aria-label="Client Roblox username" value="{{ cd.roblox }}" onChange="{{ cd.setRoblox }}" autocomplete="off"></label>
 <label class="lb" style="flex: 1 1 200px">Discord username<input class="f" aria-label="Client Discord username" value="{{ cd.handle }}" onChange="{{ cd.setHandle }}" autocomplete="off" placeholder="Optional"></label>
-<sc-if value="{{ cd.isEdit }}" hint-placeholder-val="{{ false }}"><label class="lb" style="flex: 1 1 180px">Paid through<input class="f" type="date" aria-label="Paid through" value="{{ cd.paidThrough }}" onChange="{{ cd.setPaid }}"></label></sc-if>
 </div>
-<sc-if value="{{ cd.isEdit }}" hint-placeholder-val="{{ false }}"><div class="lb">Status<div role="radiogroup" aria-label="Client status" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); align-self: flex-start"><sc-for list="{{ cd.statusChips }}" as="c" hint-placeholder-count="4"><button type="button" role="radio" aria-checked="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div></sc-if>
+<sc-if value="{{ cd.isEdit }}" hint-placeholder-val="{{ false }}"><div class="lb">Membership<div role="radiogroup" aria-label="Client status" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); align-self: flex-start"><sc-for list="{{ cd.statusChips }}" as="c" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div></sc-if>
 <label class="lb">Notes<textarea class="f" aria-label="Client notes" rows="2" value="{{ cd.notes }}" onChange="{{ cd.setNotes }}" placeholder="Anything mercenaries should know"></textarea></label>
 <div style="display: flex; gap: 10px"><button type="submit" class="pb" style="padding: 0 24px">Save</button><button type="button" onClick="{{ cCancel }}" class="gb">Cancel</button></div>
 </form>
@@ -706,23 +802,42 @@ Continue with Discord
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px">
 <span class="cav"><sc-if value="{{ c.hasAv }}" hint-placeholder-val="{{ false }}"><img src="{{ c.avatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if><sc-if value="{{ c.noAv }}" hint-placeholder-val="{{ true }}">{{ c.initial }}</sc-if></span>
 <div style="flex: 1 1 200px; min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 17px; overflow-wrap: anywhere">{{ c.roblox }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 14px">{{ c.handleText }}</p></div>
-<div class="cmeta"><span><b>{{ c.since }}</b>Client since</span><span><b>{{ c.paid }}</b>{{ c.paidLabel }}</span></div>
+<div class="cmeta"><span><b>{{ c.since }}</b>Client since</span><span><b>{{ c.openN }}</b>Open requests</span></div>
 <span style="{{ c.pill }}">{{ c.label }}</span>
 </div>
 <sc-if value="{{ c.hasNotes }}" hint-placeholder-val="{{ false }}"><p style="margin: 14px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--soft); font-size: 14px; white-space: pre-line">{{ c.notes }}</p></sc-if>
-<sc-if value="{{ canClients }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px"><button onClick="{{ c.payOpen }}" class="pb" style="min-height: 40px; padding: 0 18px; font-size: 14px">Record payment</button><button onClick="{{ c.edit }}" class="gb" style="min-height: 40px; font-size: 14px">Edit</button><button onClick="{{ c.remove }}" class="gb" style="min-height: 40px; font-size: 14px; color: var(--muted)">Remove</button><sc-if value="{{ c.hasPays }}" hint-placeholder-val="{{ false }}"><span style="margin-left: auto; align-self: center; color: var(--muted); font-size: 13px">{{ c.lastPay }}</span></sc-if></div></sc-if>
-<sc-if value="{{ c.paying }}" hint-placeholder-val="{{ false }}">
-<form onSubmit="{{ cPaySave }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 16px; padding: 18px; border-radius: 18px; background: var(--soft)">
-<div class="lb">Months<div role="radiogroup" aria-label="Months paid" style="display: flex; gap: 4px"><sc-for list="{{ cPayMonths }}" as="m" hint-placeholder-count="3"><button type="button" role="radio" aria-checked="{{ m.on }}" onClick="{{ m.go }}" style="{{ m.style }}">{{ m.label }}</button></sc-for></div></div>
-<label class="lb" style="flex: 0 1 180px">Amount paid<input class="f" aria-label="Amount paid" inputmode="decimal" value="{{ cPayAmount }}" onChange="{{ cPaySetAmount }}"></label>
-<button type="button" role="switch" aria-checked="{{ cPayLogAttr }}" onClick="{{ cPayToggleLog }}" class="fcheck" style="align-self: center"><span class="fbox" aria-hidden="true">✓</span>Log it in the Treasury</button>
-<div style="display: flex; gap: 8px"><button type="submit" class="pb" style="padding: 0 20px">Save payment</button><button type="button" onClick="{{ cPayCancel }}" class="gb">Cancel</button></div>
-<p style="flex-basis: 100%; margin: 0; color: var(--muted); font-size: 13px">{{ cPayHint }}</p>
-</form>
-</sc-if>
+<sc-if value="{{ canClients }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px"><button onClick="{{ c.edit }}" class="gb" style="min-height: 40px; font-size: 14px">Edit</button><button onClick="{{ c.remove }}" class="gb" style="min-height: 40px; font-size: 14px; color: var(--muted)">Remove</button><sc-if value="{{ canPayments }}" hint-placeholder-val="{{ true }}"><button onClick="{{ goPayments }}" class="gb" style="min-height: 40px; font-size: 14px; margin-left: auto">Payments in Manage →</button></sc-if></div></sc-if>
 </div>
 </sc-for>
 </div>
+</sc-if>
+
+<sc-if value="{{ prReqTab }}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Show" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); margin-bottom: 20px; width: fit-content"><sc-for list="{{ prShowChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
+<sc-if value="{{ prEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 56px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">{{ prEmptyText }}</p></sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{ prRows }}" as="r" hint-placeholder-count="3"><button onClick="{{ r.open }}" class="reqrow" data-kind="{{ r.kind }}"><span class="cav" style="width: 44px; height: 44px; font-size: 16px">{{ r.initial }}</span><span style="flex: 1 1 240px; min-width: 0; text-align: left"><b style="display: block">{{ r.title }}</b><span style="color: var(--muted); font-size: 14px">{{ r.sub }}</span></span><span style="color: var(--muted); font-size: 14px">{{ r.who }}</span><span style="{{ r.pill }}">{{ r.statusLabel }}</span></button></sc-for></div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ prDetail }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ prBack }}" class="gb" style="margin-bottom: 24px">← USEC Priority</button>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 20px"><div><p style="margin: 0 0 8px; color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase">{{ prr.kindLabel }} · {{ prr.client }}</p><h1 style="margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -0.02em">{{ prr.title }}</h1><p style="margin: 6px 0 0; color: var(--muted)">Sent {{ prr.date }} · @{{ prr.handle }}</p></div><span style="{{ prr.pill }}">{{ prr.statusLabel }}</span></div>
+<div class="prgrid">
+<div style="min-width: 0">
+<dl class="apdl" style="margin: 0 0 28px"><sc-for list="{{ prr.facts }}" as="q" hint-placeholder-count="4"><dt>{{ q.q }}</dt><dd>{{ q.a }}</dd></sc-for></dl>
+<h2 style="margin: 0 0 12px; font-size: 18px; font-weight: 700">Messages with {{ prr.client }}</h2>
+<div class="thread"><sc-if value="{{ prr.noMsgs }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; color: var(--muted); text-align: center; padding: 18px">No messages yet. The client sees what you write here on their portal.</p></sc-if><sc-for list="{{ prr.msgs }}" as="m" hint-placeholder-count="3"><div class="msg" data-side="{{ m.side }}"><p style="margin: 0 0 4px; font-size: 13px; font-weight: 700; opacity: .7">{{ m.who }} · {{ m.when }}</p><p style="margin: 0; white-space: pre-line; overflow-wrap: anywhere">{{ m.text }}</p></div></sc-for></div>
+<form onSubmit="{{ prReply }}" style="display: flex; gap: 10px; margin-top: 14px"><textarea class="f" aria-label="Message to the client" rows="2" value="{{ prReplyText }}" onChange="{{ prSetReply }}" placeholder="Write to the client…" style="flex: 1"></textarea><button type="submit" class="pb" style="padding: 0 22px; align-self: flex-end">Send</button></form>
+</div>
+<aside style="display: flex; flex-direction: column; gap: 16px">
+<div class="ccard"><p style="margin: 0 0 10px; font-weight: 700">On this request</p><p style="margin: 0 0 14px; color: var(--muted); font-size: 14px">{{ prr.assignedText }}</p><sc-if value="{{ prr.mineNot }}" hint-placeholder-val="{{ true }}"><button onClick="{{ prClaim }}" class="pb" style="width: 100%; min-height: 46px">Take it</button></sc-if><sc-if value="{{ prr.mine }}" hint-placeholder-val="{{ false }}"><button onClick="{{ prUnclaim }}" class="gb" style="width: 100%">Step off</button></sc-if></div>
+<div class="ccard"><p style="margin: 0 0 10px; font-weight: 700">Status</p><sc-if value="{{ prr.cantStatus }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 12px; color: var(--muted); font-size: 14px">Take the request to change its status.</p></sc-if>
+<sc-if value="{{ prr.isDeal }}" hint-placeholder-val="{{ false }}"><label class="lb" style="margin-bottom: 12px">Meeting time<input class="f" type="datetime-local" aria-label="Meeting time" value="{{ prr.whenInput }}" onChange="{{ prSetWhen }}"></label><button type="button" role="switch" aria-checked="{{ prr.logAttr }}" onClick="{{ prToggleLog }}" class="fcheck" style="width: 100%; margin-bottom: 12px"><span class="fbox" aria-hidden="true">✓</span>Log the sale in the Treasury when completed</button></sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{ prr.statusBtns }}" as="b" hint-placeholder-count="4"><button onClick="{{ b.go }}" aria-pressed="{{ b.on }}" class="stbtn">{{ b.label }}</button></sc-for></div></div>
+<div class="ccard"><p style="margin: 0 0 10px; font-weight: 700">History</p><sc-for list="{{ prr.log }}" as="l" hint-placeholder-count="3"><p style="margin: 0 0 8px; font-size: 14px"><b>{{ l.by }}</b> {{ l.text }}<span style="display: block; color: var(--muted); font-size: 12px">{{ l.when }}</span></p></sc-for></div>
+</aside>
+</div>
+</sc-if>
 </sc-if>
 
 <sc-if value="{{ pRoster }}" hint-placeholder-val="{{ false }}">
@@ -1152,7 +1267,7 @@ Continue with Discord
 <div role="group" aria-label="Application type" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ apTypeChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
 <div role="group" aria-label="Status" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ apStatusChips }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
 </div>
-<p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">People apply on the public site with their Discord account. Your decision, and any message you add, shows on their My applications page. Accepting a USEC Priority application adds them to Clients.</p>
+<p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">People apply on the public site with their Discord account. Your decision, and any message you add, shows on their My applications page. Accepting a USEC Priority application adds them to USEC Priority and gives them the client role in Discord, which opens their Priority portal.</p>
 <sc-if value="{{ apEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 32px; padding: 56px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">{{ apEmptyText }}</p></sc-if>
 <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 48px">
 <sc-for list="{{ apRows }}" as="a" hint-placeholder-count="3">
@@ -1182,6 +1297,32 @@ Continue with Discord
 <label class="lb">USEC Priority benefits (one per line)<textarea class="f" aria-label="Priority benefits" rows="4" value="{{ apc.benefits }}" onChange="{{ apc.setBenefits }}"></textarea></label>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px"><sc-for list="{{ apc.msgs }}" as="m" hint-placeholder-count="4"><label class="lb">{{ m.label }}<textarea class="f" aria-label="{{ m.label }}" rows="3" value="{{ m.value }}" onChange="{{ m.set }}"></textarea></label></sc-for></div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><button type="submit" class="pb" style="padding: 0 24px">{{ apCfgBtn }}</button><sc-if value="{{ apCfgDirty }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ apCfgReset }}" class="gb">Undo changes</button></sc-if></div>
+</form>
+</sc-if>
+
+<sc-if value="{{ mPriority }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px"><h3 style="margin: 0; font-size: 22px; font-weight: 700">{{ pmMonth }}</h3><span style="color: var(--muted)">{{ pmSummary }}</span></div>
+<p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">Payments run by calendar month. Everyone starts each new month unpaid, and members can't send requests until their month is marked paid.</p>
+<sc-if value="{{ pmEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 32px; padding: 48px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No USEC Priority members yet. Accepted Priority applications show up here.</p></sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px"><sc-for list="{{ pmRows }}" as="c" hint-placeholder-count="3">
+<div class="ccard">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px"><span class="cav">{{ c.initial }}</span><div style="flex: 1 1 180px; min-width: 0"><b style="font-size: 17px">{{ c.roblox }}</b><p style="margin: 2px 0 0; color: var(--muted); font-size: 14px">{{ c.handleText }}</p></div>
+<div style="display: flex; gap: 4px" aria-label="Last six months"><sc-for list="{{ c.months }}" as="m" hint-placeholder-count="6"><span class="mon" data-paid="{{ m.paid }}" title="{{ m.title }}">{{ m.label }}</span></sc-for></div>
+<span style="{{ c.pill }}">{{ c.label }}</span>
+<sc-if value="{{ c.unpaid }}" hint-placeholder-val="{{ true }}"><button onClick="{{ c.payOpen }}" class="pb" style="min-height: 40px; padding: 0 18px; font-size: 14px">Mark paid</button></sc-if><sc-if value="{{ c.paid }}" hint-placeholder-val="{{ false }}"><button onClick="{{ c.unpay }}" class="gb" style="min-height: 40px; font-size: 14px">Mark unpaid</button></sc-if>
+</div>
+<sc-if value="{{ c.paying }}" hint-placeholder-val="{{ false }}">
+<form onSubmit="{{ pmSave }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 16px; padding: 18px; border-radius: 18px; background: var(--soft)">
+<label class="lb" style="flex: 0 1 200px">Amount paid for {{ pmMonthShort }}<input class="f" aria-label="Amount paid" inputmode="decimal" value="{{ pmAmount }}" onChange="{{ pmSetAmount }}"></label>
+<button type="button" role="switch" aria-checked="{{ pmLogAttr }}" onClick="{{ pmToggleLog }}" class="fcheck" style="align-self: center"><span class="fbox" aria-hidden="true">✓</span>Log it in the Treasury</button>
+<div style="display: flex; gap: 8px"><button type="submit" class="pb" style="padding: 0 20px">Save</button><button type="button" onClick="{{ pmCancel }}" class="gb">Cancel</button></div>
+</form>
+</sc-if>
+</div>
+</sc-for></div>
+<form onSubmit="{{ pmRoleSave }}" class="ccard" style="display: flex; flex-direction: column; gap: 14px">
+<div><h2 style="margin: 0 0 4px; font-size: 20px; font-weight: 700">Help alerts</h2><p style="margin: 0; color: var(--muted); font-size: 14px">When a member presses Get help, the site posts in your USEC Priority channel (pick it in Site settings). Choose a role to ping with it, or leave it empty for no ping.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end"><label class="lb" style="flex: 1 1 260px">Role ID to ping<input class="f" aria-label="Role to ping" inputmode="numeric" value="{{ pmRole }}" onChange="{{ pmSetRole }}" placeholder="No ping"></label><button type="button" onClick="{{ pmUseMerc }}" class="gb">Use the Mercenary role</button><button type="submit" class="pb" style="padding: 0 22px">Save</button></div>
 </form>
 </sc-if>
 
@@ -1531,7 +1672,7 @@ class Component extends DCLogic {
     const has = (k) => isAdmin || (!!(s.me && s.me.guest) && k.indexOf('view:') === 0) || (s.perms || []).includes(k);
     const anyManage = isAdmin || MANAGE_AREAS.some((a) => (s.perms || []).includes(a));
     const canPage = (id) => (id === 'manage' ? anyManage : ['contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook'].includes(id) ? has('view:' + id) : true);
-    const pages = [['home', 'Home'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['clients', 'Clients'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
+    const pages = [['home', 'Home'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['clients', 'USEC Priority'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
     const nav = pages.filter(([id]) => canPage(id)).map(([id, label]) => ({ label, icon: '#ic-' + ({ home: 'hq', contracts: 'bounty', intel: 'intel', clients: 'star', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', roster: 'operator', manage: 'settings' })[id], current: s.page === id ? 'page' : 'false', go: set({ page: id, menu: false, grpSlug: null, bSlug: null }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
 
     const RID = {'Trips410': 1968140994,'noniesB2': 3350552663,'fishyw1mpy': 10995151637,'TheNathan444': 189721697,'Arxnel': 319974681,'karuma1471': 331631614,'grumpy_cat563': 1885692225};
@@ -1789,7 +1930,7 @@ class Component extends DCLogic {
     { const bc = stats.find((x) => x.label === 'Bank balance'); if (bc) { bc.value = money(bal); bc.av = money(inc); bc.bv = money(out); } } // the same balance as the Treasury
     const RANKS = ['Private', 'Private First Class', 'Corporal', 'Sergeant', 'Deployment Lead', 'Captain', 'High Command', 'Division Leader', 'Administration', 'Inspector', 'Advisor'];
     const fields = (e) => { e.preventDefault(); const f = e.target, o = {}; Array.from(f.elements).forEach((el) => { if (el.name) o[el.name] = el.value.trim(); }); return [o, f]; };
-    const say = (msg) => { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), 2500); };
+    const say = (msg) => { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), msg && msg.length > 60 ? 7000 : 2500); };
     const bRawNow = s.bRaw || BRAW, gRawNow = s.gRaw || GRAW, lRawNow = s.lRaw || LRAW;
     const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const tierOf = (r) => { const i = RANKS.indexOf(r); return i < 3 ? 'Base rank' : i < 5 ? 'Field supervisor' : i < 6 ? 'High rank' : i < 8 ? 'Command' : i < 10 ? 'Admin' : 'Advisor'; };
@@ -1801,14 +1942,14 @@ class Component extends DCLogic {
     const MGROUPS = [
       ['People', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly and add people who aren\'t on Discord.'], ['promotions', 'Promotions', 'Promote members with an announcement in Discord and a congrats popup on the site.'], ['applications', 'Applications', 'Applications to join USEC and to USEC Priority, sent from the public site.'], ['guests', 'Guests', 'Everyone who signed in to the public site with Discord: who they are, when they came and what they looked at.']]],
       ['Operations', [['requests', 'Requests', 'Bounty requests and intel reports from mercenaries, waiting for a decision.'], ['contracts', 'Contracts', 'Post, complete and remove contracts.'], ['intel', 'Intel', 'Groups on the watchlist: threat, activity and details.']]],
-      ['Finance', [['treasury', 'Treasury', 'The bank ledger. Entries are logged on the Treasury page; remove them here.'], ['inventory', 'Inventory', 'Items, prices and stock.']]],
+      ['Finance', [['treasury', 'Treasury', 'The bank ledger. Entries are logged on the Treasury page; remove them here.'], ['inventory', 'Inventory', 'Items, prices and stock.'], ['priority', 'USEC Priority', 'Who has paid for this month, and the role to ping when a member asks for help.']]],
       ['Content', [['handbook', 'Handbook', 'Policies and regulations, edited right on the Handbook page.'], ['assets', 'Assets', 'Every image, icon, font and colour the site uses, ready to download or link.']]],
       ['Admin', [['settings', 'Site settings', 'The sign-in shield, syncing ranks from Discord, and the Discord channels the site posts to.'], ['audit', 'Audit log', 'Everything that changed on the site: who did it and when. Also posted to your website-audit channel.'], ['analytics', 'Analytics', 'How people use the site: visits, the pages they open, when they come and from where.'], ['permissions', 'Permissions', 'Choose what each rank, or one person, can manage, do and open.']]],
     ];
     const fullAdmin = s.admin !== false;
     const canArea = (k) => fullAdmin || (k !== 'permissions' && (s.perms || []).includes(k));
-    const canTab = (k) => k === 'promotions' ? canArea('promotions') || canArea('promosettings') : k === 'guests' ? canArea('applications') : canArea(k);
-    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ analytics: 'target', audit: 'search', members: 'operator', promotions: 'promote', applications: 'verified', guests: 'search', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : k === 'applications' && apWaitN ? ' (' + apWaitN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: (k === 'requests' && pendingN > 0) || (k === 'applications' && apWaitN > 0), badge: String(k === 'applications' ? apWaitN : pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
+    const canTab = (k) => k === 'promotions' ? canArea('promotions') || canArea('promosettings') : k === 'guests' ? canArea('applications') : k === 'priority' ? canArea('clients') : canArea(k);
+    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ analytics: 'target', audit: 'search', members: 'operator', promotions: 'promote', applications: 'verified', guests: 'search', priority: 'star', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : k === 'applications' && apWaitN ? ' (' + apWaitN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: (k === 'requests' && pendingN > 0) || (k === 'applications' && apWaitN > 0), badge: String(k === 'applications' ? apWaitN : pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
     const curTab = MGROUPS.flatMap(([g, items]) => items.map((x) => [g, ...x])).find((x) => x[1] === s.mt) || ['People', 'members', 'Members & ranks', ''];
     const manage = {
       mGroups, mSelOpts: mGroups.flatMap((g) => g.items.map((t) => ({ key: t.key, selLabel: g.label + ' · ' + t.selLabel }))), mtVal: s.mt || 'members', pickMt: (e) => this.setState({ mt: e.target.value }), mGroupLabel: curTab[0], mTitle: curTab[2], mBlurb: curTab[3],
@@ -2322,7 +2463,7 @@ class Component extends DCLogic {
 
     // ---------- Manage → Site settings: Discord feed channels; Manage → Audit log ----------
     const LIVEF = typeof window !== 'undefined' && !!window.USEC_LIVE;
-    const FEEDS = [['transactions', 'Transactions', 'Every income and outcome logged on the Treasury page', 'treasury'], ['goi', 'GOI feed', 'New groups of interest, and changes to threat or activity', 'intel'], ['bounty', 'Bounty feed', 'New contracts, and contracts marked completed', 'bounty'], ['audit', 'Website audit', 'Every change made on the site', 'search']];
+    const FEEDS = [['priority', 'USEC Priority', 'Members asking for help (with your ping), new contract and deal requests', 'star'], ['transactions', 'Transactions', 'Every income and outcome logged on the Treasury page', 'treasury'], ['goi', 'GOI feed', 'New groups of interest, and changes to threat or activity', 'intel'], ['bounty', 'Bounty feed', 'New contracts, and contracts marked completed', 'bounty'], ['audit', 'Website audit', 'Every change made on the site', 'search']];
     if (LIVEF && s.page === 'manage' && s.mt === 'settings' && canArea('settings') && !s.feedSetup && !this._feedAsked && window.USEC_FEEDSETUP) {
       this._feedAsked = true;
       window.USEC_FEEDSETUP().then((r) => this.setState({ feedSetup: r }, true)).catch(() => this.setState({ feedSetup: { failed: true, channels: [], config: {}, errors: {} } }, true));
@@ -2635,11 +2776,11 @@ class Component extends DCLogic {
       benefits: ['10% off the total of any firearms sale', 'Our protection: call on us for help against other people', 'A client-only chat to talk directly with our operators', '30% off hits'],
       msgs: { mercAccepted: "You've been accepted into United Security. An HR will reach out to you in the USEC Discord to get you set up.", mercDenied: "Your application wasn't accepted this time. You can apply again in 7 days.", priorityAccepted: "You've been accepted for USEC Priority. Open a ticket in the USEC Discord to start your membership.", priorityDenied: "Your USEC Priority application wasn't accepted. Please do not open a ticket." } };
     const FRONT_SAMPLE = { me: { id: '804211953318952961', name: 'Jordan', handle: 'jordan.rp', avatar: '', merc: false }, config: APPCFG_DEFAULT,
-      apps: [{ id: 'apS1', type: 'priority', status: 'accepted', at: '2026-12-20T18:10:00Z', decidedAt: '2026-12-21T02:00:00Z', answers: { roblox: 'JordanRP', deal: 'yes', dealWhat: 'Bought two AK74s in December', extra: '' }, note: 'Good to have you, see you in the ticket.' }], client: null };
+      apps: [{ id: 'apS1', type: 'priority', status: 'accepted', at: '2026-12-20T18:10:00Z', decidedAt: '2026-12-21T02:00:00Z', answers: { roblox: 'JordanRP', deal: 'yes', dealWhat: 'Bought two AK74s in December', extra: '' }, note: 'Good to have you, see you in the ticket.' }], client: { status: 'active', since: '2026-12-21T02:00:00Z', paid: true, month: 'December 2026', months: ['2026-12'] } }; // the preview's guest is a paid Priority member
     const F = s.front || (LIVEF ? { me: null, config: APPCFG_DEFAULT, apps: [], client: null } : FRONT_SAMPLE);
     const pubCfg = { ...APPCFG_DEFAULT, ...(F.config || {}), msgs: { ...APPCFG_DEFAULT.msgs, ...((F.config || {}).msgs || {}) } };
     const fMe = F.me || null, fApps = F.apps || [];
-    const FRONT_PAGES = ['front', 'apply', 'priority', 'status'];
+    const FRONT_PAGES = ['front', 'apply', 'priority', 'status', 'client'];
     const onFront = FRONT_PAGES.includes(s.page);
     const fDate = (iso) => { try { return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'; } catch (e) { return '—'; } };
     const fMoney = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
@@ -2696,15 +2837,15 @@ class Component extends DCLogic {
       else done(editId ? { ...editing, answers: ans, updated: new Date().toISOString() } : { id: 'ap' + Date.now(), type, status: 'pending', at: new Date().toISOString(), updated: new Date().toISOString(), answers: ans, note: '' });
     };
     const cl = F.client;
-    const clientView = cl ? { label: cl.status === 'active' ? 'Active' : cl.status === 'due' ? 'Payment due' : cl.status === 'waiting' ? 'Waiting for your ticket' : cl.status === 'paused' ? 'Paused' : 'Ended',
+    const clientView = cl ? { label: cl.status === 'active' ? 'Paid for ' + (cl.month || 'this month') : cl.status === 'due' ? 'Not paid for ' + (cl.month || 'this month') : cl.status === 'waiting' ? 'Waiting for your ticket' : cl.status === 'paused' ? 'Paused' : 'Ended',
       pill: pill(cl.status === 'active' ? 'approved' : 'pending'),
-      text: cl.status === 'active' ? 'Paid through ' + fDate(cl.paidThrough) + '. Your benefits apply on every deal.' : cl.status === 'due' ? 'Your month ended on ' + fDate(cl.paidThrough) + '. Pay in your ticket to keep your benefits.' : cl.status === 'waiting' ? 'Open a ticket in the USEC Discord to start your membership.' : 'Talk to us in Discord to start it again.' } : { label: '', pill: '', text: '' };
+      text: cl.status === 'active' ? 'Your benefits are on. Use the Priority portal to request contracts, set up deals or get help.' : cl.status === 'due' ? 'Pay in your ticket to keep your benefits. Payments reset at the start of each month.' : cl.status === 'waiting' ? 'Open a ticket in the USEC Discord to start your membership.' : 'Talk to us in Discord to start it again.' } : { label: '', pill: '', text: '' };
     const BEN_ICONS = ['#ic-inventory', '#ic-shield', '#ic-comment', '#ic-target', '#ic-star', '#ic-verified'];
-    const fNavList = [['front', 'Home'], ['apply', 'Join USEC'], ['priority', 'USEC Priority'], ['status', 'My applications']];
+    const fNavList = [['front', 'Home'], ['apply', 'Join USEC'], ['priority', 'USEC Priority'], ['status', 'My applications']].concat(F.client && F.client.status !== 'ended' ? [['client', 'Priority portal']] : []);
     const waitingN = fApps.filter((a) => a.status === 'pending' || (a.type === 'priority' && a.status === 'accepted' && !F.client)).length;
     const frontUI = {
       onFront, fGate: !fMe && !(LIVEF && !s.front), fOpen: !!fMe, fHome: s.page === 'front', fApply: s.page === 'apply', fPriority: s.page === 'priority', fStatus: s.page === 'status',
-      fNav: fNavList.map(([id, label]) => ({ label, current: s.page === id ? 'page' : 'false', go: goF(id, { fEditId: null }), hasBadge: id === 'status' && waitingN > 0, badge: String(waitingN) })),
+      fNav: fNavList.map(([id, label]) => { const n = id === 'status' ? waitingN : id === 'client' ? ((s.cportal && s.cportal.requests) || []).filter((r) => r.unread).length : 0; return { label, current: s.page === id ? 'page' : 'false', go: goF(id, { fEditId: null, cpOpen: null }), hasBadge: n > 0, badge: String(n) }; }),
       fGoHome: goF('front'), fGoApply: goF('apply'), fGoPriority: goF('priority'), fGoStatus: goF('status'),
       fGoPortal: () => { this.setState({ page: 'home', mercPop: false, menu: false, gateView: fMe && !fMe.merc ? 'norole' : this.state.gateView }, true); try { window.scrollTo(0, 0); } catch (e) {} }, // guests see why the portal is closed
       fStay: () => this.setState({ mercPop: false }, true),
@@ -2756,59 +2897,182 @@ class Component extends DCLogic {
       fStatusSignIn: !fMe, fNoApps: !!fMe && !fApps.length, fMyApps: fApps.map(appView),
     };
 
-    // ---------- Clients (USEC Priority members), in the portal ----------
+    // ---------- USEC Priority: members, their requests, payments (portal), and the members' own portal (public side) ----------
+    const monthKeyNow = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit' }).format(d || new Date()).slice(0, 7);
+    const MK = s.monthKey || monthKeyNow();
+    const mLabel = (k, short) => { const [y, m] = String(k).split('-').map(Number); return new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString('en-US', short ? { month: 'short', timeZone: 'UTC' } : { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+    const lastMonths = (n) => { const [y, m] = MK.split('-').map(Number); return Array.from({ length: n }, (_, i) => { const d = new Date(Date.UTC(y, m - 1 - (n - 1 - i), 15)); return d.toISOString().slice(0, 7); }); };
     const CLIENT_SAMPLE = [
-      { id: 'clS1', roblox: 'JordanRP', handle: 'jordan.rp', discordId: '804211953318952961', avatar: '', status: 'active', since: '2026-11-02T00:00:00Z', paidThrough: '2027-01-08T00:00:00Z', notes: 'Prefers pickups at the docks.', payments: [{ at: '2026-12-09T00:00:00Z', amount: 35000, months: 1, by: 'AzraelType' }] },
-      { id: 'clS2', roblox: 'Vexmont', handle: 'vexmont', discordId: '', avatar: '', status: 'active', since: '2026-10-11T00:00:00Z', paidThrough: '2026-12-18T00:00:00Z', notes: '', payments: [{ at: '2026-11-18T00:00:00Z', amount: 35000, months: 1, by: 'Engi4321' }] },
-      { id: 'clS3', roblox: 'mila_k', handle: 'milak', discordId: '', avatar: '', status: 'waiting', since: '2026-12-22T00:00:00Z', paidThrough: null, notes: '', payments: [] },
+      { id: 'clS1', roblox: 'JordanRP', handle: 'jordan.rp', discordId: '804211953318952961', avatar: '', status: 'active', since: '2026-11-02T00:00:00Z', months: ['2026-12', '2026-11'], notes: 'Prefers pickups at the docks.', payments: [{ at: '2026-12-02T00:00:00Z', amount: 35000, month: '2026-12', by: 'AzraelType' }] },
+      { id: 'clS2', roblox: 'Vexmont', handle: 'vexmont', discordId: '', avatar: '', status: 'active', since: '2026-10-11T00:00:00Z', months: ['2026-11', '2026-10'], notes: '', payments: [] },
+      { id: 'clS3', roblox: 'mila_k', handle: 'milak', discordId: '', avatar: '', status: 'waiting', since: '2026-12-22T00:00:00Z', months: [], notes: '', payments: [] },
+    ];
+    const REQ_SAMPLE = [
+      { id: 'prS1', kind: 'assist', status: 'open', at: new Date(Date.now() - 4 * 60000).toISOString(), updated: new Date(Date.now() - 4 * 60000).toISOString(), clientId: '804211953318952961', client: { name: 'JordanRP', handle: 'jordan.rp' }, data: { where: 'Gas station on Route 4', what: 'Two guys in a black Prancer keep circling, one has a rifle.', urgency: 'now' }, msgs: [], assigned: [], log: [] },
+      { id: 'prS2', kind: 'deal', status: 'scheduled', at: '2026-12-22T19:00:00Z', updated: '2026-12-22T21:00:00Z', clientId: '804211953318952961', client: { name: 'JordanRP', handle: 'jordan.rp' }, data: { items: [{ invId: 'ak74', name: 'AK74', cat: 'Rifle', qty: 2, unit: 5000 }, { invId: 'reddot', name: 'Red Dot', cat: 'Attachment', qty: 2, unit: 525 }], when: '2026-12-24T01:00:00Z', place: 'Docks', notes: '', subtotal: 11050, total: 9945 }, msgs: [{ id: 'm1', side: 'usec', by: { name: 'Kade' }, text: 'Booked. Look for a grey van at the docks.', at: '2026-12-22T21:00:00Z' }], assigned: [{ id: '771230984455118848', name: 'Kade' }], log: [{ at: '2026-12-22T21:00:00Z', by: 'Kade', text: 'Marked scheduled' }] },
+      { id: 'prS3', kind: 'contract', status: 'requested', at: '2026-12-23T03:00:00Z', updated: '2026-12-23T03:00:00Z', clientId: '640112398815223808', client: { name: 'Vexmont', handle: 'vexmont' }, data: { target: 'Rook_77', reason: 'Robbed my shop twice this week.', details: 'Drives a red Bullhorn, hangs around the pier.', deadline: 'This weekend', prio: 'high' }, msgs: [], assigned: [], log: [] },
     ];
     const CL = s.clients || (LIVEF ? [] : CLIENT_SAMPLE);
+    const PR = s.prioReqs || (LIVEF ? [] : REQ_SAMPLE);
     const prioPrice = Number(s.prioPrice || (s.appCfg && s.appCfg.price) || pubCfg.price) || 35000;
-    const cStatusOf = (c) => (['ended', 'paused', 'waiting'].includes(c.status) ? c.status : c.paidThrough && new Date(c.paidThrough).getTime() < Date.now() ? 'due' : 'active');
-    const C_LABEL = { active: 'Active', due: 'Payment due', waiting: 'Waiting for ticket', paused: 'Paused', ended: 'Ended' };
+    const cPaid = (c) => (c.months || []).includes(MK);
+    const cStatusOf = (c) => (['ended', 'paused'].includes(c.status) ? c.status : cPaid(c) ? 'active' : (c.months || []).length ? 'due' : 'waiting');
+    const C_LABEL = { active: 'Paid · ' + mLabel(MK, true), due: 'Unpaid · ' + mLabel(MK, true), waiting: 'Waiting for ticket', paused: 'Paused', ended: 'Ended' };
+    const cPill = (st) => pill(st === 'active' ? 'approved' : st === 'due' ? 'critical' : st === 'waiting' ? 'pending' : 'x');
     const canClients = isAdmin || (s.perms || []).includes('clients');
     const clientsDo = (body, local, msg) => {
-      if (LIVEF) return window.USEC_CLIENTS(body).then((j) => { const o = { clients: j.clients, cDraft: null, cPay: null }; if (j.ledger) o.lRaw = j.ledger; this.setState(o, true); say(msg); }).catch((e) => say(e.message));
-      this.setState({ clients: local(clone(CL)), cDraft: null, cPay: null }, true); say(msg);
+      if (LIVEF) return window.USEC_CLIENTS(body).then((j) => { const o = { clients: j.clients, cDraft: null, pmPay: null }; if (j.ledger) o.lRaw = j.ledger; this.setState(o, true); say(j.roleNote ? msg + '. ' + j.roleNote : msg); }).catch((e) => say(e.message));
+      this.setState({ clients: local(clone(CL)), cDraft: null, pmPay: null }, true); say(msg);
     };
+    const KIND = { contract: ['Contract', '#ic-bounty'], deal: ['Deal', '#ic-inventory'], assist: ['Help request', '#ic-threat'] };
+    const PST = { requested: 'Requested', accepted: 'Accepted', in_progress: 'In progress', completed: 'Completed', declined: 'Declined', cancelled: 'Cancelled', scheduled: 'Scheduled', open: 'Waiting for help', responding: 'Help on the way', resolved: 'Resolved' };
+    const PSTATUSES = { contract: ['requested', 'accepted', 'in_progress', 'completed', 'declined'], deal: ['requested', 'scheduled', 'completed', 'declined'], assist: ['open', 'responding', 'resolved'] };
+    const CLOSEDS = ['completed', 'declined', 'cancelled', 'resolved'];
+    const rPill = (r) => pill(r.kind === 'assist' && !CLOSEDS.includes(r.status) ? 'critical' : r.status === 'completed' || r.status === 'resolved' ? 'approved' : CLOSEDS.includes(r.status) ? 'x' : 'pending');
+    const whenTxt = (iso) => { try { return new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+    const agoP = (iso) => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : fDate(iso); };
+    const reqTitle = (r) => r.kind === 'contract' ? 'Contract on ' + r.data.target : r.kind === 'deal' ? r.data.items.map((i) => i.qty + '× ' + i.name).join(', ') : 'Help at ' + r.data.where;
+    const reqSub = (r) => r.kind === 'deal' ? whenTxt(r.data.when) + ' · ' + fMoney(r.data.total) : r.kind === 'contract' ? (r.data.deadline ? 'By ' + r.data.deadline + ' · ' : '') + r.data.prio + ' priority' : (r.data.urgency === 'now' ? 'Right now' : 'Soon') + ' · ' + agoP(r.at);
+    const reqFacts = (r) => r.kind === 'contract' ? [['Target', r.data.target], ['What and why', r.data.reason], ['Details', r.data.details || '—'], ['Needed by', r.data.deadline || '—'], ['Priority', r.data.prio]]
+      : r.kind === 'deal' ? [['Items', r.data.items.map((i) => i.qty + ' × ' + i.name + ' at ' + fMoney(i.unit)).join('\n')], ['Subtotal', fMoney(r.data.subtotal)], ['Total with 10% off', fMoney(r.data.total)], ['When', whenTxt(r.data.when)], ['Where', r.data.place || 'To be agreed'], ['Notes', r.data.notes || '—']]
+      : [['Where', r.data.where], ['What\'s happening', r.data.what], ['How soon', r.data.urgency === 'now' ? 'Right now' : 'Soon']];
+    const toLocalInput = (iso) => { try { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } catch (e) { return ''; } };
+    const meId = (s.me && s.me.id) || 'me', meName = (s.me && s.me.name) || 'You';
+    const prDo = (body, local, msg) => {
+      if (LIVEF) return window.USEC_PRIO(body).then((j) => { const o = { prioReqs: j.requests, prReply: '' }; if (j.ledger) o.lRaw = j.ledger; if (j.inventory) o.invRaw = j.inventory; this.setState(o, true); if (msg) say(msg); }).catch((e) => say(e.message));
+      this.setState({ prioReqs: PR.map((r) => (r.id === body.id ? local(clone(r)) : r)), prReply: '' }, true); if (msg) say(msg);
+    };
+    const pt = s.prTab || 'members', prShow = s.prShow || 'open';
+    const reqsOf = (k) => PR.filter((r) => r.kind === k);
+    const openN = (k) => reqsOf(k).filter((r) => !CLOSEDS.includes(r.status)).length;
+    const prOpenR = s.prOpen ? PR.find((r) => r.id === s.prOpen) : null;
     const cq = String(s.cq || '').toLowerCase().trim(), cf = s.cf || 'all';
     const cAll = CL.map((c) => ({ c, st: cStatusOf(c) }));
     const cShown = cAll.filter(({ c, st }) => (cf === 'all' ? st !== 'ended' : st === cf) && (!cq || (c.roblox + ' ' + (c.handle || '')).toLowerCase().includes(cq)));
     const cd0 = s.cDraft;
     const setCd = (k) => (e) => this.setState({ cDraft: { ...this.state.cDraft, [k]: e.target.value } }, true);
-    const pay = s.cPay;
+    const pay = s.pmPay;
+    const prr = prOpenR ? (() => { const r = prOpenR, mine = (r.assigned || []).some((a) => a.id === meId), canSt = canClients || mine;
+      return { kindLabel: KIND[r.kind][0], client: r.client.name, handle: r.client.handle || '', title: reqTitle(r), date: whenTxt(r.at), statusLabel: PST[r.status] || r.status, pill: rPill(r),
+        facts: reqFacts(r).map(([q, a]) => ({ q, a: String(a) })), noMsgs: !(r.msgs || []).length, msgs: (r.msgs || []).map((m) => ({ side: m.side, who: m.side === 'client' ? r.client.name + ' (client)' : (m.by && m.by.name) || 'USEC', when: whenTxt(m.at), text: m.text })),
+        assignedText: (r.assigned || []).length ? (r.assigned || []).map((a) => a.name).join(', ') + ((r.assigned || []).length === 1 ? ' is' : ' are') + ' on it.' : 'Nobody has taken this yet.',
+        mine, mineNot: !mine, cantStatus: !canSt, isDeal: r.kind === 'deal', whenInput: s.prWhen != null ? s.prWhen : toLocalInput(r.data.when), logAttr: s.prLog === false ? 'false' : 'true',
+        statusBtns: canSt ? PSTATUSES[r.kind].map((k) => ({ label: PST[k], on: r.status === k ? 'true' : 'false', go: () => { const body = { op: 'status', id: r.id, status: k }; if (r.kind === 'deal') { if (s.prWhen) body.when = new Date(s.prWhen).toISOString(); if (k === 'completed') body.log = s.prLog !== false; }
+          prDo(body, (x) => { x.status = k; if (body.when) x.data.when = body.when; x.log = (x.log || []).concat({ at: new Date().toISOString(), by: meName, text: 'Marked ' + PST[k].toLowerCase() }); return x; }, 'Marked ' + PST[k].toLowerCase()); } })) : [],
+        log: (r.log || []).slice().reverse().slice(0, 12).map((l) => ({ by: l.by, text: l.text.replace(/ · \d{4}-.*$/, ''), when: whenTxt(l.at) })).concat([{ by: r.client.name, text: 'sent this request', when: whenTxt(r.at) }]) }; })() : {};
     const clientsUI = {
-      pClients: s.page === 'clients' && has('view:clients'), canClients,
-      cPerks: (s.prioBenefits || pubCfg.benefits),
-      cStats: [{ label: 'Active', value: String(cAll.filter((x) => x.st === 'active').length), sub: 'paid up' }, { label: 'Payment due', value: String(cAll.filter((x) => x.st === 'due').length), sub: 'month ran out' }, { label: 'Waiting for ticket', value: String(cAll.filter((x) => x.st === 'waiting').length), sub: 'accepted, not started' }, { label: 'Monthly income', value: fMoney(cAll.filter((x) => x.st === 'active' || x.st === 'due').length * prioPrice), sub: fMoney(prioPrice) + ' per client' }],
+      pClients: s.page === 'clients' && has('view:clients'), canClients, prList: !prOpenR, prDetail: !!prOpenR,
+      prTabs: [['members', 'Members', 0], ['contract', 'Contracts', openN('contract')], ['deal', 'Deals', openN('deal')], ['assist', 'Help', openN('assist')]].map(([k, label, n]) => ({ label, n: String(n), hasN: n > 0, on: pt === k ? 'true' : 'false', style: chip(pt === k), go: () => this.setState({ prTab: k, prShow: 'open' }, true) })),
+      prMembers: pt === 'members', prReqTab: pt !== 'members',
+      prShowChips: [['open', 'Open'], ['closed', 'Closed'], ['all', 'All']].map(([k, label]) => ({ label, on: prShow === k ? 'true' : 'false', style: chip(prShow === k), go: () => this.setState({ prShow: k }, true) })),
+      ...(() => { const list = pt === 'members' ? [] : reqsOf(pt).filter((r) => (prShow === 'all' ? true : prShow === 'open' ? !CLOSEDS.includes(r.status) : CLOSEDS.includes(r.status)));
+        return { prEmpty: pt !== 'members' && !list.length, prEmptyText: prShow === 'open' ? 'Nothing open. New requests from members show up here.' : 'Nothing here.',
+          prRows: list.map((r) => ({ kind: r.kind, initial: String(r.client.name || '?')[0].toUpperCase(), title: reqTitle(r), sub: r.client.name + ' · ' + reqSub(r), who: (r.assigned || []).length ? (r.assigned || []).map((a) => a.name).join(', ') : 'Not taken', statusLabel: PST[r.status], pill: rPill(r), open: () => { this.setState({ prOpen: r.id, prWhen: null, prLog: true, prReply: '' }, true); try { window.scrollTo(0, 0); } catch (e) {} } })) }; })(),
+      prr, prBack: () => this.setState({ prOpen: null }, true),
+      prReplyText: s.prReply || '', prSetReply: (e) => this.setState({ prReply: e.target.value }, true),
+      prReply: (e) => { e.preventDefault(); const t = String(this.state.prReply || '').trim(); if (!t || !prOpenR) return; prDo({ op: 'message', id: prOpenR.id, text: t }, (x) => { x.msgs = (x.msgs || []).concat({ id: 'm' + Date.now(), side: 'usec', by: { name: meName }, text: t, at: new Date().toISOString() }); return x; }); },
+      prClaim: () => prOpenR && prDo({ op: 'claim', id: prOpenR.id }, (x) => { x.assigned = (x.assigned || []).concat({ id: meId, name: meName }); if (x.kind === 'assist' && x.status === 'open') x.status = 'responding'; return x; }, "You're on it"),
+      prUnclaim: () => prOpenR && prDo({ op: 'unclaim', id: prOpenR.id }, (x) => { x.assigned = (x.assigned || []).filter((a) => a.id !== meId); return x; }, 'Stepped off'),
+      prSetWhen: (e) => this.setState({ prWhen: e.target.value }, true), prToggleLog: () => this.setState({ prLog: this.state.prLog === false }, true),
+      cStats: [{ label: 'Paid for ' + mLabel(MK, true), value: String(cAll.filter((x) => x.st === 'active').length), sub: 'can use the portal' }, { label: 'Unpaid', value: String(cAll.filter((x) => x.st === 'due').length), sub: 'not paid this month' }, { label: 'Waiting for ticket', value: String(cAll.filter((x) => x.st === 'waiting').length), sub: 'accepted, not started' }, { label: 'Open requests', value: String(PR.filter((r) => !CLOSEDS.includes(r.status)).length), sub: openN('assist') + ' help · ' + openN('deal') + ' deals · ' + openN('contract') + ' contracts' }],
       cq: s.cq || '', setCq: (e) => this.setState({ cq: e.target.value }, true),
-      cChips: [['all', 'Current'], ['active', 'Active'], ['due', 'Payment due'], ['waiting', 'Waiting'], ['ended', 'Ended']].map(([k, label]) => ({ label, on: cf === k ? 'true' : 'false', style: chip(cf === k), go: () => this.setState({ cf: k }, true) })),
+      cChips: [['all', 'Current'], ['active', 'Paid'], ['due', 'Unpaid'], ['waiting', 'Waiting'], ['ended', 'Ended']].map(([k, label]) => ({ label, on: cf === k ? 'true' : 'false', style: chip(cf === k), go: () => this.setState({ cf: k }, true) })),
       cEmpty: !cShown.length, cEmptyText: CL.length ? 'No clients match.' : 'No USEC Priority clients yet. Accepted Priority applications show up here.',
-      cAddOpen: () => this.setState({ cDraft: { id: null, roblox: '', handle: '', notes: '', status: 'waiting', paidThrough: '' }, cPay: null }, true),
+      cAddOpen: () => this.setState({ cDraft: { id: null, roblox: '', handle: '', notes: '', status: 'waiting' } }, true),
       cHasDraft: !!cd0, cDraftTitle: cd0 && cd0.id ? 'Edit ' + (CL.find((x) => x.id === cd0.id) || {}).roblox : 'Add a client',
-      cd: cd0 ? { ...cd0, isEdit: !!cd0.id, setRoblox: setCd('roblox'), setHandle: setCd('handle'), setNotes: setCd('notes'), setPaid: setCd('paidThrough'),
-        statusChips: [['waiting', 'Waiting'], ['active', 'Active'], ['paused', 'Paused'], ['ended', 'Ended']].map(([k, label]) => ({ label, on: cd0.status === k ? 'true' : 'false', style: chip(cd0.status === k), go: () => this.setState({ cDraft: { ...this.state.cDraft, status: k } }, true) })) } : {},
+      cd: cd0 ? { ...cd0, isEdit: !!cd0.id, setRoblox: setCd('roblox'), setHandle: setCd('handle'), setNotes: setCd('notes'),
+        statusChips: [['active', 'Member'], ['paused', 'Paused'], ['ended', 'Ended']].map(([k, label]) => ({ label, on: (cd0.status === k || (k === 'active' && cd0.status === 'waiting')) ? 'true' : 'false', style: chip(cd0.status === k || (k === 'active' && cd0.status === 'waiting')), go: () => this.setState({ cDraft: { ...this.state.cDraft, status: k } }, true) })) } : {},
       cCancel: () => this.setState({ cDraft: null }, true),
       cSave: (e) => { e.preventDefault(); const d = this.state.cDraft; if (!/^[A-Za-z0-9_]{3,20}$/.test(String(d.roblox || '').trim())) { say('Enter their Roblox username'); return; }
-        const client = { roblox: d.roblox.trim(), handle: String(d.handle || '').trim(), notes: d.notes || '', status: d.status, paidThrough: d.paidThrough ? new Date(d.paidThrough + 'T12:00:00').toISOString() : null };
+        const client = { roblox: d.roblox.trim(), handle: String(d.handle || '').trim(), notes: d.notes || '', status: d.status };
         if (d.id) clientsDo({ op: 'edit', id: d.id, client }, (l) => l.map((x) => (x.id === d.id ? { ...x, ...client } : x)), 'Client saved');
-        else clientsDo({ op: 'add', client }, (l) => [{ id: 'cl' + Date.now(), ...client, status: 'waiting', since: new Date().toISOString(), paidThrough: null, payments: [] }].concat(l), 'Client added'); },
-      cRows: cShown.map(({ c, st }) => ({ roblox: c.roblox, handleText: (c.handle ? '@' + c.handle : 'Discord not linked') + (c.discordId ? '' : ''), initial: String(c.roblox || '?')[0].toUpperCase(), avatar: c.avatar || '', hasAv: !!c.avatar, noAv: !c.avatar,
-        since: fDate(c.since), paid: c.paidThrough ? fDate(c.paidThrough) : '—', paidLabel: st === 'due' ? 'Ran out' : 'Paid through', label: C_LABEL[st], pill: pill(st === 'active' ? 'approved' : st === 'due' ? 'critical' : st === 'waiting' ? 'pending' : 'x'),
-        notes: c.notes || '', hasNotes: !!c.notes, hasPays: !!(c.payments && c.payments.length), lastPay: c.payments && c.payments[0] ? 'Last paid ' + fMoney(c.payments[0].amount) + ' on ' + fDate(c.payments[0].at) + (c.payments[0].by ? ' · ' + c.payments[0].by : '') : '',
-        paying: !!pay && pay.id === c.id,
-        payOpen: () => this.setState({ cPay: { id: c.id, months: 1, amount: String(prioPrice), log: true }, cDraft: null }, true),
-        edit: () => this.setState({ cDraft: { id: c.id, roblox: c.roblox, handle: c.handle || '', notes: c.notes || '', status: c.status === 'due' ? 'active' : c.status, paidThrough: c.paidThrough ? new Date(c.paidThrough).toISOString().slice(0, 10) : '' }, cPay: null }, true),
-        remove: () => { if (typeof confirm === 'function' && !confirm('Remove ' + c.roblox + ' from Clients? To keep their history, edit them and mark them Ended instead.')) return; clientsDo({ op: 'remove', id: c.id }, (l) => l.filter((x) => x.id !== c.id), 'Client removed'); } })),
-      cPayMonths: [1, 2, 3].map((m) => ({ label: m + (m === 1 ? ' month' : ' months'), on: pay && pay.months === m ? 'true' : 'false', style: chip(!!pay && pay.months === m) + '; background: ' + (pay && pay.months === m ? 'var(--surface)' : 'transparent'), go: () => this.setState({ cPay: { ...this.state.cPay, months: m, amount: String(prioPrice * m) } }, true) })),
-      cPayAmount: pay ? pay.amount : '', cPaySetAmount: (e) => this.setState({ cPay: { ...this.state.cPay, amount: e.target.value } }, true),
-      cPayLogAttr: pay && pay.log ? 'true' : 'false', cPayToggleLog: () => this.setState({ cPay: { ...this.state.cPay, log: !this.state.cPay.log } }, true),
-      cPayCancel: () => this.setState({ cPay: null }, true),
-      cPayHint: pay ? (() => { const c = CL.find((x) => x.id === pay.id) || {}; const from = Math.max(Date.now(), c.paidThrough ? new Date(c.paidThrough).getTime() : 0); return 'Their membership will run until ' + fDate(new Date(from + pay.months * 30 * 86400000).toISOString()) + '.' + (pay.log ? ' The money is logged as income in the Treasury.' : ''); })() : '',
-      cPaySave: (e) => { e.preventDefault(); const p = this.state.cPay, amount = Number(String(p.amount).replace(/[$,\s]/g, '')); if (!isFinite(amount) || amount < 0) { say('Enter the amount they paid'); return; }
-        clientsDo({ op: 'pay', id: p.id, months: p.months, amount, log: p.log }, (l) => l.map((x) => { if (x.id !== p.id) return x; const from = Math.max(Date.now(), x.paidThrough ? new Date(x.paidThrough).getTime() : 0); return { ...x, status: 'active', paidThrough: new Date(from + p.months * 30 * 86400000).toISOString(), payments: [{ at: new Date().toISOString(), amount, months: p.months, by: 'You' }].concat(x.payments || []) }; }), 'Payment recorded'); },
+        else clientsDo({ op: 'add', client }, (l) => [{ id: 'cl' + Date.now(), ...client, status: 'waiting', since: new Date().toISOString(), months: [], payments: [] }].concat(l), 'Client added'); },
+      canPayments: canClients, goPayments: () => { this.setState({ page: 'manage', mt: 'priority' }, true); try { window.scrollTo(0, 0); } catch (e) {} },
+      cRows: cShown.map(({ c, st }) => ({ roblox: c.roblox, handleText: c.handle ? '@' + c.handle : 'Discord not linked', initial: String(c.roblox || '?')[0].toUpperCase(), avatar: c.avatar || '', hasAv: !!c.avatar, noAv: !c.avatar,
+        since: fDate(c.since), openN: String(PR.filter((r) => r.clientId === c.discordId && c.discordId && !CLOSEDS.includes(r.status)).length), label: C_LABEL[st], pill: cPill(st), notes: c.notes || '', hasNotes: !!c.notes,
+        edit: () => this.setState({ cDraft: { id: c.id, roblox: c.roblox, handle: c.handle || '', notes: c.notes || '', status: c.status } }, true),
+        remove: () => { if (typeof confirm === 'function' && !confirm('Remove ' + c.roblox + ' from USEC Priority? To keep their history, edit them and mark them Ended instead.')) return; clientsDo({ op: 'remove', id: c.id }, (l) => l.filter((x) => x.id !== c.id), 'Client removed'); } })),
+      // Manage → USEC Priority payments
+      mPriority: s.page === 'manage' && s.mt === 'priority' && canClients,
+      pmMonth: mLabel(MK), pmMonthShort: mLabel(MK, true), pmSummary: cAll.filter((x) => x.st === 'active').length + ' of ' + cAll.filter((x) => x.st !== 'ended').length + ' paid · ' + fMoney(cAll.filter((x) => x.st === 'active').length * prioPrice) + ' expected so far',
+      pmEmpty: !CL.length,
+      pmRows: cAll.filter((x) => x.st !== 'ended').map(({ c, st }) => ({ roblox: c.roblox, initial: String(c.roblox || '?')[0].toUpperCase(), handleText: (c.handle ? '@' + c.handle : 'Discord not linked') + (c.payments && c.payments[0] ? ' · last paid ' + fMoney(c.payments[0].amount) + ' on ' + fDate(c.payments[0].at) : ''),
+        label: C_LABEL[st], pill: cPill(st), paid: cPaid(c), unpaid: !cPaid(c), paying: !!pay && pay.id === c.id,
+        months: lastMonths(6).map((k) => ({ label: mLabel(k, true), paid: (c.months || []).includes(k) ? 'true' : 'false', title: mLabel(k) + ((c.months || []).includes(k) ? ': paid' : ': not paid') })),
+        payOpen: () => this.setState({ pmPay: { id: c.id, amount: String(prioPrice), log: true } }, true),
+        unpay: () => { if (typeof confirm === 'function' && !confirm('Mark ' + c.roblox + ' unpaid for ' + mLabel(MK) + '? Money already logged in the Treasury stays there.')) return; clientsDo({ op: 'unpay', id: c.id, month: MK }, (l) => l.map((x) => (x.id === c.id ? { ...x, months: (x.months || []).filter((k) => k !== MK) } : x)), 'Marked unpaid'); } })),
+      pmAmount: pay ? pay.amount : '', pmSetAmount: (e) => this.setState({ pmPay: { ...this.state.pmPay, amount: e.target.value } }, true),
+      pmLogAttr: pay && pay.log ? 'true' : 'false', pmToggleLog: () => this.setState({ pmPay: { ...this.state.pmPay, log: !this.state.pmPay.log } }, true), pmCancel: () => this.setState({ pmPay: null }, true),
+      pmSave: (e) => { e.preventDefault(); const p = this.state.pmPay, amount = Number(String(p.amount).replace(/[$,\s]/g, '')); if (!isFinite(amount) || amount < 0) { say('Enter the amount they paid'); return; }
+        clientsDo({ op: 'paymonth', id: p.id, month: MK, amount, log: p.log }, (l) => l.map((x) => (x.id === p.id ? { ...x, status: 'active', months: [MK].concat((x.months || []).filter((k) => k !== MK)), payments: [{ at: new Date().toISOString(), amount, month: MK, by: 'You' }].concat(x.payments || []) } : x)), 'Marked paid for ' + mLabel(MK)); },
+      pmRole: s.pmRole != null ? s.pmRole : ((s.appCfg && s.appCfg.helpRole) || ''), pmSetRole: (e) => this.setState({ pmRole: e.target.value }, true), pmUseMerc: () => this.setState({ pmRole: '1386976941269057547' }, true),
+      pmRoleSave: (e) => { e.preventDefault(); const r = String(this.state.pmRole != null ? this.state.pmRole : (s.appCfg && s.appCfg.helpRole) || '').trim(); if (r && !/^\d{5,25}$/.test(r)) { say('That isn\'t a role ID'); return; }
+        if (LIVEF) window.USEC_APPCONFIG({ helpRole: r }).then((j) => { this.setState({ appCfg: j.appConfig, pmRole: null }, true); say(r ? 'Help alerts will ping that role' : 'Help alerts won\'t ping anyone'); }).catch((er) => say(er.message));
+        else { this.setState({ appCfg: { ...(s.appCfg || {}), helpRole: r }, pmRole: null }, true); say('Saved'); } },
     };
 
+    // ---------- the members' own portal (public side, /client) ----------
+    const CP_SAMPLE = { paid: true, month: mLabel(MK), status: 'active', requests: REQ_SAMPLE.filter((r) => r.clientId === '804211953318952961').map((r) => ({ ...r, assigned: (r.assigned || []).map((a) => a.name), unread: r.id === 'prS2' })),
+      shop: [{ id: 'ak74', name: 'AK74', cat: 'Rifle', price: 5000, inStock: true }, { id: 'ar15', name: 'AR15', cat: 'Rifle', price: 4500, inStock: true }, { id: 'lmt', name: 'LMT L129A1', cat: 'Rifle', price: 4500, inStock: true }, { id: 'cz', name: 'CZ Skorpion', cat: 'SMG', price: 2000, inStock: true }, { id: 'm9', name: 'M9', cat: 'Pistol', price: 800, inStock: true }, { id: 'm16', name: 'M16A2 - Burst', cat: 'Rifle', price: 40000, inStock: false }, { id: 'reddot', name: 'Red Dot', cat: 'Attachment', price: 525, inStock: false }, { id: 'sup', name: 'Supressor', cat: 'Attachment', price: 1300, inStock: true }] };
+    const CPD = s.cportal || (LIVEF ? null : CP_SAMPLE);
+    const isClient = !!(F.client && F.client.status !== 'ended') || (!LIVEF && !!fMe);
+    if (LIVEF && s.page === 'client' && isClient && !s.cportal && !this._cpLoading) { this._cpLoading = true; setTimeout(() => window.USEC_CLIENT().then((j) => { this._cpLoading = false; this.setState({ cportal: j }, true); }).catch(() => { this._cpLoading = false; }), 0); }
+    const cpReqs = (CPD && CPD.requests) || [];
+    const cpOpen = s.cpOpen ? cpReqs.find((r) => r.id === s.cpOpen) : null;
+    if (LIVEF && cpOpen && cpOpen.unread && this._cpSeen !== cpOpen.id) { this._cpSeen = cpOpen.id; setTimeout(() => window.USEC_CLIENT_ACT({ op: 'seen', id: cpOpen.id }).then((j) => this.setState({ cportal: { ...this.state.cportal, requests: j.requests } }, true)).catch(() => {}), 0); }
+    const cpForm = s.cpForm || null;
+    const cpc0 = s.cpc || { target: '', reason: '', details: '', deadline: '', prio: 'medium' };
+    const cpa0 = s.cpa || { where: '', what: '', urgency: 'now' };
+    const cpd0 = s.cpd || { q: '', qty: {}, when: '', place: '', notes: '' };
+    const setO = (key, base) => (k) => (e) => this.setState({ [key]: { ...(this.state[key] || base), [k]: e.target.value }, fErr: '' }, true);
+    const sC = setO('cpc', cpc0), sA = setO('cpa', cpa0), sD = setO('cpd', cpd0);
+    const shop = (CPD && CPD.shop) || [];
+    const dq = String(cpd0.q || '').toLowerCase().trim();
+    const dealLines = shop.filter((i) => (cpd0.qty || {})[i.id] > 0).map((i) => ({ ...i, qty: cpd0.qty[i.id] }));
+    const dSub = dealLines.reduce((t, i) => t + i.qty * i.price, 0);
+    const setQty = (id, n) => this.setState({ cpd: { ...(this.state.cpd || cpd0), qty: { ...((this.state.cpd || cpd0).qty || {}), [id]: Math.max(0, Math.min(500, n)) } }, fErr: '' }, true);
+    const CAT_ORDER = ['Rifle', 'SMG', 'Pistol', 'Revolver', 'Shotgun', 'Sniper', 'Attachment', 'Ammo', 'Equipment', 'Other'];
+    const cpSendNew = (kind, data) => {
+      if (this.state.fBusy) return; this.setState({ fBusy: true, fErr: '' }, true);
+      const done = (j) => { this.setState({ fBusy: false, cportal: { ...(this.state.cportal || CPD), requests: j.requests }, cpForm: null, cpc: null, cpa: null, cpd: null, cpOpen: j.request.id }, true); say(kind === 'assist' ? 'Help is on the way. Our operators were alerted' : 'Request sent'); try { window.scrollTo(0, 0); } catch (e) {} };
+      const fail = (er) => this.setState({ fBusy: false, fErr: er.message || "Couldn't send that" }, true);
+      if (LIVEF) window.USEC_CLIENT_ACT({ op: 'new', kind, data }).then(done).catch(fail);
+      else { const r = { id: 'pr' + Date.now(), kind, status: kind === 'assist' ? 'open' : 'requested', at: new Date().toISOString(), updated: new Date().toISOString(), data, msgs: [], assigned: [], unread: false }; done({ request: r, requests: [r].concat(cpReqs) }); }
+    };
+    const cpUI = {
+      fClientPage: s.page === 'client', cpNotClient: !isClient, cpIsClient: isClient, cpList: !cpOpen, cpDetail: !!cpOpen,
+      cpPaidAttr: CPD && CPD.paid ? 'true' : 'false', cpUnpaid: !!CPD && !CPD.paid,
+      cpPaidTitle: !CPD ? 'Loading…' : CPD.paid ? 'Paid for ' + CPD.month : 'Not paid for ' + CPD.month,
+      cpPaidText: !CPD ? '' : CPD.paid ? 'Your benefits are on: 10% off firearms, 30% off hits, our protection and a direct line to our operators.' : 'Pay your membership in your ticket to use the portal. Payments reset at the start of each month.',
+      cpTiles: [['contract', 'Request a contract', '30% off hits. Tell us who and why.', '#ic-bounty'], ['deal', 'Set up a deal', 'Pick guns and a time. 10% off.', '#ic-inventory'], ['assist', 'Get help now', 'Alerts our operators straight away.', '#ic-threat']].map(([k, title, text, icon]) => ({ kind: k, title, text, icon, on: cpForm === k ? 'true' : 'false', go: () => this.setState({ cpForm: cpForm === k ? null : k, fErr: '' }, true) })),
+      cpFormContract: cpForm === 'contract', cpFormDeal: cpForm === 'deal', cpFormAssist: cpForm === 'assist', cpCloseForm: () => this.setState({ cpForm: null, fErr: '' }, true),
+      cpSendBtn: s.fBusy ? 'Sending…' : 'Send request', cpHelpBtn: s.fBusy ? 'Sending…' : 'Send for help',
+      cpc: { ...cpc0, setTarget: sC('target'), setReason: sC('reason'), setDetails: sC('details'), setDeadline: sC('deadline'), prios: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['critical', 'Critical']].map(([k, label]) => ({ label, on: cpc0.prio === k ? 'true' : 'false', go: () => this.setState({ cpc: { ...(this.state.cpc || cpc0), prio: k } }, true) })) },
+      cpa: { ...cpa0, setWhere: sA('where'), setWhat: sA('what'), urg: [['now', 'Right now'], ['soon', 'Soon']].map(([k, label]) => ({ label, on: cpa0.urgency === k ? 'true' : 'false', go: () => this.setState({ cpa: { ...(this.state.cpa || cpa0), urgency: k } }, true) })) },
+      cpd: { q: cpd0.q, when: cpd0.when, place: cpd0.place, notes: cpd0.notes, setQ: sD('q'), setWhen: sD('when'), setPlace: sD('place'), setNotes: sD('notes'),
+        groups: CAT_ORDER.map((cat) => ({ title: cat === 'Attachment' ? 'Attachments' : cat === 'Other' || cat === 'Equipment' || cat === 'Ammo' ? cat : cat + 's', items: shop.filter((i) => i.cat === cat && (!dq || i.name.toLowerCase().includes(dq))).map((i) => { const q = (cpd0.qty || {})[i.id] || 0; return { name: i.name, price: fMoney(i.price), stockText: i.inStock ? '' : ' · out of stock, we can order it', inAttr: i.inStock ? 'true' : 'false', qty: String(q), inc: () => setQty(i.id, q + 1), dec: () => setQty(i.id, q - 1), lInc: 'One more ' + i.name, lDec: 'One less ' + i.name }; }) })).filter((g) => g.items.length),
+        none: !dealLines.length, some: !!dealLines.length, lines: dealLines.map((l) => ({ qty: l.qty, name: l.name, total: fMoney(l.qty * l.price) })), subtotal: fMoney(dSub), discount: fMoney(dSub * 0.1), total: fMoney(dSub * 0.9) },
+      cpSend: (e) => { e.preventDefault(); const k = this.state.cpForm;
+        if (k === 'contract') { const c = this.state.cpc || cpc0; if (!/^[A-Za-z0-9_]{3,20}$/.test(String(c.target).trim())) { this.setState({ fErr: "Enter the target's Roblox username." }, true); return; } if (!String(c.reason).trim()) { this.setState({ fErr: 'Say what you need done and why.' }, true); return; } cpSendNew('contract', { ...c, target: c.target.trim() }); }
+        else if (k === 'deal') { const d = this.state.cpd || cpd0; const items = Object.entries(d.qty || {}).filter(([, n]) => n > 0).map(([id, qty]) => ({ id, qty })); if (!items.length) { this.setState({ fErr: 'Pick at least one item.' }, true); return; } if (!d.when) { this.setState({ fErr: "Pick a time you're available." }, true); return; }
+          const when = new Date(d.when); if (isNaN(when)) { this.setState({ fErr: 'Pick a time.' }, true); return; }
+          cpSendNew('deal', LIVEF ? { items, when: when.toISOString(), place: d.place, notes: d.notes } : { items: dealLines.map((l) => ({ invId: l.id, name: l.name, cat: l.cat, qty: l.qty, unit: l.price })), when: when.toISOString(), place: d.place, notes: d.notes, subtotal: dSub, total: dSub * 0.9 }); }
+        else if (k === 'assist') { const a = this.state.cpa || cpa0; if (!String(a.where).trim()) { this.setState({ fErr: 'Say where you are.' }, true); return; } if (!String(a.what).trim()) { this.setState({ fErr: "Say what's happening." }, true); return; } cpSendNew('assist', a); } },
+      cpNoReqs: !cpReqs.length,
+      cpReqs: cpReqs.map((r) => ({ icon: KIND[r.kind][1], title: reqTitle(r), sub: KIND[r.kind][0] + ' · ' + reqSub(r), unread: !!r.unread, statusLabel: PST[r.status], pill: rPill(r), open: () => { this.setState({ cpOpen: r.id, cpReply: '' }, true); try { window.scrollTo(0, 0); } catch (e) {} } })),
+      cpr: cpOpen ? { kindLabel: KIND[cpOpen.kind][0], title: reqTitle(cpOpen), date: whenTxt(cpOpen.at), whoText: (cpOpen.assigned || []).length ? ' · ' + cpOpen.assigned.join(', ') + ((cpOpen.assigned || []).length === 1 ? ' is' : ' are') + ' on it' : '', statusLabel: PST[cpOpen.status], pill: rPill(cpOpen),
+        facts: reqFacts(cpOpen).map(([q, a]) => ({ q, a: String(a) })), noMsgs: !(cpOpen.msgs || []).length, msgs: (cpOpen.msgs || []).map((m) => ({ side: m.side, who: m.side === 'client' ? 'You' : ((m.by && m.by.name) || 'USEC') + ' (USEC)', when: whenTxt(m.at), text: m.text })), canCancel: !CLOSEDS.includes(cpOpen.status) } : {},
+      cpBack: () => this.setState({ cpOpen: null }, true),
+      cpReplyText: s.cpReply || '', cpSetReply: (e) => this.setState({ cpReply: e.target.value }, true),
+      cpReply: (e) => { e.preventDefault(); const t = String(this.state.cpReply || '').trim(); if (!t || !cpOpen) return;
+        const upd = (j) => this.setState({ cportal: { ...(this.state.cportal || CPD), requests: j.requests }, cpReply: '' }, true);
+        if (LIVEF) window.USEC_CLIENT_ACT({ op: 'message', id: cpOpen.id, text: t }).then(upd).catch((er) => say(er.message));
+        else upd({ requests: cpReqs.map((r) => (r.id === cpOpen.id ? { ...r, msgs: (r.msgs || []).concat({ side: 'client', text: t, at: new Date().toISOString() }) } : r)) }); },
+      cpCancelReq: () => { if (!cpOpen || (typeof confirm === 'function' && !confirm('Cancel this request?'))) return;
+        const upd = (j) => { this.setState({ cportal: { ...(this.state.cportal || CPD), requests: j.requests } }, true); say('Request cancelled'); };
+        if (LIVEF) window.USEC_CLIENT_ACT({ op: 'cancel', id: cpOpen.id }).then(upd).catch((er) => say(er.message));
+        else upd({ requests: cpReqs.map((r) => (r.id === cpOpen.id ? { ...r, status: 'cancelled' } : r)) }); },
+    };
     // ---------- Manage → Applications ----------
     const APP_SAMPLE = [
       { id: 'apM1', type: 'merc', status: 'pending', at: '2026-12-22T20:15:00Z', discordId: '771230984455118848', handle: 'kade.ops', name: 'Kade', avatar: '', inServer: true, answers: { roblox: 'KadeOps', experience: 'Two months in Falconi as a driver and lookout. Ran security for a car meet crew before that.', hit: 'Park the car outside the north entrance, walk in plain clothes with one spotter on the hill. Confirm the target at 1206, wait for them to leave the crowd, take the shot from the treeline and leave through the east gate where the second car waits.', signature: 'KadeOps', extra: 'Vouched for by Engi4321.' }, note: '' },
@@ -2826,7 +3090,7 @@ class Component extends DCLogic {
       const local = () => { const now = new Date().toISOString(); const apps = APPS.map((x) => (x.id === a.id ? { ...x, status, note, decidedAt: status === 'pending' ? null : now, decidedBy: { name: 'You' } } : x));
         const o = { apps }; if (a.type === 'priority' && status === 'accepted' && !CL.some((c) => c.discordId === a.discordId && c.status !== 'ended')) o.clients = [{ id: 'cl' + Date.now(), roblox: a.answers.roblox, handle: a.handle, discordId: a.discordId, avatar: a.avatar, status: 'waiting', since: now, paidThrough: null, notes: '', payments: [] }].concat(CL); this.setState(o, true); };
       const msg = status === 'accepted' ? (a.type === 'priority' ? 'Accepted: added to Clients' : 'Application accepted') : status === 'denied' ? 'Application denied' : 'Moved back to waiting';
-      if (LIVEF) window.USEC_APPDECIDE(a.id, status, note).then((j) => { const o = { apps: j.applications }; if (j.clients) o.clients = j.clients; this.setState(o, true); say(msg); }).catch((e) => say(e.message));
+      if (LIVEF) window.USEC_APPDECIDE(a.id, status, note).then((j) => { const o = { apps: j.applications }; if (j.clients) o.clients = j.clients; this.setState(o, true); say(j.roleNote ? msg + '. ' + j.roleNote : msg + (a.type === 'priority' && status === 'accepted' ? ' and given the client role' : '')); }).catch((e) => say(e.message));
       else { local(); say(msg); }
     };
     const apPendingAll = APPS.filter((a) => a.status === 'pending').length;
@@ -2890,7 +3154,7 @@ class Component extends DCLogic {
     };
     const shieldOn = s.shield !== false;
     return {
-      ...guestsUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
+      ...guestsUI, ...cpUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',
