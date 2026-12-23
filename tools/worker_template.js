@@ -36,7 +36,6 @@ const RANKS = [
   { name: "Sergeant",        role: "1386976941277577258" },
   { name: "Corporal",        role: "1386985217633423441" },
   { name: "Private",         role: "1386976941269057554" },
-  { name: "Cadet",           role: "1386976941269057553" },
   { name: "Advisor",         role: "1537609016933490778" },
 ];
 const SITE_HTML = /*SITE_HTML*/null;
@@ -486,7 +485,7 @@ async function loadAll(env, user, perms) {
     requests: user && !user.guest ? ((await get("requests")) || []).filter((r) => user.admin || (perms || []).includes("requests") || (r.by && r.by.id === user.id)).slice(0, 200) : [],
     permissions: user && user.admin ? await getPermConfig(env) : undefined,
     shield: await shieldOn(env),
-    roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank).map(fix),
+    roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet").map(fix),
     rosterFull: synced.length > 0,
     rosterUpdated: await env.USEC.get("rosterUpdated"),
     contracts: await get("contracts"), groups: await get("groups"),
