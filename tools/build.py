@@ -123,6 +123,19 @@ function el(node, sc) {
   return e;
 }
 let comp, lastKey, frame, seenAnim = new Set();
+// The top bar shows every page when they fit on one line (tightening the spacing if that helps), and the menu only when they don't
+function fitNav() {
+  const root = document.documentElement, hdr = app.querySelector('.hrow'), nav = hdr && hdr.querySelector('.nav-full');
+  if (!nav) return;
+  const first = hdr.firstElementChild;
+  const fits = () => nav.offsetWidth > 0 && nav.scrollWidth <= nav.clientWidth + 1 && [...hdr.children].every((el) => !el.offsetWidth || Math.abs(el.offsetTop - first.offsetTop) < 8);
+  root.classList.remove('nav-menu', 'nav-tight', 'nav-tighter'); root.classList.add('nav-fit');
+  if (fits()) return;
+  root.classList.add('nav-tight'); if (fits()) return;
+  root.classList.add('nav-tighter'); if (fits()) return;
+  root.classList.remove('nav-fit', 'nav-tight', 'nav-tighter'); root.classList.add('nav-menu');
+}
+let fitFrame; window.addEventListener('resize', () => { cancelAnimationFrame(fitFrame); fitFrame = requestAnimationFrame(fitNav); });
 // Text boxes grow with what's typed (browsers without CSS field-sizing: Safari, Firefox)
 const GROWS = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('field-sizing', 'content');
 function grow(t) {
@@ -152,7 +165,7 @@ const postJSON = (url, body, fail) => fetch(url, { method: 'POST', headers: { 'C
 window.USEC_PROMOTE = (body) => postJSON('/api/manage/promote', body, "Couldn't promote them");
 window.USEC_PROMOSETUP = () => postJSON('/api/manage/promosetup', {}, "Couldn't load Discord settings");
 window.USEC_PROMOCFG = (config) => postJSON('/api/manage/promoconfig', { config }, "Couldn't save settings");
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && comp && comp.state.celebrate) comp.setState({ celebrate: null }, true); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && comp && comp.state.celebrate) comp.setState({ celebrate: null }, true); else if (e.key === 'Escape' && comp && comp.state.bSlug && !comp.state.searchOpen) comp.setState({ bSlug: null }); });
 // "/" or Ctrl+K opens the site search (not while typing in a box)
 document.addEventListener('keydown', (e) => {
   if (!comp || !comp.state.authed || (comp.state.me && comp.state.me.guest)) return;
@@ -237,6 +250,7 @@ function render() {
   const shown = new Set();
   app.querySelectorAll('.pop, .toast').forEach((el) => { const id = (el.classList.contains('toast') ? 'toast|' + el.textContent : 'pop|' + (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || '')); if (seenAnim.has(id)) el.style.animation = 'none'; shown.add(id); });
   seenAnim = shown;
+  fitNav();
   app.querySelectorAll('textarea').forEach(grow);
   lastVals = vals;
   if (LIVE) syncAddress();
@@ -260,6 +274,7 @@ function routeFromPath(path) {
   const o = { page };
   if (page === 'manage') o.mt = MANAGE_TABS.includes(seg[1]) ? seg[1] : 'members';
   if (page === 'intel') o.grpSlug = seg[1] && /^[a-z0-9-]{1,70}$/.test(seg[1]) ? seg[1] : null; // /intel/<group>
+  if (page === 'contracts') o.bSlug = seg[1] && /^[a-z0-9-]{1,70}$/.test(seg[1]) ? seg[1] : null; // /contracts/<contract>
   if (page === 'handbook') { // /handbook/<doc>/<section>
     const ok = (x) => x && /^[a-z0-9-]{1,60}$/.test(x);
     o.hb = ok(seg[1]) ? seg[1] : undefined;
@@ -272,6 +287,7 @@ let lastVals = {};
 function pathFromState(s) {
   if (!s.authed || !s.page || s.page === 'home') return '/';
   if (s.page === 'intel') return '/intel' + (s.grpSlug ? '/' + s.grpSlug : '');
+  if (s.page === 'contracts') return '/contracts' + (s.bSlug ? '/' + s.bSlug : '');
   if (s.page === 'manage') return '/manage' + (s.mt && s.mt !== 'members' ? '/' + s.mt : '');
   if (s.page === 'handbook' && !s.hbEdit) return '/handbook' + (s.hb || s.hbSec ? '/' + (lastVals.hbDocSlug || s.hb) : '') + (s.hbSec ? '/' + s.hbSec : '');
   return '/' + s.page;

@@ -259,7 +259,7 @@ export default {
           by: { id: user.id, name: String(user.name || "Member").slice(0, 60), avatar: user.avatar || "", rank: (await currentRank(env, user)) || "" } });
         all[key] = list.slice(-300);
         await env.USEC.put("comments", JSON.stringify(all));
-        if (ctx && ctx.waitUntil) ctx.waitUntil(audit(env, user, "Commented on intel", key + ": " + text.slice(0, 200), "intel").catch(() => {}));
+        if (ctx && ctx.waitUntil) ctx.waitUntil((async () => { await audit(env, user, "Commented on intel", key + ": " + text.slice(0, 200), "intel"); await forumSync(env, "goi", 6); })().catch(() => {}));
         return Response.json({ comments: all[key] });
       }
       if (path === "/api/comment-delete" && req.method === "POST") {
@@ -273,7 +273,7 @@ export default {
         if (!(c.by && c.by.id === user.id) && !mod) return Response.json({ error: "You can only delete your own comments." }, { status: 403 });
         all[String(b.group)] = list.filter((x) => x.id !== b.id);
         await env.USEC.put("comments", JSON.stringify(all));
-        if (ctx && ctx.waitUntil) ctx.waitUntil(audit(env, user, "Deleted a comment", String(b.group) + ": " + String(c.text).slice(0, 200) + (c.by && c.by.id !== user.id ? " (by " + c.by.name + ")" : ""), "intel").catch(() => {}));
+        if (ctx && ctx.waitUntil) ctx.waitUntil(audit(env, user, "Deleted a comment", String(b.group) + ": " + String(c.text).slice(0, 200) + (c.by && c.by.id !== user.id ? " (by " + c.by.name + ")" : ""), "intel").then(() => forumSync(env, "goi", 6)).catch(() => {}));
         return Response.json({ comments: all[String(b.group)] });
       }
 
@@ -325,6 +325,7 @@ export default {
           const cfg = Object.fromEntries(FEED_KINDS.map((k) => [k, isId(body.config && body.config[k]) ? String(body.config[k]) : ""]));
           await env.USEC.put("feeds", JSON.stringify(cfg));
           await audit(env, user, "Changed the Discord feed channels", "", "settings");
+          if (ctx && ctx.waitUntil) ctx.waitUntil((async () => { await sampleTransactionOnce(env).catch(() => {}); await forumSync(env, "goi"); await forumSync(env, "bounty"); })().catch(() => {}));
           return Response.json({ ok: true, config: cfg });
         }
         if (kind === "feedtest") {
@@ -393,6 +394,7 @@ export default {
         const before = JSON.parse((await env.USEC.get(kind)) || "null") || (SEED[kind] || []);
         await env.USEC.put(kind, JSON.stringify(body.list));
         try { await auditListChange(env, user, kind, before, body.list); } catch (e) {}
+        if ((kind === "groups" || kind === "contracts") && ctx && ctx.waitUntil) ctx.waitUntil(forumSync(env, kind === "groups" ? "goi" : "bounty").catch(() => {}));
         return Response.json({ ok: true });
       }
       return Response.json({ error: "not found" }, { status: 404 });
@@ -415,6 +417,11 @@ export default {
       if (!m) return new Response("not found", { status: 404 });
       return new Response(Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0)), { headers: { "Content-Type": m[1], "Cache-Control": "public, max-age=31536000, immutable" } });
     }
+    if (path === "/forum-status") {
+      if (ctx && ctx.waitUntil) ctx.waitUntil((async () => { await sampleTransactionOnce(env).catch(() => {}); await forumSync(env, "goi"); await forumSync(env, "bounty"); })().catch(() => {}));
+      const one = async (k) => { const st = JSON.parse((await env.USEC.get("forum:" + k)) || "{}"); return { forum: st.type === 15 || st.type === 16, posts: Object.keys(st.items || {}).length, comments: Object.values(st.comments || {}).reduce((n, m) => n + Object.keys(m).length, 0), allPosted: !!st.done, problem: st.error || "", lastRun: st.at || null }; };
+      return Response.json({ goi: await one("goi"), bounty: await one("bounty"), sampleTransactionSent: await env.USEC.get("sampleTx:v1") });
+    }
     if (path === "/emoji-status") {
       if (ctx && ctx.waitUntil) ctx.waitUntil(uploadEmojis(env).catch(() => {}));
       const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}");
@@ -435,6 +442,9 @@ export default {
   async scheduled(_event, env) {
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
+    await sampleTransactionOnce(env).catch(() => {});
+    await forumSync(env, "goi").catch(() => {});
+    await forumSync(env, "bounty").catch(() => {});
     const full = await syncRoster(env);
     if (!full) { await refreshKnown(env); await linkByName(env); }
   },
@@ -456,7 +466,10 @@ const TXT = (content) => ({ type: 10, content: String(content).slice(0, 3900) })
 const HR = { type: 14, divider: true, spacing: 1 };
 const withPic = (content, url) => (url ? { type: 9, components: [TXT(content)], accessory: { type: 11, media: { url } } } : TXT(content));
 const box = (accent, blocks, link) => ({ flags: 1 << 15, allowed_mentions: { parse: [] },
-  components: [{ type: 17, accent_color: accent, components: blocks.filter(Boolean) }, ...(link ? [{ type: 1, components: [{ type: 2, style: 5, label: link[0], url: link[1] }] }] : [])] });
+  components: [{ type: 17, accent_color: accent, components: [...blocks.filter(Boolean), ...(link ? [{ type: 1, components: [{ type: 2, style: 5, label: link[0], url: link[1] }] }] : [])] }] });
+// Each contract's own address on the site (/contracts/<name>), the same names the website gives them
+function contractSlugs(list) { const seen = {}; return (list || []).map((c) => { const b = groupSlug(c[0] || "Bounty on " + c[2]) || "bounty"; let s = b, n = 2; while (seen[s]) s = b + "-" + n++; seen[s] = 1; return s; }); }
+async function contractLink(env, c) { const list = JSON.parse((await env.USEC.get("contracts")) || "null") || SEED.contracts || []; const i = list.findIndex((x) => x[0] === c[0] && x[2] === c[2]); return SITE_URL + "/contracts" + (i >= 0 ? "/" + contractSlugs(list)[i] : ""); }
 const stamp = (iso) => "<t:" + Math.floor(new Date(iso || Date.now()).getTime() / 1000) + ":f>";
 async function emojiOf(env) {
   const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}"), ids = st.ids || {};
@@ -503,13 +516,15 @@ async function audit(env, user, action, detail, cat) {
 async function feedTransaction(env, row, balance) {
   const [name, , type, , sign, amount, , x] = row; const X = x || {};
   const e = await emojiOf(env), inc = sign > 0;
-  const lines = (X.lines || []).slice(0, 12).map((l) => "• " + l.qty + " × " + md(l.item) + " @ " + money(l.unit) + (l.atts && l.atts.length ? " (+ " + l.atts.map((a) => md(a.n)).join(", ") + ")" : "")).join("\n");
+  const lines = (X.lines || []).slice(0, 15).map((l) => { const each = l.unit + (l.atts || []).reduce((t, a) => t + (a.p || 0), 0);
+    return "**" + l.qty + " × " + md(l.item) + "**" + (l.cat ? " · " + md(l.cat) : "") + " · " + money(l.unit) + " each" + ((l.atts || []).length ? "\n-# ↳ " + l.atts.map((a) => md(a.n) + " +" + money(a.p || 0)).join(", ") : "") + "\n= **" + money(l.qty * each) + "**"; }).join("\n");
   return postFeed(env, "transactions", box(inc ? 0x22c55e : 0xef4444, [
     TXT("## " + e("treasury") + (inc ? "Income" : "Outcome") + " · " + (inc ? "+" : "−") + money(amount)), TXT("**" + md(name) + "**" + (X.party ? "\n" + md(X.partyLabel || (inc ? "Sold to" : "Bought from")) + ": " + md(X.party) : "")),
-    lines ? HR : null, lines ? TXT(lines) : null, X.notes ? TXT("> " + md(X.notes).replace(/\n/g, "\n> ")) : null, HR,
+    lines ? HR : null, lines ? TXT(e("inventory") + "**Items** (" + (X.lines || []).length + ")\n" + lines) : null, X.notes ? TXT("> " + md(X.notes).replace(/\n/g, "\n> ")) : null, HR,
     TXT("Balance after: **" + money(balance) + "**\n-# Logged by " + md(X.by || "someone") + " · " + stamp())], ["Open the treasury", SITE_URL + "/treasury"]));
 }
 async function feedGroup(env, g, change, by) {
+  if (await isForum(env, "goi")) return forumSync(env, "goi");
   const [name, leader, area, est, threat, state, x] = g; const X = x || {};
   const e = await emojiOf(env), pic = await mediaUrl(env, X.image);
   const t = ["low", "medium", "high", "severe"].includes(threat) ? threat : "low";
@@ -519,6 +534,7 @@ async function feedGroup(env, g, change, by) {
     X.desc ? TXT(md(String(X.desc).slice(0, 900))) : null, TXT("-# " + (by ? "By " + md(by) + " · " : "") + stamp())], ["Open the intel page", SITE_URL + "/intel/" + groupSlug(name)]));
 }
 async function feedContract(env, c, change, by) {
+  if (await isForum(env, "bounty")) return forumSync(env, "bounty");
   const [title, reason, roblox, alias, assoc, prio, state] = c;
   const e = await emojiOf(env); let pic = "";
   try { const r = (await robloxLookup([roblox], env)).find((x) => x.found); if (r && r.avatar) pic = r.avatar; } catch (err) {}
@@ -527,7 +543,7 @@ async function feedContract(env, c, change, by) {
   return postFeed(env, "bounty", box(done ? 0x22c55e : PRIO_COLOR[p], [
     withPic("## " + e(done ? "approve" : "bounty") + (done ? "Bounty completed" : "New bounty") + "\n**" + md(title || "Bounty on " + roblox) + "**\n" + e("target") + "Target: [" + md(roblox) + "](https://www.roblox.com/user.aspx?username=" + encodeURIComponent(roblox) + ")" + (alias ? " (" + md(alias) + ")" : ""), pic), HR,
     TXT("**Priority:** " + p[0].toUpperCase() + p.slice(1) + (assoc && assoc !== "—" ? "\n**Association:** " + md(assoc) : "") + (reason ? "\n**Reason:** " + md(reason) : "")),
-    TXT("-# " + (by ? (done ? "Completed by " : "Posted by ") + md(by) + " · " : "") + stamp())], ["Open contracts", SITE_URL + "/contracts"]));
+    TXT("-# " + (by ? (done ? "Completed by " : "Posted by ") + md(by) + " · " : "") + stamp())], ["Open this contract", await contractLink(env, c)]));
 }
 // What changed in a whole-list save from Manage: audit it, and send new or changed contracts and groups to their feeds
 async function auditListChange(env, user, kind, before, after) {
@@ -554,6 +570,144 @@ async function auditListChange(env, user, kind, before, after) {
   }
   for (const [k, x] of B) if (!A.has(k)) await audit(env, user, "Removed " + (label === "item" ? "an " : "a ") + label, nameOf[kind](x), cat);
 }
+
+// A sample transaction for the Transactions channel, sent once (asked for on Dec 23, 2026). It isn't added to the ledger.
+async function sampleTransactionOnce(env) {
+  if (await env.USEC.get("sampleTx:v1")) return;
+  if (!(await env.USEC.get("feeds")) || !(await getFeeds(env)).transactions) return; // wait until the channel is saved
+  const lines = [
+    { item: "AR15", cat: "Rifle", qty: 3, unit: 2500, atts: [{ n: "Red dot sight", p: 300 }, { n: "Extended magazine", p: 450 }] },
+    { item: "Remington 870", cat: "Shotgun", qty: 2, unit: 3000, atts: [{ n: "Tactical light", p: 150 }] },
+    { item: "Glock 17", cat: "Pistol", qty: 5, unit: 800, atts: [{ n: "Suppressor", p: 600 }] },
+    { item: "Kevlar vest", cat: "Equipment", qty: 4, unit: 1200, atts: [] },
+    { item: "Radio", cat: "Equipment", qty: 6, unit: 150, atts: [] },
+    { item: "5.56 ammo box", cat: "Ammo", qty: 10, unit: 90, atts: [] },
+  ];
+  const total = lines.reduce((t, l) => t + l.qty * (l.unit + l.atts.reduce((s, a) => s + a.p, 0)), 0);
+  const row = ["Sample: weapons and equipment sale", lines.length + " itemized lines", "item", "", 1, total, 0, { party: "Falconi Crime Family", partyLabel: "Sold to", notes: "This is a sample message to show how transactions look. It isn't a real entry and isn't in the ledger.", lines, by: "the USEC website" }];
+  const ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger || [];
+  const out = await feedTransaction(env, row, ledger.reduce((s, x) => s + (Number(x[4]) || 0) * (Number(x[5]) || 0), 0));
+  if (out && out.ok) await env.USEC.put("sampleTx:v1", new Date().toISOString());
+}
+
+// ---------- GOI and bounty forums: one forum post per group or bounty, kept in step with the site ----------
+// The post's first message is a container with the details; website comments on a group follow as replies.
+// Tags show threat and activity (groups) or priority and status (bounties). Runs a few Discord calls at a time.
+const FORUM_TAGS = {
+  goi: [["Low threat", "⚪"], ["Medium threat", "🟡"], ["High threat", "🟠"], ["Severe threat", "🔴"], ["Active", "🟢"], ["Inactive", "🟤"], ["Dormant", "⚫"]],
+  bounty: [["Low priority", "⚪"], ["Medium priority", "🟡"], ["High priority", "🟠"], ["Critical priority", "🔴"], ["Open", "🎯"], ["Completed", "✅"]],
+};
+const cap = (t) => String(t || "").charAt(0).toUpperCase() + String(t || "").slice(1);
+const groupKeyOf = (g) => (g[6] && g[6].id) || groupSlug(g[0]);
+const bountyKeyOf = (c) => (String(c[0]) + "|" + String(c[2])).toLowerCase();
+async function groupPost(env, g) {
+  const [name, leader, area, est, threat, state, x] = g; const X = x || {};
+  const e = await emojiOf(env), pic = await mediaUrl(env, X.image), t = ["low", "medium", "high", "severe"].includes(threat) ? threat : "low";
+  return box(THREAT_COLOR[t], [
+    withPic("## " + e("intel") + md(name) + "\n**" + cap(t) + " threat** · " + cap(state || "active"), pic), HR,
+    TXT(e("territory") + "**Territory:** " + md(area && area !== "—" ? area : "Not known") + "\n" + e("operator") + "**Leader:** " + md(leader && leader !== "Unknown" ? leader : "Not known") + "\n" + e("hq") + "**Members:** " + md(est && est !== "?" ? est : "Not known")),
+    X.desc ? TXT(md(String(X.desc).slice(0, 1500))) : null, TXT("-# Kept up to date by the USEC website. Comments made on the website appear below.")], ["Open the intel page", SITE_URL + "/intel/" + groupSlug(name)]);
+}
+async function bountyPost(env, c, pic, link) {
+  const [title, reason, roblox, alias, assoc, prio, state, date] = c;
+  const e = await emojiOf(env), p = ["low", "medium", "high", "critical"].includes(prio) ? prio : "medium", done = state === "completed";
+  return box(done ? 0x22c55e : PRIO_COLOR[p], [
+    withPic("## " + e(done ? "approve" : "bounty") + md(title || "Bounty on " + roblox) + "\n" + (done ? "**Completed**" : "**Open**") + " · " + cap(p) + " priority" + (date ? " · posted " + md(date) : ""), pic), HR,
+    TXT(e("target") + "**Target:** [" + md(roblox) + "](https://www.roblox.com/user.aspx?username=" + encodeURIComponent(roblox) + ")" + (alias ? " (" + md(alias) + ")" : "") + (assoc && assoc !== "—" ? "\n**Association:** " + md(assoc) : "") + (reason ? "\n**Reason:** " + md(reason) : "")),
+    TXT("-# Kept up to date by the USEC website.")], ["Open this contract", link || SITE_URL + "/contracts"]);
+}
+async function commentPost(env, c, g) {
+  const by = c.by || {}, e = await emojiOf(env);
+  return box(0x3f3f46, [TXT(e("comment") + "**" + md(by.name || "Member") + "**" + (by.rank ? " · " + md(by.rank) : "") + (by.id ? " (<@" + by.id + ">)" : "") + "\n" + md(c.text)), TXT("-# Comment on the website · " + stamp(c.at))], ["Reply on the website", SITE_URL + "/intel/" + groupSlug(g[0])]);
+}
+async function forumSync(env, kind, budget) {
+  budget = budget || 14;
+  const ch = (await getFeeds(env))[kind];
+  const st = JSON.parse((await env.USEC.get("forum:" + kind)) || "{}");
+  st.items = st.items || {}; st.comments = st.comments || {};
+  if (!ch) return { skipped: true };
+  if (st.channel && st.channel !== ch) { st.items = {}; st.comments = {}; st.tags = null; st.done = false; } // channel changed: start over there
+  st.channel = ch;
+  const lock = Number(await env.USEC.get("forumLock:" + kind)) || 0;
+  if (Date.now() - lock < 20000) return { busy: true };
+  await env.USEC.put("forumLock:" + kind, String(Date.now()));
+  let calls = 0;
+  const call = async (path, init) => { calls++; const r = await discord(env, path, init); return r; };
+  const save = async () => { st.at = new Date().toISOString(); await env.USEC.put("forum:" + kind, JSON.stringify(st)); await env.USEC.put("forumLock:" + kind, "0"); };
+  // the forum and its tags (checked every 10 minutes)
+  if (!st.tags || !st.tagsAt || Date.now() - st.tagsAt > 600000) {
+    const r = await call(`/channels/${ch}`);
+    if (!r.ok) { st.error = "The bot can't see the " + (kind === "goi" ? "GOI" : "bounty") + " feed channel."; await save(); return st; }
+    const c = await r.json(); st.type = c.type;
+    if (c.type !== 15 && c.type !== 16) { st.error = ""; st.tags = null; await save(); return { notForum: true }; }
+    const want = FORUM_TAGS[kind], have = c.available_tags || [];
+    let tags = have;
+    if (want.length !== have.length || want.some(([n], i) => !have.find((t) => t.name === n))) {
+      const pr = await call(`/channels/${ch}`, { method: "PATCH", body: JSON.stringify({ available_tags: want.map(([name, emoji_name]) => ({ name, emoji_name, moderated: false })) }) });
+      if (!pr.ok) { st.error = "The bot needs the Manage Channels permission on the forum to set its tags."; await save(); return st; }
+      tags = (await pr.json()).available_tags || [];
+    }
+    st.tags = Object.fromEntries(tags.map((t) => [t.name, t.id])); st.tagsAt = Date.now(); st.error = "";
+  }
+  const T = (n) => st.tags[n];
+  const list = JSON.parse((await env.USEC.get(kind === "goi" ? "groups" : "contracts")) || "null") || SEED[kind === "goi" ? "groups" : "contracts"] || [];
+  const comments = kind === "goi" ? JSON.parse((await env.USEC.get("comments")) || "{}") : {};
+  const keys = new Set(), cSlugs = kind === "bounty" ? contractSlugs(list) : [];
+  const stop = (r) => r.status === 429 || calls >= budget;
+  outer: for (const [idx, item] of list.entries()) {
+    const link = kind === "bounty" ? SITE_URL + "/contracts/" + cSlugs[idx] : "";
+    const key = kind === "goi" ? groupKeyOf(item) : bountyKeyOf(item); keys.add(key);
+    const name = (kind === "goi" ? item[0] : (item[6] === "completed" ? "✅ " : "") + (item[0] || "Bounty on " + item[2]) + " · " + item[2]).slice(0, 100);
+    const tagIds = (kind === "goi" ? [cap(item[4] || "low") + " threat", cap(item[5] || "active")] : [cap(item[5] || "medium") + " priority", item[6] === "completed" ? "Completed" : "Open"]).map(T).filter(Boolean);
+    const hash = JSON.stringify(item) + (kind === "bounty" ? link : "") + "v2";
+    let rec = st.items[key];
+    if (rec && rec.hash === hash && kind !== "goi") continue;
+    if (calls >= budget) break;
+    let pic = rec && rec.pic;
+    if (kind === "bounty" && pic === undefined) { pic = ""; try { const rr = (await robloxLookup([item[2]], env)).find((x) => x.found); if (rr && rr.avatar) pic = rr.avatar; } catch (e) {} }
+    if (!rec) {
+      const payload = kind === "goi" ? await groupPost(env, item) : await bountyPost(env, item, pic, link);
+      const r = await call(`/channels/${ch}/threads`, { method: "POST", body: JSON.stringify({ name, applied_tags: tagIds, message: payload }) });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); if (r.status !== 429) st.error = r.status === 403 ? "The bot needs Create Posts and Send Messages in Threads on the forum." : j.message || "Discord said no (" + r.status + ")."; break; }
+      const j = await r.json(); rec = st.items[key] = { thread: j.id, hash, pic };
+    } else if (rec.hash !== hash) {
+      const payload = kind === "goi" ? await groupPost(env, item) : await bountyPost(env, item, pic, link);
+      let r = await call(`/channels/${rec.thread}`, { method: "PATCH", body: JSON.stringify({ name, applied_tags: tagIds, archived: false }) });
+      if (r.status === 404) { delete st.items[key]; delete st.comments[key]; continue; } // the post was deleted in Discord: make it again next time
+      if (stop(r)) break;
+      r = await call(`/channels/${rec.thread}/messages/${rec.thread}`, { method: "PATCH", body: JSON.stringify(payload) });
+      if (r.status === 429) break;
+      rec.hash = hash; rec.pic = pic;
+    }
+    if (kind === "goi") { // comments: post new ones, take deleted ones down
+      const want = comments[key] || [], posted = st.comments[key] = st.comments[key] || {};
+      for (const c of want) {
+        if (posted[c.id]) continue;
+        if (calls >= budget) break outer;
+        const r = await call(`/channels/${rec.thread}/messages`, { method: "POST", body: JSON.stringify(await commentPost(env, c, item)) });
+        if (!r.ok) { if (r.status === 404) { delete st.items[key]; delete st.comments[key]; } break outer; }
+        posted[c.id] = (await r.json()).id;
+      }
+      for (const id of Object.keys(posted)) {
+        if (want.find((c) => c.id === id)) continue;
+        if (calls >= budget) break outer;
+        const r = await call(`/channels/${rec.thread}/messages/${posted[id]}`, { method: "DELETE" });
+        if (r.ok || r.status === 404) delete posted[id]; else break outer;
+      }
+    }
+  }
+  // removed from the site: close the post
+  for (const key of Object.keys(st.items)) {
+    if (keys.has(key) || calls >= budget) continue;
+    const r = await call(`/channels/${st.items[key].thread}`, { method: "PATCH", body: JSON.stringify({ archived: true, locked: true }) });
+    if (r.ok || r.status === 404) { delete st.items[key]; delete st.comments[key]; } else break;
+  }
+  st.done = list.every((it) => { const k = kind === "goi" ? groupKeyOf(it) : bountyKeyOf(it); const rec = st.items[k]; return rec && rec.hash === JSON.stringify(it) + (kind === "bounty" ? SITE_URL + "/contracts/" + contractSlugs(list)[list.indexOf(it)] : "") + "v2" && (kind !== "goi" || (comments[k] || []).every((c) => (st.comments[k] || {})[c.id])); }) && Object.keys(st.items).every((k) => keys.has(k));
+  await save();
+  return { posts: Object.keys(st.items).length, done: st.done, error: st.error || "" };
+}
+// Is this feed a forum? Then forumSync handles it instead of plain messages.
+async function isForum(env, kind) { const st = JSON.parse((await env.USEC.get("forum:" + kind)) || "{}"); const ch = (await getFeeds(env))[kind]; return !!ch && st.channel === ch && (st.type === 15 || st.type === 16); }
 
 // ---------- USEC emojis → the Discord server (asked for on Dec 23, 2026) ----------
 // A few at a time (Discord limits how fast emojis can be added), until every one is there. Never uploads one twice.
