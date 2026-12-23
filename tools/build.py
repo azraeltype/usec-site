@@ -10,6 +10,9 @@ src = open(f"{ROOT}/design/Main.dc.html").read()
 ASSET_FILES = {
     "65868f515c67b40c0aa2bff1858a2b05": (f"{ROOT}/assets/logo.png", "image/png"),
     "35bea3bc6df6d035bb1e225310cd54fb": (f"{ROOT}/assets/fonts/korataki.ttf", "font/ttf"),
+    "74e1869ae7faac37d0ad8e3ee02eb175": (f"{ROOT}/assets/reference/emoji-reference-sheet.png", "image/png"),
+    "1184a2cfaee151267cfb044e64c6d3a4": (f"{ROOT}/assets/reference/factions-logo.png", "image/png"),
+    "0336a60023a808d36b0325cd3876d261": (f"{ROOT}/assets/reference/oceanpoint-civilian-operations-logo.png", "image/png"),
 }
 for name, bid in {"Trips410": "6b8a0f3adbc288fcd94be90a11316804", "noniesB2": "b223b8cd5e1dde3729818dfb7cc4a43e", "fishyw1mpy": "9c2e51c92228c93559cf3b4c51013193", "TheNathan444": "9d54dbcf87f3fe882d52770419e352e4", "Arxnel": "bc2b6fd050f879a114183c4dab3b21d7", "karuma1471": "7affe63fd2f9570431b691438c186d43", "grumpy_cat563": "8c2b222e6e5e039ff506381f8bd7d6f3"}.items():
     ASSET_FILES[bid] = (f"{ROOT}/assets/avatars/{name}.jpg", "image/jpeg")
@@ -17,7 +20,7 @@ for name, bid in {'deploymentlead': '4944e2a4f6525206132bd0dc634454ea', 'adminis
     ASSET_FILES[bid] = (f"{ROOT}/assets/ranks/{name}.svg", "image/svg+xml")
 for name, bid in {'divisionleader': '35c1a8a1eaba4333e2a9977b3d9e8a76', 'highcommand': '2f9f41b18be231c6041f5daaa9ec5f01', 'captain': '0f46405ec545ad8d3dc8b995e33a247c', 'lieutenant': '76703bbfd1959063aa9649a217783cc7', 'sergeant': '776949e0cc0f6e7440ef188c5377a750', 'corporal': 'ddd91bdd379899d7fde716e0e89ab5f1', 'private': '2b662f3b96127e755831789106304944', 'pfc': '6cc8c9220ec511bee50714db1608ee23'}.items():
     ASSET_FILES[bid] = (f"{ROOT}/assets/ranks/{name}.png", "image/png")
-used = sorted(set(re.findall(r"/_blob/([0-9a-f]{32})", src)))
+used = sorted(set(re.findall(r"/_blob/([0-9a-f]{32})", src)) | {k for k in ASSET_FILES if k in src})  # also ids named only in the script (Assets page)
 missing = [u for u in used if u not in ASSET_FILES]
 assert not missing, missing
 assets = {bid: (ASSET_FILES[bid][1], base64.b64encode(open(ASSET_FILES[bid][0], "rb").read()).decode()) for bid in used}
