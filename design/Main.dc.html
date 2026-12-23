@@ -831,10 +831,17 @@ Continue with Discord
 <p style="flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 13px">Adds every icon in the style above as <code>:usec_name:</code>. The bot needs Manage Expressions, and the server needs a free emoji slot for each.</p>
 </div></sc-if>
 <sc-if value="{{ hasEmoMsg }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0 0 16px; padding: 12px 16px; border-radius: 14px; background: var(--soft); font-size: 14px">{{ emoMsg }}</p></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 8px">
+<input class="f" aria-label="Search icons" placeholder="Search icons, like skull or money" value="{{ iQ }}" onChange="{{ setIQ }}" autocomplete="off" style="flex: 1 1 240px; min-height: 46px; border-radius: 999px; padding: 0 20px">
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Sort<select class="f" aria-label="Sort icons" value="{{ iSort }}" onChange="{{ setISort }}" style="width: auto; min-height: 46px"><sc-for list="{{ iconSortOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></label>
+<span style="color: var(--muted); font-size: 13px">{{ iShown }}</span>
+</div>
+<div role="group" aria-label="Icon groups" style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px"><sc-for list="{{ iconGroups }}" as="c" hint-placeholder-count="7"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}; min-height: 36px; padding: 0 14px; font-size: 13px">{{ c.label }} <span style="margin-left: 4px; font-weight: 500; opacity: .7">{{ c.n }}</span></button></sc-for></div>
+<sc-if value="{{ iNone }}" hint-placeholder-val="{{ false }}"><p style="margin: 16px 0 44px; padding: 32px; border-radius: 22px; background: var(--soft); color: var(--muted); text-align: center">No icons match. Try another word or group.</p></sc-if>
 <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: 12px; margin: 16px 0 44px"><sc-for list="{{ aIcons }}" as="i" hint-placeholder-count="27">
 <article style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); min-width: 0">
 <div style="height: 86px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: {{ i.previewBg }}"><img src="{{ i.src }}" alt="" style="width: 56px; height: 56px"></div>
-<div><p style="margin: 0; font-weight: 600; font-size: 14px">{{ i.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px">{{ i.use }}</p><p style="margin: 4px 0 0; color: var(--muted); font: 12px ui-monospace, monospace">{{ i.emoji }}</p></div>
+<div><p style="margin: 0; display: flex; justify-content: space-between; gap: 6px; font-weight: 600; font-size: 14px">{{ i.name }}<span style="color: var(--muted); font-size: 11px; font-weight: 500">{{ i.group }}</span></p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px">{{ i.use }}</p><p style="margin: 4px 0 0; color: var(--muted); font: 12px ui-monospace, monospace">{{ i.emoji }}</p></div>
 <div style="display: flex; gap: 6px; margin-top: auto"><button type="button" onClick="{{ i.png }}" aria-label="{{ i.lPng }}" class="gb" style="flex: 1; min-height: 34px; padding: 0 8px; font-size: 12px">PNG</button><a href="{{ i.svg }}" download="{{ i.svgFile }}" aria-label="{{ i.lSvg }}" class="gb" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 8px; font-size: 12px; text-decoration: none">SVG</a></div>
 </article></sc-for></div></sc-if>
 <sc-if value="{{ aShowBrand }}" hint-placeholder-val="{{ true }}"><h3 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Logo</h3><div style="height: 12px"></div><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-bottom: 44px"><sc-for list="{{ aBrand }}" as="a" hint-placeholder-count="1"><article style="{{ a.dim }}; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); min-width: 0">
@@ -1746,6 +1753,11 @@ class Component extends DCLogic {
     const styleName = eShape === 'none' ? eCol : eCol + '-' + eShape;
     const savePng = (k) => () => { if (typeof document === 'undefined') return; const file = 'usec-' + k + '-' + styleName + '.png';
       toPng(badgeSvg(k, 256), 256).then((url) => { const a = document.createElement('a'); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove(); say('Downloaded ' + file); }).catch(() => say("Couldn't make the PNG")); };
+    const ICON_GROUPS = [['Status', ['verified', 'approve', 'deny', 'help', 'star']], ['People', ['operator', 'promote', 'announce', 'shield']], ['Operations', ['bounty', 'target', 'intel', 'search', 'threat', 'ticket']], ['Places', ['territory', 'map', 'hq']], ['Money and items', ['treasury', 'inventory']], ['Site', ['handbook', 'comment', 'image', 'link', 'attach', 'settings', 'arrow']]];
+    const groupOf = (k) => (ICON_GROUPS.find(([, ks]) => ks.includes(k)) || ['Site'])[0];
+    const iGroup = s.iGroup || 'all', iSort = s.iSort || 'group', iq = String(s.iQ || '').toLowerCase().trim();
+    const iconKeys = Object.keys(ICON_SET).filter((k) => (iGroup === 'all' || groupOf(k) === iGroup) && (!iq || (k + ' ' + ICON_SET[k][0] + ' ' + ICON_SET[k][1] + ' ' + groupOf(k)).toLowerCase().includes(iq)))
+      .sort((a, b) => iSort === 'az' ? ICON_SET[a][0].localeCompare(ICON_SET[b][0]) : iSort === 'za' ? ICON_SET[b][0].localeCompare(ICON_SET[a][0]) : ICON_GROUPS.findIndex(([g]) => g === groupOf(a)) - ICON_GROUPS.findIndex(([g]) => g === groupOf(b)));
     const THEMES = [['Light', '#FFFFFF', '#313338'], ['Ash', '#313338', '#DBDEE1'], ['Dark', '#1A1A1E', '#DBDEE1'], ['Onyx', '#070709', '#DBDEE1']];
     const upd = s.emoUp || {};
     const uploadAll = () => {
@@ -1780,7 +1792,10 @@ class Component extends DCLogic {
     const assetsUI = {
       aChips: [['all', 'All'], ['icons', 'Icons'], ['brand', 'Logo'], ['fonts', 'Fonts'], ['ranks', 'Rank icons'], ['colours', 'Colours'], ['reference', 'Reference'], ['pictures', 'Pictures'], ['uploads', 'Uploaded']].map(([k, l]) => ({ label: l, on: aFilter === k ? 'true' : 'false', style: chip(aFilter === k), go: () => this.setState({ aFilter: k }, true) })),
       aShowIcons: show('icons'), aShowRef: show('reference'), aRef: ASSETS.filter((a) => a.cat === 'reference').map(card),
-      aIcons: Object.keys(ICON_SET).map((k) => ({ key: k, name: ICON_SET[k][0], use: ICON_SET[k][1], emoji: ':usec_' + k + ':', src: svgData(badgeSvg(k, 96)), previewBg: eShape === 'none' && eCol === 'white' ? '#313338' : 'var(--soft)',
+      iconGroups: [['all', 'All'], ...ICON_GROUPS.map(([g]) => [g, g])].map(([k, l]) => ({ label: l, n: k === 'all' ? Object.keys(ICON_SET).length : Object.keys(ICON_SET).filter((x) => groupOf(x) === k).length, on: iGroup === k ? 'true' : 'false', style: chip(iGroup === k), go: () => this.setState({ iGroup: k }, true) })),
+      iconSortOpts: [['group', 'By group'], ['az', 'Name A to Z'], ['za', 'Name Z to A']].map(([v, l]) => ({ v, l })), iSort, setISort: (e) => this.setState({ iSort: e.target.value }, true),
+      iQ: s.iQ || '', setIQ: (e) => this.setState({ iQ: e.target.value }, true), iShown: iconKeys.length + ' of ' + Object.keys(ICON_SET).length, iNone: !iconKeys.length,
+      aIcons: iconKeys.map((k) => ({ key: k, group: groupOf(k), name: ICON_SET[k][0], use: ICON_SET[k][1], emoji: ':usec_' + k + ':', src: svgData(badgeSvg(k, 96)), previewBg: eShape === 'none' && eCol === 'white' ? '#313338' : 'var(--soft)',
         png: savePng(k), svg: svgData(badgeSvg(k, 128)), svgFile: 'usec-' + k + '-' + styleName + '.svg',
         lPng: 'Download ' + ICON_SET[k][0] + ' as PNG', lSvg: 'Download ' + ICON_SET[k][0] + ' as SVG' })),
       eShapes: [['square', 'Square'], ['circle', 'Circle'], ['none', 'No background']].map(([k, l]) => ({ label: l, on: eShape === k ? 'true' : 'false', style: chip(eShape === k), go: () => this.setState({ eShape: k }, true) })),
