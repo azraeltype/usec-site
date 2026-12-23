@@ -65,7 +65,7 @@ export default {
       });
       // where to go after signing in: only a page on this site
       const next = url.searchParams.get("next") || "/";
-      const safeNext = /^\/[a-z]{0,20}(\/[a-z]{1,20})?$/.test(next) ? next : "/";
+      const safeNext = /^\/[a-z]{0,20}(\/[a-z0-9-]{1,60}){0,2}$/.test(next) ? next : "/";
       const h = new Headers({ Location: auth.toString() });
       h.append("Set-Cookie", cookie("usec_state", state, 600));
       h.append("Set-Cookie", cookie("usec_next", encodeURIComponent(safeNext), 600));
@@ -108,7 +108,7 @@ export default {
         exp: Date.now() + SESSION_HOURS * 3600 * 1000,
       });
       const back = decodeURIComponent(readCookie(req, "usec_next") || "%2F");
-      const h = new Headers({ Location: /^\/[a-z]{0,20}(\/[a-z]{1,20})?$/.test(back) ? back : "/" });
+      const h = new Headers({ Location: /^\/[a-z]{0,20}(\/[a-z0-9-]{1,60}){0,2}$/.test(back) ? back : "/" });
       h.append("Set-Cookie", cookie("usec_session", session, SESSION_HOURS * 3600));
       h.append("Set-Cookie", clearCookie("usec_next"));
       return new Response(null, { status: 302, headers: h });

@@ -36,7 +36,7 @@ main>*{animation:rise .55s cubic-bezier(.2,.7,.2,1) both}main>*:nth-child(2){ani
 article,.lift{transition:transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .3s,border-color .3s}article:hover,.lift:hover{transform:translateY(-3px);box-shadow:0 16px 40px var(--shadow)}
 button,a,select,input{transition:background-color .2s,color .2s,opacity .2s,box-shadow .2s,transform .15s,border-color .2s}button:active{transform:scale(.97)}.pop{animation:pop .6s cubic-bezier(.2,.7,.2,1) both}.toast{animation:toast .35s cubic-bezier(.2,.7,.2,1) both}
 .f{width:100%;box-sizing:border-box;min-height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit}.lb{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
-.pb{min-height:52px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}.gb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}.gb:hover{background:var(--soft)}.nav-full{display:flex}.nav-btn{display:none}@media (max-width:1180px){.nav-full{display:none}.nav-btn{display:inline-flex}}@media (min-width:1181px){.nav-drop{display:none!important}}@media (max-width:640px){.f{font-size:16px}.rgrid{gap:10px!important}.rcard{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:12px 10px!important;padding:16px!important;border-radius:20px!important}.rcard>span:first-child{grid-column:1/-1}.rlink{width:40px;min-height:40px!important;padding:0;font-size:0!important}.rlink::after{content:'↗';font-size:16px}section h3+span{white-space:nowrap}.rvac{flex-direction:row!important;min-height:56px!important;padding:12px 16px!important;border-radius:20px!important;gap:8px!important}.itile{padding:20px!important;border-radius:22px!important}.itile p:nth-child(2){font-size:28px!important}main h1{margin-bottom:8px!important}.hero{padding:24px!important}[role=group],[role=tablist]{flex-wrap:wrap;border-radius:22px!important}form{padding:20px!important;min-width:0}form *{min-width:0}}@media (max-width:640px){.hrow{flex-wrap:nowrap!important;column-gap:8px!important;padding:12px 16px!important}.pname{display:none}.pchip{padding:4px!important}.nav-drop{padding:0 16px 16px!important}}@media (max-width:360px){.lword{display:none}}.lrow:hover{background:var(--soft)!important}.gcard:hover{border-color:var(--text)!important}.dz.dz-on{border-color:var(--text)!important;background:var(--surface)!important}
+.pb{min-height:52px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:600 15px Inter,sans-serif;cursor:pointer}.gb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}.gb:hover{background:var(--soft)}.nav-full{display:flex}.nav-btn{display:none}@media (max-width:1180px){.nav-full{display:none}.nav-btn{display:inline-flex}}@media (min-width:1181px){.nav-drop{display:none!important}}@media (max-width:640px){.f{font-size:16px}.rgrid{gap:10px!important}.rcard{display:grid!important;grid-template-columns:1fr auto;align-items:center;gap:12px 10px!important;padding:16px!important;border-radius:20px!important}.rcard>span:first-child{grid-column:1/-1}.rlink{width:40px;min-height:40px!important;padding:0;font-size:0!important}.rlink::after{content:'↗';font-size:16px}section h3+span{white-space:nowrap}.rvac{flex-direction:row!important;min-height:56px!important;padding:12px 16px!important;border-radius:20px!important;gap:8px!important}.itile{padding:20px!important;border-radius:22px!important}.itile p:nth-child(2){font-size:28px!important}main h1{margin-bottom:8px!important}.hero{padding:24px!important}[role=group],[role=tablist]{flex-wrap:wrap;border-radius:22px!important}form{padding:20px!important;min-width:0}form *{min-width:0}}@media (max-width:640px){.hrow{flex-wrap:nowrap!important;column-gap:8px!important;padding:12px 16px!important}.pname{display:none}.pchip{padding:4px!important}.nav-drop{padding:0 16px 16px!important}}@media (max-width:360px){.lword{display:none}}.lrow:hover{background:var(--soft)!important}.gcard:hover{border-color:var(--text)!important}.hblink{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;margin-left:8px;border-radius:999px;color:var(--muted);vertical-align:middle;opacity:.55;transition:opacity .15s,background .15s}.hbh:hover .hblink,.hblink:focus-visible{opacity:1}.hblink:hover{background:var(--soft);color:var(--text);opacity:1}@media (hover:none){.hblink{opacity:1}}.dz.dz-on{border-color:var(--text)!important;background:var(--surface)!important}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .ri{display:inline-block;width:22px;height:22px;background:var(--text);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .ri-cadet{-webkit-mask:none;mask:none;background:url(/_blob/1720f9cc6c21a7d3d3fc1ebd8b2d1953) center/contain no-repeat}
@@ -325,7 +325,7 @@ Continue with Discord
 <div style="display: flex; flex-wrap: wrap; gap: 56px; align-items: flex-start">
 <nav aria-label="Sections" class="hbnav" style="flex: 1 1 220px; position: sticky; top: 112px; display: flex; flex-direction: column; gap: 2px">
 <p style="margin: 0 0 12px; font-size: 14px; font-weight: 600; color: var(--muted)">On this page</p>
-<sc-for list="{{ hbSections }}" as="sec" hint-placeholder-count="8"><a href="#{{ sec.anchor }}" style="display: block; padding: 8px 14px; border-radius: 12px; color: var(--text); text-decoration: none; font-size: 15px">{{ sec.title }}</a></sc-for>
+<sc-for list="{{ hbSections }}" as="sec" hint-placeholder-count="8"><a href="{{ sec.href }}" onClick="{{ sec.jump }}" style="display: block; padding: 8px 14px; border-radius: 12px; color: var(--text); text-decoration: none; font-size: 15px">{{ sec.title }}</a></sc-for>
 <sc-if value="{{ hbDoc.hasSigned }}" hint-placeholder-val="{{ true }}"><div style="margin-top: 24px; padding: 20px; border-radius: 20px; background: var(--soft); font-size: 14px"><p style="margin: 0 0 8px; font-weight: 600">Signed by</p><sc-for list="{{ hbDoc.signedLines }}" as="x" hint-placeholder-count="3"><p style="margin: 0; color: var(--muted); line-height: 1.8">{{ x.l }}</p></sc-for></div></sc-if>
 </nav>
 <div style="flex: 999 1 560px; min-width: 0; max-width: 720px">
@@ -335,7 +335,7 @@ Continue with Discord
 <sc-for list="{{ hbSections }}" as="sec" hint-placeholder-count="3">
 <section id="{{ sec.anchor }}" style="margin-bottom: 72px; scroll-margin-top: 100px">
 <p style="margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--muted)">Section {{ sec.num }}</p>
-<h2 style="margin: 0 0 28px; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">{{ sec.title }}</h2>
+<h2 class="hbh" style="margin: 0 0 28px; font-size: 30px; font-weight: 700; letter-spacing: -0.02em">{{ sec.title }}<a href="{{ sec.href }}" onClick="{{ sec.copy }}" aria-label="{{ sec.copyLabel }}" title="Copy link to this section" class="hblink"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></a></h2>
 <div style="display: flex; flex-direction: column; gap: 32px">
 <sc-for list="{{ sec.rules }}" as="r" hint-placeholder-count="4">
 <div><h3 style="margin: 0 0 8px; font-size: 18px; font-weight: 700"><sc-if value="{{ r.hasN }}" hint-placeholder-val="{{ true }}"><span style="color: var(--muted); font-weight: 600; margin-right: 10px">{{ r.n }}</span></sc-if>{{ r.t }}</h3><p style="margin: 0; color: var(--text2); line-height: 1.75; white-space: pre-line">{{ r.b }}</p></div>
@@ -1229,8 +1229,16 @@ class Component extends DCLogic {
     const canEditHb = s.admin !== false || (s.perms || []).includes('handbook');
     const hbEditing = !!(s.hbEdit && s.hbDraft && canEditHb);
     const docsNow = hbEditing ? s.hbDraft : hbDocs;
+    const slugify = (t, fb) => String(t || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50) || fb;
+    const uniq = (list, fb) => { const seen = {}; return list.map((t) => { let s0 = slugify(t, fb), s1 = s0, k = 2; while (seen[s1]) s1 = s0 + '-' + k++; seen[s1] = 1; return s1; }); };
+    const docSlugs = uniq(docsNow.map((x) => x.title), 'doc');
     const hbSel = ({ gear: 'vehicles' })[s.hb] || s.hb;
-    const curDoc = docsNow.find((x) => x.id === hbSel) || docsNow[0] || { id: '', title: '', sections: [] };
+    const curDoc = docsNow.find((x, i) => x.id === hbSel || docSlugs[i] === hbSel) || docsNow[0] || { id: '', title: '', sections: [] };
+    const curDocSlug = docSlugs[docsNow.indexOf(curDoc)] || 'doc';
+    const secSlugs = uniq((curDoc.sections || []).map((x) => x.title), 'section');
+    const LIVE_LINKS = typeof window !== 'undefined' && !!window.USEC_LIVE;
+    const secPath = (slug) => '/handbook/' + curDocSlug + '/' + slug;
+    const copyText = (txt, ok) => { try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(() => say(ok), () => say(txt)); return; } } catch (e) {} say(txt); };
     const di = docsNow.indexOf(curDoc);
     const clone = (x) => JSON.parse(JSON.stringify(x));
     const editHb = (fn) => { const cur = clone(this.state.hbDraft || hbDocs); const doc = cur.find((x) => x.id === curDoc.id) || cur[0]; fn(doc, cur); this.setState({ hbDraft: cur }); };
@@ -1239,10 +1247,13 @@ class Component extends DCLogic {
     const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const handbookUI = {
       canEditHb, hbEditing, hbViewing: !hbEditing,
-      hbDocTabs: docsNow.map((x) => ({ label: x.title || 'Untitled', on: x.id === curDoc.id ? 'true' : 'false', style: chip(x.id === curDoc.id), go: () => this.setState({ hb: x.id }) })),
+      hbDocTabs: docsNow.map((x, i) => ({ label: x.title || 'Untitled', on: x.id === curDoc.id ? 'true' : 'false', style: chip(x.id === curDoc.id), go: () => this.setState({ hb: docSlugs[i], hbSec: null }) })),
+      hbDocSlug: curDocSlug,
       hbDoc: { title: curDoc.title, intro: curDoc.intro || '', hasIntro: !!curDoc.intro, noteTitle: curDoc.noteTitle || '', note: curDoc.note || '', hasNote: !!curDoc.note, signedLines: String(curDoc.signed || '').split('\n').filter(Boolean).map((l) => ({ l })), hasSigned: !!String(curDoc.signed || '').trim(), signed: curDoc.signed || '',
         noSections: !(curDoc.sections || []).length },
-      hbSections: (curDoc.sections || []).map((sec, si) => ({ anchor: 'hb-' + curDoc.id + '-' + si, num: String(si + 1).padStart(2, '0'), title: sec.title || 'Untitled section', rawTitle: sec.title || '',
+      hbSections: (curDoc.sections || []).map((sec, si) => ({ anchor: secSlugs[si], href: LIVE_LINKS ? secPath(secSlugs[si]) : '#' + secSlugs[si], copyLabel: 'Copy link to ' + (sec.title || 'this section'),
+        jump: (e) => { if (!LIVE_LINKS) return; e.preventDefault(); this.setState({ hbSec: secSlugs[si], hbScroll: true }); },
+        copy: (e) => { e.preventDefault(); const url = (typeof location !== 'undefined' ? location.origin : 'https://usec-orp.com') + secPath(secSlugs[si]); copyText(url, 'Link to "' + (sec.title || 'section') + '" copied'); if (LIVE_LINKS) this.setState({ hbSec: secSlugs[si] }); }, num: String(si + 1).padStart(2, '0'), title: sec.title || 'Untitled section', rawTitle: sec.title || '',
         lTitle: 'Section ' + (si + 1) + ' title', lUp: 'Move section ' + (si + 1) + ' up', lDown: 'Move section ' + (si + 1) + ' down', lDel: 'Delete section ' + (si + 1), lAdd: 'Add a rule to section ' + (si + 1),
         noRules: !(sec.rules || []).length,
         setTitle: (e) => editHb((doc) => { doc.sections[si].title = val(e).slice(0, 120); }),

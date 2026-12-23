@@ -187,11 +187,19 @@ function render() {
   app.querySelectorAll('form [name]').forEach((f) => { if (typed[f.name] && f.tagName !== 'SELECT') f.value = typed[f.name]; });
   const s = comp.state, k = [s.authed, s.page, s.hb, s.mt].join('|');
   if (k !== lastKey) { app.querySelectorAll('main').forEach((m) => m.classList.add('anim')); lastKey = k; }
+  lastVals = vals;
   if (LIVE) syncAddress();
+  if (comp.state.hbScroll && comp.state.hbSec && comp.state.page === 'handbook') {
+    const el = document.getElementById(comp.state.hbSec);
+    if (el) { comp.state.hbScroll = false; requestAnimationFrame(() => el.scrollIntoView({ block: 'start' })); }
+    else if (Date.now() - BOOT_AT > 4000) comp.state.hbScroll = false; // the section no longer exists
+  }
   if (key) { const t = app.querySelector('[aria-label="' + CSS.escape(key) + '"],[name="' + CSS.escape(key) + '"]'); if (t) { t.focus({ preventScroll: true }); if (sel && t.setSelectionRange) try { t.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
 }
 const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; } };
 // ---------- page addresses: usec-orp.com/handbook, /treasury, /manage/requests ... ----------
+window.USEC_LIVE = LIVE;
+const BOOT_AT = Date.now();
 const PAGE_IDS = ['home', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage'];
 const MANAGE_TABS = ['members', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'permissions'];
 function routeFromPath(path) {
@@ -199,11 +207,19 @@ function routeFromPath(path) {
   const page = PAGE_IDS.includes(seg[0]) ? seg[0] : 'home';
   const o = { page };
   if (page === 'manage') o.mt = MANAGE_TABS.includes(seg[1]) ? seg[1] : 'members';
+  if (page === 'handbook') { // /handbook/<doc>/<section>
+    const ok = (x) => x && /^[a-z0-9-]{1,60}$/.test(x);
+    o.hb = ok(seg[1]) ? seg[1] : undefined;
+    o.hbSec = ok(seg[2]) ? seg[2] : null;
+    o.hbScroll = !!o.hbSec;
+  }
   return o;
 }
+let lastVals = {};
 function pathFromState(s) {
   if (!s.authed || !s.page || s.page === 'home') return '/';
   if (s.page === 'manage') return '/manage' + (s.mt && s.mt !== 'members' ? '/' + s.mt : '');
+  if (s.page === 'handbook' && !s.hbEdit) return '/handbook' + (s.hb || s.hbSec ? '/' + (lastVals.hbDocSlug || s.hb) : '') + (s.hbSec ? '/' + s.hbSec : '');
   return '/' + s.page;
 }
 let routing = false;
