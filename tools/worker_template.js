@@ -842,7 +842,9 @@ const APP_DEFAULTS = {
 async function appConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("appConfig")) || "{}") || {}; } catch (e) {}
-  return { ...APP_DEFAULTS, ...c, msgs: { ...APP_DEFAULTS.msgs, ...(c.msgs || {}) }, benefits: Array.isArray(c.benefits) && c.benefits.length ? c.benefits : APP_DEFAULTS.benefits };
+  const out = { ...APP_DEFAULTS, ...c, msgs: { ...APP_DEFAULTS.msgs, ...(c.msgs || {}) }, benefits: Array.isArray(c.benefits) && c.benefits.length ? c.benefits : APP_DEFAULTS.benefits };
+  if (!c.helpRoleChosen) out.helpRole = MERCENARY_ROLE; // help alerts ping the Mercenary role until someone picks another (or none) in Manage
+  return out;
 }
 function publicAppConfig(c) { return { mercOpen: c.mercOpen, priorityOpen: c.priorityOpen, price: c.price, benefits: c.benefits, ticketUrl: c.ticketUrl, msgs: c.msgs }; }
 function cleanAppConfig(b) {
@@ -854,7 +856,7 @@ function cleanAppConfig(b) {
   const ticketUrl = t(b.ticketUrl, 200);
   if (ticketUrl && !/^https:\/\/[^\s"'<>]+$/.test(ticketUrl)) return { error: "The ticket link must start with https://" };
   const m = b.msgs || {};
-  return { mercOpen: b.mercOpen !== false, priorityOpen: b.priorityOpen !== false, price, benefits, ticketUrl: ticketUrl || APP_DEFAULTS.ticketUrl, helpRole: isId(b.helpRole) ? String(b.helpRole) : "", erlcCode: t(b.erlcCode, 30),
+  return { mercOpen: b.mercOpen !== false, priorityOpen: b.priorityOpen !== false, price, benefits, ticketUrl: ticketUrl || APP_DEFAULTS.ticketUrl, helpRole: isId(b.helpRole) ? String(b.helpRole) : "", helpRoleChosen: !!b.helpRoleChosen, erlcCode: t(b.erlcCode, 30),
     msgs: Object.fromEntries(Object.keys(APP_DEFAULTS.msgs).map((k) => [k, t(m[k], 400) || APP_DEFAULTS.msgs[k]])) };
 }
 const getApps = async (env) => JSON.parse((await env.USEC.get("applications")) || "[]");

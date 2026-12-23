@@ -3007,11 +3007,11 @@ class Component extends DCLogic {
       pmLogAttr: pay && pay.log ? 'true' : 'false', pmToggleLog: () => this.setState({ pmPay: { ...this.state.pmPay, log: !this.state.pmPay.log } }, true), pmCancel: () => this.setState({ pmPay: null }, true),
       pmSave: (e) => { e.preventDefault(); const p = this.state.pmPay, amount = Number(String(p.amount).replace(/[$,\s]/g, '')); if (!isFinite(amount) || amount < 0) { say('Enter the amount they paid'); return; }
         clientsDo({ op: 'paymonth', id: p.id, month: MK, amount, log: p.log }, (l) => l.map((x) => (x.id === p.id ? { ...x, status: 'active', months: [MK].concat((x.months || []).filter((k) => k !== MK)), payments: [{ at: new Date().toISOString(), amount, month: MK, by: 'You' }].concat(x.payments || []) } : x)), 'Marked paid for ' + mLabel(MK)); },
-      pmRole: s.pmRole != null ? s.pmRole : ((s.appCfg && s.appCfg.helpRole) || ''), pmSetRole: (e) => this.setState({ pmRole: e.target.value }, true), pmUseMerc: () => this.setState({ pmRole: '1386976941269057547' }, true),
+      pmRole: s.pmRole != null ? s.pmRole : (s.appCfg ? s.appCfg.helpRole || '' : '1386976941269057547'), pmSetRole: (e) => this.setState({ pmRole: e.target.value }, true), pmUseMerc: () => this.setState({ pmRole: '1386976941269057547' }, true),
       pmCode: s.pmCode != null ? s.pmCode : ((s.appCfg && s.appCfg.erlcCode) || ''), pmSetCode: (e) => this.setState({ pmCode: e.target.value }, true),
       pmRoleSave: (e) => { e.preventDefault(); const r = String(this.state.pmRole != null ? this.state.pmRole : (s.appCfg && s.appCfg.helpRole) || '').trim(); if (r && !/^\d{5,25}$/.test(r)) { say('That isn\'t a role ID'); return; }
         const code = String(this.state.pmCode != null ? this.state.pmCode : (s.appCfg && s.appCfg.erlcCode) || '').trim();
-        if (LIVEF) window.USEC_APPCONFIG({ helpRole: r, erlcCode: code }).then((j) => { this.setState({ appCfg: j.appConfig, pmRole: null, pmCode: null }, true); say('Help alert settings saved'); }).catch((er) => say(er.message));
+        if (LIVEF) window.USEC_APPCONFIG({ helpRole: r, helpRoleChosen: true, erlcCode: code }).then((j) => { this.setState({ appCfg: j.appConfig, pmRole: null, pmCode: null }, true); say('Help alert settings saved'); }).catch((er) => say(er.message));
         else { this.setState({ appCfg: { ...(s.appCfg || {}), helpRole: r, erlcCode: code }, pmRole: null, pmCode: null }, true); say('Saved'); } },
     };
 
