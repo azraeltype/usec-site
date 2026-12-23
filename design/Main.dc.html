@@ -1268,6 +1268,7 @@ Continue with Discord
 <div role="group" aria-label="Status" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ apStatusChips }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
 </div>
 <p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">People apply on the public site with their Discord account. Your decision, and any message you add, shows on their My applications page. Accepting a USEC Priority application adds them to USEC Priority and gives them the client role in Discord, which opens their Priority portal.</p>
+<sc-if value="{{ apFull }}" hint-placeholder-val="{{ false }}"><div role="status" style="display: flex; gap: 14px; align-items: flex-start; margin: 0 0 20px; padding: 18px 20px; border-radius: 20px; background: rgba(234,179,8,.14); border: 1px solid rgba(234,179,8,.45)"><svg class="ic" aria-hidden="true" style="flex: none; margin: 2px 0 0; width: 22px; height: 22px"><use href="#ic-help"/></svg><p style="margin: 0; font-size: 15px; line-height: 1.5"><b>USEC is full.</b> {{ apFullText }}</p></div></sc-if>
 <sc-if value="{{ apEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 32px; padding: 56px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">{{ apEmptyText }}</p></sc-if>
 <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 48px">
 <sc-for list="{{ apRows }}" as="a" hint-placeholder-count="3">
@@ -1283,7 +1284,7 @@ Continue with Discord
 <sc-if value="{{ a.decided }}" hint-placeholder-val="{{ false }}"><p style="margin: 0 0 14px; color: var(--muted); font-size: 14px">{{ a.decidedText }}</p></sc-if>
 <sc-if value="{{ a.canDecide }}" hint-placeholder-val="{{ true }}">
 <label class="lb">Message to the applicant (optional, shown on their status page)<textarea class="f" aria-label="{{ a.noteLabel }}" rows="2" value="{{ a.note }}" onChange="{{ a.setNote }}"></textarea></label>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px"><sc-if value="{{ a.isPending }}" hint-placeholder-val="{{ true }}"><button onClick="{{ a.accept }}" class="pb" style="padding: 0 22px; display: inline-flex; align-items: center; gap: 8px"><svg class="ic" aria-hidden="true"><use href="#ic-approve"/></svg>Accept</button><button onClick="{{ a.deny }}" class="gb" style="display: inline-flex; align-items: center; gap: 8px"><svg class="ic" aria-hidden="true"><use href="#ic-deny"/></svg>Deny</button></sc-if><sc-if value="{{ a.isDecided }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.reopen }}" class="gb">Move back to waiting</button></sc-if></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px"><sc-if value="{{ a.isPending }}" hint-placeholder-val="{{ true }}"><button onClick="{{ a.accept }}" aria-disabled="{{ a.locked }}" class="pb" style="padding: 0 22px; display: inline-flex; align-items: center; gap: 8px; {{ a.lockStyle }}"><svg class="ic" aria-hidden="true"><use href="#ic-approve"/></svg>Accept</button><button onClick="{{ a.deny }}" aria-disabled="{{ a.locked }}" class="gb" style="display: inline-flex; align-items: center; gap: 8px; {{ a.lockStyle }}"><svg class="ic" aria-hidden="true"><use href="#ic-deny"/></svg>Deny</button></sc-if><sc-if value="{{ a.isDecided }}" hint-placeholder-val="{{ false }}"><button onClick="{{ a.reopen }}" class="gb">Move back to waiting</button></sc-if></div>
 </sc-if>
 </div>
 </sc-if>
@@ -3090,7 +3091,10 @@ class Component extends DCLogic {
     const appCfgNow = { ...APPCFG_DEFAULT, ...(s.appCfg || {}), msgs: { ...APPCFG_DEFAULT.msgs, ...((s.appCfg || {}).msgs || {}) } };
     const apd = s.apCfgDraft || { ...appCfgNow, benefits: appCfgNow.benefits.join('\n'), price: String(appCfgNow.price) };
     const setApd = (o) => this.setState({ apCfgDraft: { ...(this.state.apCfgDraft || apd), ...o } }, true);
+    const mcap = s.mercCap || (LIVEF ? null : { n: 15, cap: 15 });
+    const usecFull = !!(mcap && mcap.n != null && mcap.n >= mcap.cap);
     const decide = (a, status) => () => {
+      if (usecFull && a.type === 'merc' && status !== 'pending') { say('USEC is full, so applications to join can\'t be accepted or denied right now'); return; }
       const note = (s.apNotes || {})[a.id] != null ? s.apNotes[a.id] : a.note || '';
       const local = () => { const now = new Date().toISOString(); const apps = APPS.map((x) => (x.id === a.id ? { ...x, status, note, decidedAt: status === 'pending' ? null : now, decidedBy: { name: 'You' } } : x));
         const o = { apps }; if (a.type === 'priority' && status === 'accepted' && !CL.some((c) => c.discordId === a.discordId && c.status !== 'ended')) o.clients = [{ id: 'cl' + Date.now(), roblox: a.answers.roblox, handle: a.handle, discordId: a.discordId, avatar: a.avatar, status: 'waiting', since: now, paidThrough: null, notes: '', payments: [] }].concat(CL); this.setState(o, true); };
@@ -3115,7 +3119,9 @@ class Component extends DCLogic {
           canDecide: a.status !== 'withdrawn', isPending: a.status === 'pending', isDecided: a.status === 'accepted' || a.status === 'denied',
           note: (s.apNotes || {})[a.id] != null ? s.apNotes[a.id] : a.note || '', noteLabel: 'Message to ' + ((a.answers || {}).roblox || 'the applicant'),
           setNote: (e) => this.setState({ apNotes: { ...(this.state.apNotes || {}), [a.id]: e.target.value } }, true),
-          accept: decide(a, 'accepted'), deny: decide(a, 'denied'), reopen: decide(a, 'pending') }; }),
+          accept: decide(a, 'accepted'), deny: decide(a, 'denied'), reopen: decide(a, 'pending'),
+          locked: usecFull && a.type === 'merc' ? 'true' : 'false', lockStyle: usecFull && a.type === 'merc' ? 'opacity: .4; cursor: not-allowed; filter: grayscale(1)' : '' }; }),
+      apFull: usecFull, apFullText: mcap ? mcap.n + ' of ' + mcap.cap + ' mercenaries. Applications to join can\'t be accepted or denied until a spot opens. People can still apply, and USEC Priority applications work as usual.' : '',
       apOpenSwitches: [['mercOpen', 'Taking applications to join'], ['priorityOpen', 'Taking USEC Priority applications']].map(([k, label]) => ({ label, on: apd[k] ? 'true' : 'false', go: () => setApd({ [k]: !apd[k] }) })),
       apc: { price: apd.price, ticketUrl: apd.ticketUrl, benefits: apd.benefits, setPrice: (e) => setApd({ price: e.target.value }), setTicket: (e) => setApd({ ticketUrl: e.target.value }), setBenefits: (e) => setApd({ benefits: e.target.value }),
         msgs: [['mercAccepted', 'Join USEC: accepted'], ['mercDenied', 'Join USEC: denied'], ['priorityAccepted', 'USEC Priority: accepted'], ['priorityDenied', 'USEC Priority: denied']].map(([k, label]) => ({ label, value: apd.msgs[k], set: (e) => setApd({ msgs: { ...apd.msgs, [k]: e.target.value } }) })) },

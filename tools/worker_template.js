@@ -529,6 +529,10 @@ export default {
           const apps = await getApps(env), app = apps.find((a) => a.id === String(body.id || ""));
           if (!app) return Response.json({ error: "That application is gone." }, { status: 404 });
           if (app.status === "withdrawn") return Response.json({ error: "They withdrew that application." }, { status: 400 });
+          if (app.type === "merc" && st !== "pending" && app.status === "pending") {
+            const n = await getMercCount(env);
+            if (n != null && n >= MERC_CAP) return Response.json({ error: "USEC is full (" + n + " of " + MERC_CAP + " mercenaries), so applications to join can't be accepted or denied until a spot opens." }, { status: 400 });
+          }
           app.status = st; app.note = String(body.note || "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 600);
           app.decidedAt = st === "pending" ? null : new Date().toISOString(); app.updated = new Date().toISOString(); app.decidedBy = st === "pending" ? null : { id: user.id, name: user.name || "" };
           await saveApps(env, apps);
@@ -902,12 +906,39 @@ async function recruitRoles(env, app, by) {
   const roles = [...new Set((m.roles || []).concat(add))];
   const res = await discord(env, `/guilds/${GUILD_ID}/members/${app.discordId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
   ROLE_CACHE.delete(app.discordId);
+  if (res.ok && !(m.roles || []).includes(MERCENARY_ROLE)) { const c = await env.USEC.get("mercCount"); if (c != null) await env.USEC.put("mercCount", String(Number(c) + 1)); }
   if (!res.ok) return { note: res.status === 403 ? "The bot couldn't give their roles. Give it Manage Roles and drag its role above United Security Mercenary and Private." : "Discord didn't give their roles (" + res.status + ")." };
   const name = m.nick || (m.user && (m.user.global_name || m.user.username)) || app.name || "";
   const entry = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), discordId: app.discordId, name, from: "", to: hasRank ? rankOf(m.roles) : "Private", by: by || "", at: new Date().toISOString(), up: true, celebrate: true, seen: false, posted: false, welcome: true };
   const list = JSON.parse((await env.USEC.get("promotions")) || "[]");
   await env.USEC.put("promotions", JSON.stringify([entry, ...list].slice(0, 100)));
-  return { ok: true, note: "Gave them United Security Mercenary" + (hasRank ? "" : " and Private") + ". They'll see a welcome when they open the mercenary portal." };
+  const dmOk = await dmRecruit(env, app.discordId, entry.to).catch(() => false);
+  return { ok: true, note: "Gave them United Security Mercenary" + (hasRank ? "" : " and Private") + (dmOk ? " and sent them a DM" : ". Their DMs are closed, so the DM didn't send") + ". They'll see a welcome when they open the mercenary portal." };
+}
+// DM a new recruit that they're in and have their roles
+async function dmRecruit(env, id, rank) {
+  const ch = await discord(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: id }) });
+  if (!ch.ok) return false;
+  const { id: chId } = await ch.json();
+  const e = await emojiOf(env);
+  const msg = box(0x16a34a, [TXT("## " + e("approve") + "Your application to join USEC was accepted"), TXT("Congratulations, and welcome to United Security. You've been given the **United Security Mercenary** and **" + md(rank) + "** roles in the USEC server."), HR, TXT("Sign in to the mercenary portal to read the handbook, see the roster and get started.")], ["Open the mercenary portal", SITE_URL + "/portal"]);
+  const r = await discord(env, `/channels/${chId}/messages`, { method: "POST", body: JSON.stringify(msg) });
+  return r.ok;
+}
+// USEC holds at most MERC_CAP mercenaries: when it's full, applications to join can't be accepted or denied (people can still apply)
+const MERC_CAP = 15;
+async function getMercCount(env) {
+  const v = await env.USEC.get("mercCount");
+  if (v != null) return Number(v) || 0;
+  let n = 0, after = "0";
+  for (let i = 0; i < 10; i++) {
+    const r = await discord(env, `/guilds/${GUILD_ID}/members?limit=1000&after=${after}`);
+    if (!r.ok) return null; // can't tell: don't block
+    const b = await r.json(); n += b.filter((m) => !m.user.bot && (m.roles || []).includes(MERCENARY_ROLE)).length;
+    if (b.length < 1000) break; after = b[b.length - 1].user.id;
+  }
+  await env.USEC.put("mercCount", String(n), { expirationTtl: 1800 });
+  return n;
 }
 async function hasClientRole(env, id) { const m = await memberInfo(env, id); return !!(m && (m.roles || []).includes(CLIENT_ROLE)); }
 // Give or take the client role. Returns "" when it worked, or what went wrong (shown in Manage).
@@ -1519,6 +1550,7 @@ async function syncRoster(env) {
     if (r) Object.assign(m, { roblox: r.name, robloxId: r.id, robloxAvatar: r.avatar, robloxProfile: r.profile });
   });
   await env.USEC.put("roster", JSON.stringify(roster));
+  await env.USEC.put("mercCount", String(members.filter((m) => !m.user.bot && (m.roles || []).includes(MERCENARY_ROLE)).length));
   await env.USEC.put("rosterUpdated", new Date().toISOString());
   await env.USEC.put("rosterSource", "full");
   // saved sign-ins follow Discord too: new rank, or gone once they lose their roles
@@ -1704,6 +1736,7 @@ async function loadAll(env, user, perms) {
   const fix = (m) => (ov[m.discordId] && ov[m.discordId] !== m.roblox ? { ...m, roblox: ov[m.discordId], robloxAvatar: null, robloxProfile: null } : m);
   return {
     rbxnames: (await get("rbxnames")) || [],
+    mercCount: can("applications") ? await getMercCount(env).catch(() => null) : null, mercCap: MERC_CAP,
     handbook: can("view:handbook") ? (await get("handbook")) || undefined : [],
     // admins see every request; everyone else only their own
     requests: user && !user.guest ? ((await get("requests")) || []).filter((r) => user.admin || (perms || []).includes("requests") || (r.by && r.by.id === user.id)).slice(0, 200) : [],
