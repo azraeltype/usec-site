@@ -775,6 +775,11 @@ export default {
       const st = await dedupeEmojis(env).catch((e) => ({ error: String(e) }));
       return Response.json({ done: !!st.done, phase: st.phase || "", emojis: st.total || 0, checked: st.checked || 0, duplicatesLeft: st.left == null ? null : st.left, deleted: (st.deleted || []).length, deletedNames: (st.deleted || []).slice(-60), all: url.searchParams.has("list") ? st.names || [] : undefined, emojisNow: st.remaining || null, problem: st.error || "" });
     }
+    if (path === "/application-threads") { // one-time: opens threads on application posts sent before threads existed
+      const st = await threadOldAppsOnce(env).catch((e) => ({ error: String(e) }));
+      const errs = JSON.parse((await env.USEC.get("feedErrors")) || "{}");
+      return Response.json({ done: !!st.done, opened: st.opened || [], problem: st.error || errs.appThreads || "" });
+    }
     if (path === "/applications-backfill") { // starts (or continues) the one-time post of existing applications; shows how far it got
       if (ctx && ctx.waitUntil) ctx.waitUntil(backfillAppsOnce(env).catch(() => {}));
       const st = JSON.parse((await env.USEC.get("appsBackfill:v2")) || '{"done":false}'), pend = (await getApps(env)).filter((a) => a.status === "pending");
@@ -1117,8 +1122,10 @@ async function feedApplication(env, app, what, by) {
       ? [A.experience ? "**Experience**\n" + md(String(A.experience).slice(0, 500)) : "", "**How they'd conduct the hit**\n" + md(String(A.hit || "").slice(0, 700)), A.extra ? "**Anything else**\n" + md(String(A.extra).slice(0, 400)) : ""]
       : ["**Done a deal with USEC before:** " + (A.deal === "yes" ? "Yes" + (A.dealWhat ? ", " + md(String(A.dealWhat).slice(0, 200)) : "") : "No"), A.extra ? md(String(A.extra).slice(0, 400)) : ""];
     const colour = { pending: 0xeab308, accepted: 0x22c55e, denied: 0xef4444, withdrawn: 0x71717a }[app.status] || 0x71717a;
-    return postTo(env, APPS_CHANNEL, "applications", box(colour, [TXT("## " + e(app.type === "priority" ? "star" : "operator") + APP_LABEL[app.type] + " · " + label), TXT("**" + md(A.roblox || app.name) + "** · <@" + app.discordId + "> (" + md(app.handle) + ")"), HR, ...ans.filter(Boolean).map(TXT),
+    const bo = await postTo(env, APPS_CHANNEL, "applications", box(colour, [TXT("## " + e(app.type === "priority" ? "star" : "operator") + APP_LABEL[app.type] + " · " + label), TXT("**" + md(A.roblox || app.name) + "** · <@" + app.discordId + "> (" + md(app.handle) + ")"), HR, ...ans.filter(Boolean).map(TXT),
       TXT("-# Sent " + stamp(app.at) + (app.decidedAt && app.status !== "pending" ? " · " + label + " " + stamp(app.decidedAt) + (app.decidedBy && app.decidedBy.name ? " by " + md(app.decidedBy.name) : "") : ""))], ["Review on the website", SITE_URL + "/manage/applications"]));
+    if (bo && bo.ok && bo.id) await openAppThread(env, app, bo.id);
+    return bo;
   }
   const colour = { pending: 0xeab308, accepted: 0x22c55e, denied: 0xef4444, withdrawn: 0x71717a }[app.status] || 0x71717a;
   const head = what === "new" ? "## " + e(app.type === "priority" ? "star" : "operator") + "New " + (app.type === "priority" ? "USEC Priority application" : "application to join USEC") : "## " + e(app.status === "accepted" ? "approve" : "deny") + APP_LABEL[app.type] + " " + app.status;
@@ -1126,10 +1133,55 @@ async function feedApplication(env, app, what, by) {
   const lines = app.type === "merc"
     ? [A.experience ? "**Experience**\n" + md(String(A.experience).slice(0, 500)) : "", "**How they'd conduct the hit**\n" + md(String(A.hit || "").slice(0, 700))]
     : ["**Done a deal with USEC before:** " + (A.deal === "yes" ? "Yes" + (A.dealWhat ? ", " + md(String(A.dealWhat).slice(0, 200)) : "") : "No"), A.extra ? md(String(A.extra).slice(0, 400)) : ""];
+  if (what !== "new" && app.threadId) { // the decision goes into the application's own thread
+    const r = await postTo(env, app.threadId, "applications", box(colour, [TXT("### " + (app.status === "accepted" ? e("approve") + "Accepted" : app.status === "denied" ? e("deny") + "Denied" : app.status === "withdrawn" ? "Withdrawn by them" : "Back to waiting") + (by ? " by " + md(by) : "") + (app.note ? "\n**Message to them:** " + md(String(app.note).slice(0, 600)) : "") + "\n-# " + stamp(app.decidedAt || app.updated))]));
+    if (r && r.ok) return r;
+  }
   const blocks = what === "new" ? [TXT("<@&" + MERCENARY_ROLE + ">\n" + head), TXT(who), HR, ...lines.filter(Boolean).map(TXT), TXT("-# " + stamp(app.at))] : [TXT(head), TXT(who + (by ? "\n-# Reviewed by " + md(by) + " · " + stamp(app.decidedAt) : ""))];
   const payload = box(colour, blocks, ["Review on the website", SITE_URL + "/manage/applications"]);
   if (what === "new") payload.allowed_mentions = { parse: [], roles: [MERCENARY_ROLE] }; // new applications ping United Security Mercenary
-  return postTo(env, APPS_CHANNEL, "applications", payload);
+  const out = await postTo(env, APPS_CHANNEL, "applications", payload);
+  if (what === "new" && out && out.ok && out.id) await openAppThread(env, app, out.id);
+  return out;
+}
+// Opens a thread on an application's post in the applications channel and remembers it on the application
+async function openAppThread(env, app, messageId) {
+  const A = app.answers || {};
+  const name = ((app.type === "priority" ? "Priority" : "Join") + " · " + String(A.roblox || app.name || app.handle || "applicant")).replace(/[\r\n]/g, " ").slice(0, 90);
+  const r = await discord(env, `/channels/${APPS_CHANNEL}/messages/${messageId}/threads`, { method: "POST", body: JSON.stringify({ name, auto_archive_duration: 10080 }) });
+  const errs = JSON.parse((await env.USEC.get("feedErrors")) || "{}");
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 400 && j.code === 160004) return null; // already has a thread
+    errs.appThreads = (r.status === 403 ? "The bot can't open threads in the applications channel. Give it Create Public Threads and Send Messages in Threads there." : "Discord didn't open the thread (" + r.status + ").") + " · " + new Date().toISOString();
+    await env.USEC.put("feedErrors", JSON.stringify(errs)); return null;
+  }
+  if (errs.appThreads) { delete errs.appThreads; await env.USEC.put("feedErrors", JSON.stringify(errs)); }
+  const t = await r.json().catch(() => ({}));
+  const apps = await getApps(env), a = apps.find((x) => x.id === app.id);
+  if (a && t.id) { a.threadId = t.id; app.threadId = t.id; await saveApps(env, apps); }
+  return t.id || null;
+}
+// Applications posted before threads existed: find each one's post in the channel and open its thread (once)
+async function threadOldAppsOnce(env) {
+  const st = JSON.parse((await env.USEC.get("appThreads:v1")) || "{}");
+  if (st.done) return st;
+  st.opened = st.opened || []; st.at = new Date().toISOString(); st.error = "";
+  const r = await discord(env, `/channels/${APPS_CHANNEL}/messages?limit=100`);
+  if (!r.ok) { st.error = r.status === 403 ? "The bot can't read the applications channel. Give it Read Message History there." : "Couldn't read the channel (" + r.status + ")."; await env.USEC.put("appThreads:v1", JSON.stringify(st)); return st; }
+  const msgs = (await r.json()).filter((m) => m.author && m.author.bot && !m.thread);
+  const apps = (await getApps(env)).filter((a) => !a.threadId);
+  for (const a of apps) {
+    const name = String((a.answers || {}).roblox || a.name || "");
+    const label = APP_LABEL[a.type] || "";
+    const m = msgs.find((m) => { const s = JSON.stringify(m.components || []); return s.includes("<@" + a.discordId + ">") || (name && s.includes(md(name)) && (!label || s.includes(label) || s.includes(a.type === "priority" ? "USEC Priority" : "join USEC"))); });
+    if (!m) continue;
+    const id = await openAppThread(env, a, m.id);
+    if (id) st.opened.push(name || a.id);
+    msgs.splice(msgs.indexOf(m), 1);
+  }
+  st.done = !st.error; await env.USEC.put("appThreads:v1", JSON.stringify(st));
+  return st;
 }
 const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority"];
 async function getFeeds(env) {
@@ -1157,7 +1209,7 @@ async function postTo(env, ch, key, payload) {
   try {
     const r = await discord(env, `/channels/${ch}/messages`, { method: "POST", body: JSON.stringify(payload) });
     const errs = JSON.parse((await env.USEC.get("feedErrors")) || "{}");
-    if (r.ok) { if (errs[key]) { delete errs[key]; await env.USEC.put("feedErrors", JSON.stringify(errs)); } return { ok: true }; }
+    if (r.ok) { if (errs[key]) { delete errs[key]; await env.USEC.put("feedErrors", JSON.stringify(errs)); } const m = await r.json().catch(() => ({})); return { ok: true, id: m.id }; }
     if (r.status === 429) return { retry: true };
     errs[key] = (r.status === 403 || r.status === 404 ? "The bot can't post in that channel. Give it View Channel and Send Messages there." : "Discord said no (" + r.status + ").") + " · " + new Date().toISOString();
     await env.USEC.put("feedErrors", JSON.stringify(errs));
