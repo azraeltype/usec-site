@@ -336,6 +336,22 @@ function reportView(path) {
 window.USEC_ANALYTICS = (days) => fetch('/api/analytics?days=' + days + '&tz=' + (-new Date().getTimezoneOffset())).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load analytics"); return j; }));
 // keep the clock on Home current (only redraw when nothing is being typed or opened)
 setInterval(() => { const s = comp && comp.state; if (!s || !s.authed || s.page !== 'home' || s.bDraft || s.iDraft || s.logOpen) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; comp.setState({ now: Date.now() }, true); }, 15000);
+// Hide the top bar while scrolling down, bring it back when scrolling up, near the top, or when its menu is open or focused
+(function () {
+  let lastY = window.scrollY, ticking = false;
+  const root = document.documentElement;
+  const update = () => {
+    ticking = false;
+    const y = Math.max(0, window.scrollY), hdr = document.querySelector('.sitehdr');
+    const busy = hdr && (hdr.querySelector('[aria-expanded="true"]') || hdr.contains(document.activeElement) && document.activeElement !== document.body);
+    if (busy || y < 90) root.classList.remove('navhide');
+    else if (y > lastY + 6) root.classList.add('navhide');
+    else if (y < lastY - 6) root.classList.remove('navhide');
+    if (Math.abs(y - lastY) > 6 || y < 90) lastY = y;
+  };
+  window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  document.addEventListener('focusin', (e) => { if (e.target.closest && e.target.closest('.sitehdr')) root.classList.remove('navhide'); });
+})();
 window.addEventListener('popstate', () => { routing = true; comp.setState(Object.assign({ menu: false, openGroup: null, openEntry: null }, routeFromPath(location.pathname)), true); });
 window.__boot = function (Component) {
   const denied = new URLSearchParams(location.search).get('denied');
