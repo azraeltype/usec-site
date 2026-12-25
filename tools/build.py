@@ -180,6 +180,7 @@ window.USEC_APPLY = (type, answers) => postJSON('/api/apply', { type, answers },
 window.USEC_APPLY_EDIT = (id, answers) => postJSON('/api/apply-edit', { id, answers }, "Couldn't save your answers");
 window.USEC_APPLY_WITHDRAW = (id) => postJSON('/api/apply-withdraw', { id }, "Couldn't withdraw it");
 window.USEC_APPDECIDE = (id, status, note) => postJSON('/api/manage/appdecide', { id, status, note }, "Couldn't save that decision");
+window.USEC_REMOVEMEMBER = (discordId) => postJSON('/api/manage/removemember', { discordId }, "Couldn't remove them");
 window.USEC_RECORDS = (op, id, record) => postJSON('/api/manage/records', { op, id, record }, "Couldn't save that record");
 window.USEC_APPBLOCK = (op, id, reason, name) => postJSON('/api/manage/appblock', { op, id, reason, name }, "Couldn't save that");
 window.USEC_APPCONFIG = (config) => postJSON('/api/manage/appconfig', { config }, "Couldn't save the settings");

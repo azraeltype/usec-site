@@ -514,6 +514,37 @@ export default {
           await audit(env, user, "Edited the handbook", docs.map((x) => x.title).join(", "), "content");
           return Response.json({ ok: true });
         }
+        if (kind === "removemember") { // { discordId } — take away their USEC roles in Discord and drop them from the roster
+          const id = String(body.discordId || "");
+          if (!isId(id)) return Response.json({ error: "That member isn't linked to Discord." }, { status: 400 });
+          if (id === user.id) return Response.json({ error: "You can't remove yourself." }, { status: 400 });
+          if (ADMIN_USER_IDS.includes(id)) return Response.json({ error: "Site admins can't be removed here." }, { status: 400 });
+          const mRes = await discord(env, `/guilds/${GUILD_ID}/members/${id}`);
+          let roleNote = "", name = "";
+          if (mRes.status === 404) roleNote = "They're not in the USEC Discord any more, so there were no roles to take away.";
+          else if (!mRes.ok) return Response.json({ error: "Couldn't look them up in Discord (" + mRes.status + ")." }, { status: 502 });
+          else {
+            const m = await mRes.json(); name = m.nick || (m.user && (m.user.global_name || m.user.username)) || "";
+            const theirRank = rankOf(m.roles);
+            const myRank = user.admin ? "" : await currentRank(env, user);
+            if (!user.admin && theirRank && RANKS.findIndex((r) => r.name === theirRank) <= RANKS.findIndex((r) => r.name === myRank)) return Response.json({ error: "You can only remove people below your own rank." }, { status: 403 });
+            const cfg = await getPromoConfig(env);
+            let extraMap = cfg.extra; if (!extraMap) { const roles = await guildRoles(env); extraMap = roles ? guessExtra(roles) : {}; } // same rank extras promotions use
+            const extra = Object.values(extraMap || {}).flat();
+            const usec = new Set([MERCENARY_ROLE, ...RANKS.map((r) => r.role), ...extra].map(String));
+            const keep = (m.roles || []).filter((r) => !usec.has(String(r))), took = (m.roles || []).filter((r) => usec.has(String(r)));
+            if (took.length) {
+              const res = await discord(env, `/guilds/${GUILD_ID}/members/${id}`, { method: "PATCH", body: JSON.stringify({ roles: keep }) });
+              if (!res.ok) return Response.json({ error: res.status === 403 ? "The bot couldn't take their roles. Give it Manage Roles and drag its role above United Security Mercenary and every rank role." : "Discord didn't take their roles (" + res.status + ")." }, { status: 502 });
+              roleNote = "Took away " + took.length + (took.length === 1 ? " USEC role" : " USEC roles") + " in Discord (United Security Mercenary" + (theirRank ? ", " + theirRank : "") + (took.length > (theirRank ? 2 : 1) ? " and their rank's extra roles" : "") + ").";
+              if (m.roles.includes(MERCENARY_ROLE)) { const c = await env.USEC.get("mercCount"); if (c != null) await env.USEC.put("mercCount", String(Math.max(0, Number(c) - 1))); }
+            } else roleNote = "They didn't have any USEC roles in Discord.";
+            ROLE_CACHE.delete(id);
+          }
+          for (const key of ["roster", "signins"]) { const l = JSON.parse((await env.USEC.get(key)) || "[]"); const gone = l.find((x) => x.discordId === id); if (gone) { name = name || gone.roblox || gone.nick || ""; await env.USEC.put(key, JSON.stringify(l.filter((x) => x.discordId !== id))); } }
+          await audit(env, user, "Removed " + (name || id) + " from USEC", roleNote, "members");
+          return Response.json({ ok: true, roleNote });
+        }
         if (kind === "rbxnames") { // [[discordId, robloxName]]
           const list = (Array.isArray(body.list) ? body.list : []).filter((x) => Array.isArray(x) && /^\d{5,25}$/.test(String(x[0])) && /^[A-Za-z0-9_]{3,20}$/.test(String(x[1]))).slice(0, 500).map((x) => [String(x[0]), String(x[1])]);
           await env.USEC.put("rbxnames", JSON.stringify(list));
@@ -552,7 +583,6 @@ export default {
             const r = await recruitRoles(env, app, user.name).catch((e) => ({ note: "Discord didn't give the roles (" + String(e).slice(0, 80) + ")." }));
             roleNote = r.note || ""; if (r.ok) { app.recruited = true; await saveApps(env, apps); } // so accepting again later doesn't repeat the roles and welcome
           }
-          if (app.type === "merc" && st === "denied") { const ok = await dmDecision(env, app, "deny", "", user.name).catch(() => false); roleNote = ok ? "Sent them a DM." : "Their DMs are closed, so the DM didn't send."; }
           if (app.type === "priority" && st === "accepted") { // a new Priority client, waiting for their ticket
             clients = await getClients(env);
             if (!clients.some((c) => c.discordId === app.discordId && c.status !== "ended")) {
@@ -1807,7 +1837,7 @@ const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
 // Before the Permissions page saved the new kind of settings, everyone could open every page and send requests,
 // and Sergeants and above could log bank entries and add items. Those stay the defaults.
 function defaultKeys(rank) { return ["request", "comment", ...VIEWS, ...(LOG_RANKS.includes(rank) ? ["log", "additem"] : [])]; }
-const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests", appdecide: "applications", appconfig: "applications", appblock: "applications", records: "records", clients: "clients" };
+const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests", appdecide: "applications", appconfig: "applications", appblock: "applications", records: "records", removemember: "members", clients: "clients" };
 async function getPermConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("permissions")) || "{}"); } catch (e) {}
