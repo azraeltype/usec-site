@@ -623,7 +623,8 @@ export default {
           const next = [entry, ...list].slice(0, 500);
           await env.USEC.put("appBlocks", JSON.stringify(next));
           await audit(env, user, "Blocked " + (name || id) + " from applying", entry.reason, "applications");
-          return Response.json({ ok: true, appBlocks: next });
+          const dm = await dmBlacklist(env, id, (app && app.answers && app.answers.roblox) || name).catch(() => false); // the reason stays private
+          return Response.json({ ok: true, appBlocks: next, dmNote: dm ? "Sent them the blacklist DM." : "Their DMs are closed (or they're not in the USEC server), so the blacklist DM didn't send." });
         }
         if (kind === "records") { // { op: add | edit | remove, id, record }
           let list = await getRecords(env);
@@ -964,7 +965,8 @@ const APP_DEFAULTS = {
     mercDenyNote: "Hi {name}, thank you for applying to United Security. Your application wasn't accepted this time. Reader note:",
   },
 };
-const DM_KEYS = ["mercAccept", "mercAcceptNote", "mercDeny", "mercDenyNote"];
+APP_DEFAULTS.dms.blacklist = "## You've been blacklisted from United Security\nHi {name}, you can no longer apply to join USEC or for USEC Priority.";
+const DM_KEYS = ["mercAccept", "mercAcceptNote", "mercDeny", "mercDenyNote", "blacklist"];
 async function appConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("appConfig")) || "{}") || {}; } catch (e) {}
@@ -1050,6 +1052,14 @@ async function dmDecision(env, app, kind, rank, reviewer) {
   if (!r.ok) return false;
   const sent = await r.json().catch(() => ({}));
   return { channel: chId, id: sent.id || "" };
+}
+async function dmBlacklist(env, id, name) { // someone was blocked from applying
+  const ch = await discord(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: id }) });
+  if (!ch.ok) return false;
+  const { id: chId } = await ch.json();
+  const text = String((await appConfig(env)).dms.blacklist || APP_DEFAULTS.dms.blacklist).replace(/\{name\}/gi, name || "there");
+  const r = await discord(env, `/channels/${chId}/messages`, { method: "POST", body: JSON.stringify(box(0x18181b, [TXT(text)])) });
+  return r.ok;
 }
 async function deleteDecisionDm(env, dm) { // the applicant was moved back to waiting: take the DM back
   if (!dm || !/^\d{1,25}$/.test(String(dm.channel)) || !/^\d{1,25}$/.test(String(dm.id))) return false; // both came back from Discord when the DM was sent
