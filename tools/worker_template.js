@@ -196,9 +196,11 @@ export default {
         const apps = who ? (await getApps(env)).filter((a) => a.discordId === who.id).slice(0, 20).map(publicApp) : [];
         const cl = who ? (await clientFor(env, who)).c : null; // the client role opens the portal
         if (who && (await getAppBlocks(env)).some((b) => b.id === who.id)) who.blocked = true;
+        if (who && user && !applicant) who.canRecords = (await permsFor(env, user)).includes("records");
         if (applicant) { const mi = await memberInfo(env, applicant.id); if (mi && (mi.roles || []).includes(MERCENARY_ROLE)) who.nowMerc = true; } // accepted since they signed in
-        const team = who ? await publicRoster(env) : [];
-        return Response.json({ me: who, team, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paid: clientPaid(cl), month: monthLabel(monthKey()), months: (cl.months || []).slice(0, 12) } : null });
+        const records = who ? sortRecords(await getRecords(env)).map((r) => ({ id: r.id, date: r.date, member: r.member, description: r.description, action: r.action, notes: r.notes || "", issuedBy: r.issuedBy || "" })) : [];
+        const team = who ? await publicRoster(env, records) : [];
+        return Response.json({ me: who, team, records, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paid: clientPaid(cl), month: monthLabel(monthKey()), months: (cl.months || []).slice(0, 12) } : null });
       }
       if (!who) return Response.json({ error: "Sign in with Discord first." }, { status: 401 });
       if (req.method !== "POST") return Response.json({ error: "Not found" }, { status: 404 });
@@ -582,6 +584,29 @@ export default {
           await audit(env, user, "Blocked " + (name || id) + " from applying", entry.reason, "applications");
           return Response.json({ ok: true, appBlocks: next });
         }
+        if (kind === "records") { // { op: add | edit | remove, id, record }
+          let list = await getRecords(env);
+          if (body.op === "remove") {
+            const r = list.find((x) => x.id === String(body.id || "")); if (!r) return Response.json({ error: "That record is gone." }, { status: 404 });
+            list = list.filter((x) => x !== r); await env.USEC.put("records", JSON.stringify(list));
+            await audit(env, user, "Removed a record", r.member + " · " + r.description, "members");
+            return Response.json({ ok: true, records: sortRecords(list) });
+          }
+          const c = cleanRecord(body.record || {});
+          if (c.error) return Response.json({ error: c.error }, { status: 400 });
+          if (body.op === "edit") {
+            const r = list.find((x) => x.id === String(body.id || "")); if (!r) return Response.json({ error: "That record is gone." }, { status: 404 });
+            Object.assign(r, c, { editedBy: user.name, editedAt: new Date().toISOString() });
+            await env.USEC.put("records", JSON.stringify(list));
+            await audit(env, user, "Edited a record", c.member + " · " + c.description, "members");
+          } else {
+            if (list.length >= 3000) return Response.json({ error: "There are too many records. Remove some old ones first." }, { status: 400 });
+            list.push({ id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...c, issuedBy: c.issuedBy || user.name, by: user.name, at: new Date().toISOString() });
+            await env.USEC.put("records", JSON.stringify(list));
+            await audit(env, user, "Added a record", c.member + " · " + c.action + " · " + c.description, "members");
+          }
+          return Response.json({ ok: true, records: sortRecords(list) });
+        }
         if (kind === "appconfig") {
           const c = cleanAppConfig({ ...(await appConfig(env)), ...(body.config || {}) }); // a form can send only the settings it shows
           if (c.error) return Response.json({ error: c.error }, { status: 400 });
@@ -876,7 +901,7 @@ async function bankBalance(env, ledger) { if (!ledger) ledger = JSON.parse((awai
 const SITE_URL = "https://usec-orp.com";
 const SEARCH_HITS = new Map(); // AI searches per person in the last minute
 const APPLY_HITS = new Map(); // application changes per person in the last hour
-const FRONT_PATHS = ["/", "/apply", "/priority", "/status", "/team"]; // the public side
+const FRONT_PATHS = ["/", "/apply", "/priority", "/status", "/database"]; // the public side
 
 // ---------- Applications (join USEC, USEC Priority) and Priority clients ----------
 const APP_DEFAULTS = {
@@ -1000,7 +1025,8 @@ async function setRoleIconsOnce(env) {
 // Discord users who can't send applications (join or USEC Priority)
 async function getAppBlocks(env) { try { return JSON.parse((await env.USEC.get("appBlocks")) || "[]"); } catch (e) { return []; } }
 // The public Mercenaries page: only name, rank, join date and profile links, highest rank first
-async function publicRoster(env) {
+const firstRecord = (records, name) => { const n = String(name || "").toLowerCase(); if (!n) return null; const mine = (records || []).filter((r) => String(r.member || "").toLowerCase() === n).map((r) => r.date).sort(); return mine[0] ? mine[0] + "T12:00:00Z" : null; };
+async function publicRoster(env, records) {
   let synced = [], signins = [];
   try { synced = JSON.parse((await env.USEC.get("roster")) || "[]"); signins = JSON.parse((await env.USEC.get("signins")) || "[]"); } catch (e) {}
   const ov = await getOverrides(env);
@@ -1009,10 +1035,29 @@ async function publicRoster(env) {
   const order = RANKS.map((r) => r.name);
   const okUrl = (u, host) => { try { const x = new URL(String(u || "")); return x.protocol === "https:" && (x.hostname === host || x.hostname.endsWith("." + host)) ? x.href : ""; } catch (e) { return ""; } };
   return roster.filter((m) => m && m.rank && isId(m.discordId)).map((m) => ({
-    roblox: String(m.roblox || m.nick || m.discord || "").slice(0, 40), discord: String(m.discord || "").slice(0, 40), discordId: m.discordId, rank: m.rank, joined: m.joined || null,
+    roblox: String(m.roblox || m.nick || m.discord || "").slice(0, 40), discord: String(m.discord || "").slice(0, 40), discordId: m.discordId, rank: m.rank,
+    joined: firstRecord(records, m.roblox) || m.joined || null, // the first record about them (e.g. Passed Selection), else when they joined the Discord
     robloxProfile: okUrl(m.robloxProfile || (m.robloxId ? "https://www.roblox.com/users/" + Number(m.robloxId) + "/profile" : m.roblox ? "https://www.roblox.com/search/users?keyword=" + encodeURIComponent(String(m.roblox).slice(0, 40)) : ""), "roblox.com"),
     avatar: okUrl(m.robloxAvatar, "rbxcdn.com") || okUrl(m.discordAvatar, "discordapp.com"),
   })).sort((a, b) => (order.indexOf(a.rank) - order.indexOf(b.rank)) || String(a.joined || "").localeCompare(String(b.joined || "")));
+}
+// Records: what HR and Command log about members (joins, promotions, blacklists...). Public on the Database page.
+const RECORD_SEED = [{"id": "rs01", "date": "2026-01-06", "member": "USEC", "description": "Start of Logging", "action": "Misc.", "notes": "", "issuedBy": "High Command"}, {"id": "rs02", "date": "2026-01-06", "member": "Afrokid2002x", "description": "Installment to Command", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs03", "date": "2026-01-06", "member": "Engi4321", "description": "Installment to Command", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs04", "date": "2026-01-06", "member": "ryancrewnaster", "description": "Passed Selection - Captain", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs05", "date": "2026-08-02", "member": "AzraelType", "description": "Passed Selection - Captain", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs06", "date": "2026-08-02", "member": "Jaku1307", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs07", "date": "2026-08-02", "member": "Berzity", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs08", "date": "2026-08-02", "member": "pugsforeveryeet", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs09", "date": "2026-08-02", "member": "realcjace082", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs10", "date": "2026-08-02", "member": "BSM2008", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs11", "date": "2026-09-23", "member": "xdeadman12x", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs12", "date": "2026-09-23", "member": "smsmsmssdew", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs13", "date": "2026-09-23", "member": "maxkillerpro123431", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs14", "date": "2026-09-23", "member": "7Earthy", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs15", "date": "2026-09-23", "member": "ImMagukal", "description": "Passed Selection - Private", "action": "Reinstatement", "notes": "", "issuedBy": "High Command"}, {"id": "rs16", "date": "2026-12-13", "member": "ImMagukal", "description": "Promotion to Corporal", "action": "Promotion", "notes": "", "issuedBy": "Captain Ryan"}, {"id": "rs17", "date": "2026-12-13", "member": "maxkillerpro123431", "description": "Promotion to Corporal", "action": "Promotion", "notes": "", "issuedBy": "Captain Ryan"}, {"id": "rs18", "date": "2026-12-13", "member": "Jaku1307", "description": "Promotion to Corporal", "action": "Promotion", "notes": "", "issuedBy": "Captain Ryan"}, {"id": "rs19", "date": "2026-12-24", "member": "NozzlemanHH", "description": "REDACTED", "action": "Blacklist", "notes": "", "issuedBy": "High Command"}]; // from the USEC | Database sheet's Records tab, Dec 24 2026
+async function getRecords(env) {
+  const raw = await env.USEC.get("records");
+  if (raw == null) { await env.USEC.put("records", JSON.stringify(RECORD_SEED)); return RECORD_SEED.slice(); } // first time: bring in the sheet
+  try { return JSON.parse(raw) || []; } catch (e) { return []; }
+}
+const sortRecords = (list) => list.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+function cleanRecord(b) {
+  const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
+  const date = t(b.date, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(Date.parse(date + "T12:00:00Z"))) return { error: "Pick a date." };
+  const member = t(b.member, 60), description = t(b.description, 200), action = t(b.action, 40);
+  if (!member) return { error: "Who is the record about?" };
+  if (!description) return { error: "Add a description." };
+  if (!action) return { error: "Pick an action." };
+  return { date, member, description, action, notes: t(b.notes, 500), issuedBy: t(b.issuedBy, 60) };
 }
 async function hasClientRole(env, id) { const m = await memberInfo(env, id); return !!(m && (m.roles || []).includes(CLIENT_ROLE)); }
 // Give or take the client role. Returns "" when it worked, or what went wrong (shown in Manage).
@@ -1727,21 +1772,23 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
-const AREAS = ["members", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
+const AREAS = ["members", "records", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
 const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
 const VIEWS = ["view:contracts", "view:intel", "view:clients", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
 // Before the Permissions page saved the new kind of settings, everyone could open every page and send requests,
 // and Sergeants and above could log bank entries and add items. Those stay the defaults.
 function defaultKeys(rank) { return ["request", "comment", ...VIEWS, ...(LOG_RANKS.includes(rank) ? ["log", "additem"] : [])]; }
-const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests", appdecide: "applications", appconfig: "applications", appblock: "applications", clients: "clients" };
+const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests", appdecide: "applications", appconfig: "applications", appblock: "applications", records: "records", clients: "clients" };
 async function getPermConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("permissions")) || "{}"); } catch (e) {}
   const byRank = c.byRank || {};
   if (c.v !== 2) RANKS.forEach((r) => { byRank[r.name] = [...new Set([...(byRank[r.name] || []), ...defaultKeys(r.name)])]; }); // show today's defaults
   else if (!c.k2) Object.keys(byRank).forEach((r) => { byRank[r] = [...new Set([...byRank[r], "view:clients"])]; }); // the Clients page came later: open to every rank until changed
-  return { v: 2, k2: true, byRank, byUser: c.byUser || {} };
+  if (!c.k3) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("members")) byRank[r] = [...new Set([...byRank[r], "records"])]; }); // Records came later: whoever manages members gets it
+  if (!c.k3) Object.values(c.byUser || {}).forEach((u) => { if (u && Array.isArray(u.areas) && u.areas.includes("members")) u.areas = [...new Set([...u.areas, "records"])]; });
+  return { v: 2, k2: true, k3: true, byRank, byUser: c.byUser || {} };
 }
 async function permsFor(env, user) {
   if (!user || user.guest) return [];
@@ -1889,6 +1936,7 @@ async function loadAll(env, user, perms) {
     applications: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? ((await get("applications")) || []).slice(0, 400) : undefined,
     appConfig: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? await appConfig(env) : undefined,
     appBlocks: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? await getAppBlocks(env) : undefined,
+    records: user && !user.guest ? sortRecords(await getRecords(env)) : [],
     clients: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? (await get("clients")) || [] : [],
     prioReqs: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? ((await get("prioReqs")) || []).slice(0, 300) : [],
     monthKey: monthKey(),

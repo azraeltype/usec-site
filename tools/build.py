@@ -180,6 +180,7 @@ window.USEC_APPLY = (type, answers) => postJSON('/api/apply', { type, answers },
 window.USEC_APPLY_EDIT = (id, answers) => postJSON('/api/apply-edit', { id, answers }, "Couldn't save your answers");
 window.USEC_APPLY_WITHDRAW = (id) => postJSON('/api/apply-withdraw', { id }, "Couldn't withdraw it");
 window.USEC_APPDECIDE = (id, status, note) => postJSON('/api/manage/appdecide', { id, status, note }, "Couldn't save that decision");
+window.USEC_RECORDS = (op, id, record) => postJSON('/api/manage/records', { op, id, record }, "Couldn't save that record");
 window.USEC_APPBLOCK = (op, id, reason, name) => postJSON('/api/manage/appblock', { op, id, reason, name }, "Couldn't save that");
 window.USEC_APPCONFIG = (config) => postJSON('/api/manage/appconfig', { config }, "Couldn't save the settings");
 window.USEC_GUESTS = () => fetch('/api/guests').then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load guests"); return j; }));
@@ -282,8 +283,8 @@ const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US'
 window.USEC_LIVE = LIVE;
 const BOOT_AT = Date.now();
 const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage'];
-const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'team']; // the public side: '/' is its home, the portal's home is /portal
-const MANAGE_TABS = ['members', 'promotions', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
+const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'database']; // the public side: '/' is its home, the portal's home is /portal
+const MANAGE_TABS = ['members', 'records', 'promotions', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
 const TAB_AREAS = { promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
@@ -380,7 +381,7 @@ window.__boot = function (Component) {
     }
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (Array.isArray(d.appBlocks)) o.appBlocks = d.appBlocks; if (d.mercCap) o.mercCap = { n: d.mercCount, cap: d.mercCap }; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (Array.isArray(d.prioReqs)) o.prioReqs = d.prioReqs; if (d.monthKey) o.monthKey = d.monthKey; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (Array.isArray(d.appBlocks)) o.appBlocks = d.appBlocks; if (Array.isArray(d.records)) o.records = d.records; if (d.mercCap) o.mercCap = { n: d.mercCount, cap: d.mercCap }; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (Array.isArray(d.prioReqs)) o.prioReqs = d.prioReqs; if (d.monthKey) o.monthKey = d.monthKey; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
       const m2 = rosterMembers(d); if (m2) o.members = m2;
       comp.setState(o, true);
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);
