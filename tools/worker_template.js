@@ -959,9 +959,9 @@ const APP_DEFAULTS = {
   // {name} = their Roblox name, {rank} = the rank they get, {reviewer} = who decided
   dms: {
     mercAccept: "## Welcome to United Security\nCongratulations {name}, your application to join USEC was accepted. You've been given the **United Security Mercenary** and **{rank}** roles.\n\nSign in to the mercenary portal to read the handbook, see the roster and get started.",
-    mercAcceptNote: "## Welcome to United Security\nCongratulations {name}, your application to join USEC was accepted. You've been given the **United Security Mercenary** and **{rank}** roles.\n\nA note from {reviewer}:",
+    mercAcceptNote: "## Welcome to United Security\nCongratulations {name}, your application to join USEC was accepted. You've been given the **United Security Mercenary** and **{rank}** roles.\n\nReader note:",
     mercDeny: "Hi {name}, thank you for applying to United Security. Your application wasn't accepted this time. You can apply again in 7 days.",
-    mercDenyNote: "Hi {name}, thank you for applying to United Security. Your application wasn't accepted this time. A note from {reviewer}:",
+    mercDenyNote: "Hi {name}, thank you for applying to United Security. Your application wasn't accepted this time. Reader note:",
   },
 };
 const DM_KEYS = ["mercAccept", "mercAcceptNote", "mercDeny", "mercDenyNote"];
@@ -970,6 +970,7 @@ async function appConfig(env) {
   try { c = JSON.parse((await env.USEC.get("appConfig")) || "{}") || {}; } catch (e) {}
   const out = { ...APP_DEFAULTS, ...c, msgs: { ...APP_DEFAULTS.msgs, ...(c.msgs || {}) }, dms: { ...APP_DEFAULTS.dms, ...(c.dms || {}) }, benefits: Array.isArray(c.benefits) && c.benefits.length ? c.benefits : APP_DEFAULTS.benefits };
   if (!c.ticketUrl || c.ticketUrl === "https://discord.gg/unitedsecurity") out.ticketUrl = APP_DEFAULTS.ticketUrl; // the old invite link: point at the ticket channel
+  Object.keys(out.dms).forEach((k) => { out.dms[k] = String(out.dms[k]).replace(/A note from \{reviewer\}:/gi, "Reader note:"); }); // saved before notes were anonymous
   if (!c.helpRoleChosen) out.helpRole = MERCENARY_ROLE; // help alerts ping the Mercenary role until someone picks another (or none) in Manage
   return out;
 }
