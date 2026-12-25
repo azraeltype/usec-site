@@ -537,7 +537,7 @@ export default {
               const res = await discord(env, `/guilds/${GUILD_ID}/members/${id}`, { method: "PATCH", body: JSON.stringify({ roles: keep }) });
               if (!res.ok) return Response.json({ error: res.status === 403 ? "The bot couldn't take their roles. Give it Manage Roles and drag its role above United Security Mercenary and every rank role." : "Discord didn't take their roles (" + res.status + ")." }, { status: 502 });
               roleNote = "Took away " + took.length + (took.length === 1 ? " USEC role" : " USEC roles") + " in Discord (United Security Mercenary" + (theirRank ? ", " + theirRank : "") + (took.length > (theirRank ? 2 : 1) ? " and their rank's extra roles" : "") + ").";
-              if (countsAsMerc(m.roles)) { const c = await env.USEC.get("mercCount:v2"); if (c != null) await env.USEC.put("mercCount:v2", String(Math.max(0, Number(c) - 1))); }
+              if (countsAsMerc(m.roles)) { const c = await env.USEC.get("mercCount:v3"); if (c != null) await env.USEC.put("mercCount:v3", String(Math.max(0, Number(c) - 1))); }
             } else roleNote = "They didn't have any USEC roles in Discord.";
             ROLE_CACHE.delete(id);
           }
@@ -1022,7 +1022,7 @@ async function recruitRoles(env, app, by) {
   const roles = [...new Set((m.roles || []).concat(add))];
   const res = await discord(env, `/guilds/${GUILD_ID}/members/${app.discordId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
   ROLE_CACHE.delete(app.discordId);
-  if (res.ok && !countsAsMerc(m.roles) && countsAsMerc(roles)) { const c = await env.USEC.get("mercCount:v2"); if (c != null) await env.USEC.put("mercCount:v2", String(Number(c) + 1)); }
+  if (res.ok && !countsAsMerc(m.roles) && countsAsMerc(roles)) { const c = await env.USEC.get("mercCount:v3"); if (c != null) await env.USEC.put("mercCount:v3", String(Number(c) + 1)); }
   if (!res.ok) return { note: res.status === 403 ? "The bot couldn't give their roles. Give it Manage Roles and drag its role above United Security Mercenary and Private." : "Discord didn't give their roles (" + res.status + ")." };
   const name = m.nick || (m.user && (m.user.global_name || m.user.username)) || app.name || "";
   const entry = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), discordId: app.discordId, name, from: "", to: hasRank ? rankOf(m.roles) : "Private", by: by || "", at: new Date().toISOString(), up: true, celebrate: true, seen: false, posted: false, welcome: true };
@@ -1068,9 +1068,10 @@ async function dmRecruit(env, id, rank) {
 // USEC holds at most MERC_CAP mercenaries: when it's full, applications to join can't be accepted or denied (people can still apply)
 const MERC_CAP = 15;
 // Who takes up one of the spots: the United Security Mercenary role, unless their rank is Advisor
-const countsAsMerc = (roles) => (roles || []).includes(MERCENARY_ROLE) && rankOf(roles || []) !== "Advisor";
+const ADVISOR_ROLE = (RANKS.find((r) => r.name === "Advisor") || {}).role;
+const countsAsMerc = (roles) => (roles || []).includes(MERCENARY_ROLE) && !(roles || []).includes(ADVISOR_ROLE) && rankOf(roles || []) !== "Advisor"; // Advisors never take a spot, whatever other roles they have
 async function getMercCount(env) {
-  const v = await env.USEC.get("mercCount:v2");
+  const v = await env.USEC.get("mercCount:v3");
   if (v != null) return Number(v) || 0;
   let n = 0, after = "0";
   for (let i = 0; i < 10; i++) {
@@ -1079,7 +1080,7 @@ async function getMercCount(env) {
     const b = await r.json(); n += b.filter((m) => !m.user.bot && countsAsMerc(m.roles)).length;
     if (b.length < 1000) break; after = b[b.length - 1].user.id;
   }
-  await env.USEC.put("mercCount:v2", String(n), { expirationTtl: 1800 });
+  await env.USEC.put("mercCount:v3", String(n), { expirationTtl: 1800 });
   return n;
 }
 // Put each rank's insignia on its Discord role (needs the server's role icons, Boost level 2, and Manage Roles above those roles)
@@ -1796,7 +1797,7 @@ async function syncRoster(env) {
     if (r) Object.assign(m, { roblox: r.name, robloxId: r.id, robloxAvatar: r.avatar, robloxProfile: r.profile });
   });
   await env.USEC.put("roster", JSON.stringify(roster));
-  await env.USEC.put("mercCount:v2", String(members.filter((m) => !m.user.bot && countsAsMerc(m.roles)).length));
+  await env.USEC.put("mercCount:v3", String(members.filter((m) => !m.user.bot && countsAsMerc(m.roles)).length));
   await env.USEC.put("rosterUpdated", new Date().toISOString());
   await env.USEC.put("rosterSource", "full");
   // saved sign-ins follow Discord too: new rank, or gone once they lose their roles
