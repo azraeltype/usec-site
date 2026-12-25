@@ -14,7 +14,9 @@
 @font-face{font-family:'Korataki';src:url(/_blob/35bea3bc6df6d035bb1e225310cd54fb) format('truetype');font-weight:400;font-display:swap}
 @font-face{font-family:'Strategycide';src:url(/_blob/cedc73c63816d7c41aee37c8130c3e69) format('opentype');font-weight:400;font-display:swap}
 /* USEC Priority's own display font (FTY Strategycide), for its headings */
-.prfont{font-family:Strategycide, Korataki, Michroma, sans-serif !important;font-weight:400 !important;letter-spacing:.02em;line-height:1.05 !important}
+/* In USEC Priority headings: USEC in Korataki (the main font), PRIORITY in Strategycide, sized so the capitals line up */
+.uword{font-family:Korataki, Michroma, sans-serif;font-weight:400;letter-spacing:0}
+.prw{font-family:Strategycide, Korataki, Michroma, sans-serif;font-weight:400;font-size:.97em;text-transform:uppercase;letter-spacing:.02em;line-height:1}
 body{margin:0}
 .t-light{--bg:#F6F6F5;--surface:#FFFFFF;--soft:#ECECEB;--border:#E3E3E1;--text:#111111;--text2:#3A3A3A;--muted:#6A6A6A;--header:rgba(246,246,245,.82);--glass:rgba(255,255,255,.72);--shadow:rgba(0,0,0,.06);--glow:radial-gradient(900px 600px at 20% 10%,#FFFFFF 0%,transparent 60%),radial-gradient(800px 600px at 85% 90%,#DCDCDA 0%,transparent 60%),#EEEEEC;color-scheme:light}
 .t-dark{--bg:#0E0E0F;--surface:#171718;--soft:#222224;--border:#2B2B2E;--text:#F3F3F2;--text2:#D2D2D0;--muted:#A0A0A3;--header:rgba(14,14,15,.8);--glass:rgba(28,28,30,.72);--shadow:rgba(0,0,0,.4);--glow:radial-gradient(900px 600px at 20% 10%,#2A2A2C 0%,transparent 60%),radial-gradient(800px 600px at 85% 90%,#1C1C1E 0%,transparent 60%),#0E0E0F;color-scheme:dark}
@@ -290,7 +292,7 @@ Continue with Discord
 </div>
 <div class="fcard fdark" style="flex: 1 1 380px; padding: 40px">
 <p class="fkick" style="color: inherit; opacity: .6">For clients</p>
-<h2 class="fh2 prfont" style="margin-bottom: 8px; font-size: 1.35em">USEC Priority</h2>
+<h2 class="fh2" style="margin-bottom: 8px"><span class="uword">USEC</span> <span class="prw">Priority</span></h2>
 <p style="margin: 0 0 24px; font-size: 18px"><b style="font-size: 30px; letter-spacing: -0.02em">{{ fPrice }}</b> <span style="opacity: .65">/ month</span></p>
 <ul class="flist fchecks"><sc-for list="{{ fBenefits }}" as="x" hint-placeholder-count="4"><li>{{ x.text }}</li></sc-for></ul>
 <button onClick="{{ fGoPriority }}" class="fbtn-inv" style="margin-top: 28px">See USEC Priority</button>
@@ -336,7 +338,7 @@ Continue with Discord
 <section class="fphero">
 <div style="flex: 1 1 420px; min-width: 0">
 <p class="fkick" style="color: inherit; opacity: .6">Monthly client membership</p>
-<h1 class="fh1 prfont" style="font-size: clamp(48px, 7.5vw, 84px)">USEC Priority</h1>
+<h1 class="fh1" style="font-size: clamp(36px, 5.5vw, 64px)">USEC <span class="prw">Priority</span></h1>
 <p style="margin: 0 0 28px; max-width: 520px; font-size: 18px; opacity: .75">Better prices, our protection and a direct line to our operators, for clients who work with us often.</p>
 <p style="margin: 0"><b style="font-size: clamp(34px, 4vw, 46px); letter-spacing: -0.02em">{{ fPrice }}</b> <span style="opacity: .65; font-size: 18px">per month</span></p>
 </div>
@@ -347,7 +349,7 @@ Continue with Discord
 <div class="fgrid3"><sc-for list="{{ fHow }}" as="x" hint-placeholder-count="3"><div class="fcard"><span class="fnum">{{ x.n }}</span><h3 style="margin: 18px 0 8px; font-size: 19px; font-weight: 700">{{ x.title }}</h3><p style="margin: 0; color: var(--muted)">{{ x.text }}</p></div></sc-for></div>
 </section>
 <section style="margin: 72px 0 0; max-width: 760px" id="priority-apply">
-<h2 class="fh2 prfont" style="font-size: 1.35em">Apply for USEC Priority</h2>
+<h2 class="fh2">Apply for <span class="uword">USEC</span> <span class="prw">Priority</span></h2>
 <sc-if value="{{ fPrioClient }}" hint-placeholder-val="{{ false }}"><div class="fcard" style="padding: 32px"><span style="{{ fClient.pill }}">{{ fClient.label }}</span><h3 style="margin: 14px 0 8px; font-size: 22px">You're a USEC Priority client</h3><p style="margin: 0; color: var(--muted)">{{ fClient.text }}</p></div></sc-if>
 <sc-if value="{{ fPrioBlocked }}" hint-placeholder-val="{{ false }}"><div class="fcard" style="padding: 32px"><h3 style="margin: 0 0 8px; font-size: 22px">You can't apply</h3><p style="margin: 0; color: var(--muted)">This Discord account can't send applications to USEC.</p></div></sc-if>
 <sc-if value="{{ fPrioClosed }}" hint-placeholder-val="{{ false }}"><div class="fcard" style="padding: 32px"><h3 style="margin: 0 0 8px; font-size: 22px">Applications are closed</h3><p style="margin: 0; color: var(--muted)">We're not taking new USEC Priority clients right now. Check back later.</p></div></sc-if>
@@ -417,11 +419,11 @@ Continue with Discord
 </sc-if>
 <sc-if value="{{ fClientPage }}" hint-placeholder-val="{{ false }}">
 <div style="max-width: 980px">
-<sc-if value="{{ cpNotClient }}" hint-placeholder-val="{{ false }}"><div class="fcard" style="padding: 36px"><h1 class="prfont" style="margin: 0 0 12px; font-size: 34px">The Priority portal is for USEC Priority members</h1><p style="margin: 0 0 22px; color: var(--muted)">Apply for USEC Priority to get better prices, our protection and a direct line to our operators.</p><button onClick="{{ fGoPriority }}" class="pb" style="padding: 0 24px">See USEC Priority</button></div></sc-if>
+<sc-if value="{{ cpNotClient }}" hint-placeholder-val="{{ false }}"><div class="fcard" style="padding: 36px"><h1 style="margin: 0 0 8px; font-size: 26px">The Priority portal is for USEC Priority members</h1><p style="margin: 0 0 22px; color: var(--muted)">Apply for USEC Priority to get better prices, our protection and a direct line to our operators.</p><button onClick="{{ fGoPriority }}" class="pb" style="padding: 0 24px">See USEC Priority</button></div></sc-if>
 <sc-if value="{{ cpIsClient }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ cpList }}" hint-placeholder-val="{{ true }}">
 <p class="fkick">USEC Priority</p>
-<h1 class="fh1 prfont" style="font-size: clamp(44px, 7vw, 76px)">Your portal</h1>
+<h1 class="fh1" style="font-size: clamp(34px, 5vw, 56px)">Your <span class="prw">Priority</span> portal</h1>
 <div class="cpstat" data-paid="{{ cpPaidAttr }}"><span class="ficon"><svg class="ic" aria-hidden="true"><use href="#ic-star"/></svg></span><div style="flex: 1 1 260px; min-width: 0"><p style="margin: 0; font-weight: 700; font-size: 18px">{{ cpPaidTitle }}</p><p style="margin: 2px 0 0; opacity: .7">{{ cpPaidText }}</p></div><sc-if value="{{ cpUnpaid }}" hint-placeholder-val="{{ false }}"><a href="{{ fTicketUrl }}" target="_blank" rel="noopener" class="pb fa-btn">Open a ticket</a></sc-if></div>
 <div class="cptiles"><sc-for list="{{ cpTiles }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.go }}" aria-pressed="{{ t.on }}" class="cptile" data-kind="{{ t.kind }}"><span class="ficon"><svg class="ic" aria-hidden="true"><use href="{{ t.icon }}"/></svg></span><b>{{ t.title }}</b><span>{{ t.text }}</span></button></sc-for></div>
 
@@ -838,7 +840,7 @@ Continue with Discord
 
 <sc-if value="{{ pClients }}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{ prList }}" hint-placeholder-val="{{ true }}">
-<h1 class="prfont" style="margin: 0 0 12px; font-size: clamp(44px, 6vw, 64px)">USEC Priority</h1>
+<h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">USEC <span class="prw">Priority</span></h1>
 <p style="margin: 0 0 28px; max-width: 660px; color: var(--muted); font-size: 18px">Our Priority members and what they've asked for. Take a request, talk to the client and keep its status up to date. Members get 10% off firearms and 30% off hits.</p>
 <div role="tablist" aria-label="USEC Priority" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft); margin-bottom: 28px; align-self: flex-start; width: fit-content"><sc-for list="{{ prTabs }}" as="t" hint-placeholder-count="4"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="fbadge" style="margin-left: 8px">{{ t.n }}</span></sc-if></button></sc-for></div>
 
@@ -2447,7 +2449,7 @@ class Component extends DCLogic {
     ];
     const FONTS = [
       { name: 'Korataki', id: '35bea3bc6df6d035bb1e225310cd54fb', file: 'korataki.ttf', meta: 'TrueType font · regular', used: 'Page titles, the USEC wordmark and big numbers. Backup if it can\'t load: Michroma', family: 'Korataki, Michroma, sans-serif' },
-      { name: 'FTY Strategycide', id: 'cedc73c63816d7c41aee37c8130c3e69', file: 'strategycide.otf', meta: 'OpenType font · regular · The Fontry, non-commercial version', used: 'USEC Priority headings: the Priority page, its application and the members\' portal', family: 'Strategycide, Korataki, sans-serif' },
+      { name: 'FTY Strategycide', id: 'cedc73c63816d7c41aee37c8130c3e69', file: 'strategycide.otf', meta: 'OpenType font · regular · The Fontry, non-commercial version', used: 'The word PRIORITY in USEC Priority headings (USEC stays in Korataki)', family: 'Strategycide, Korataki, sans-serif' },
       { name: 'Inter', link: 'https://fonts.google.com/specimen/Inter', meta: 'Google Fonts · weights 400, 500, 600, 700', used: 'All other text: menus, buttons, tables and body text', family: 'Inter, sans-serif' },
     ];
     const COLOURS = [['Background', '--bg', '#F6F6F5', '#0E0E0F'], ['Surface (cards)', '--surface', '#FFFFFF', '#171718'], ['Soft fill', '--soft', '#ECECEB', '#222224'], ['Border', '--border', '#E3E3E1', '#2B2B2E'], ['Text', '--text', '#111111', '#F3F3F2'], ['Secondary text', '--text2', '#3A3A3A', '#D2D2D0'], ['Muted text', '--muted', '#6A6A6A', '#A0A0A3'], ['Status: online', '--st-on', '#22C55E', '#22C55E'], ['Status: in game', '--st-ig', '#3B82F6', '#3B82F6'], ['Status: offline', '--st-off', '#71717A', '#A1A1AA']];
