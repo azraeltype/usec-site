@@ -197,7 +197,8 @@ export default {
         const cl = who ? (await clientFor(env, who)).c : null; // the client role opens the portal
         if (who && (await getAppBlocks(env)).some((b) => b.id === who.id)) who.blocked = true;
         if (applicant) { const mi = await memberInfo(env, applicant.id); if (mi && (mi.roles || []).includes(MERCENARY_ROLE)) who.nowMerc = true; } // accepted since they signed in
-        return Response.json({ me: who, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paid: clientPaid(cl), month: monthLabel(monthKey()), months: (cl.months || []).slice(0, 12) } : null });
+        const team = who ? await publicRoster(env) : [];
+        return Response.json({ me: who, team, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paid: clientPaid(cl), month: monthLabel(monthKey()), months: (cl.months || []).slice(0, 12) } : null });
       }
       if (!who) return Response.json({ error: "Sign in with Discord first." }, { status: 401 });
       if (req.method !== "POST") return Response.json({ error: "Not found" }, { status: 404 });
@@ -875,13 +876,13 @@ async function bankBalance(env, ledger) { if (!ledger) ledger = JSON.parse((awai
 const SITE_URL = "https://usec-orp.com";
 const SEARCH_HITS = new Map(); // AI searches per person in the last minute
 const APPLY_HITS = new Map(); // application changes per person in the last hour
-const FRONT_PATHS = ["/", "/apply", "/priority", "/status"]; // the public side
+const FRONT_PATHS = ["/", "/apply", "/priority", "/status", "/team"]; // the public side
 
 // ---------- Applications (join USEC, USEC Priority) and Priority clients ----------
 const APP_DEFAULTS = {
   mercOpen: true, priorityOpen: true, price: 35000,
   benefits: ["10% off the total of any firearms sale", "Our protection: call on us for help against other people", "A client-only chat to talk directly with our operators", "30% off hits"],
-  ticketUrl: "https://discord.gg/unitedsecurity",
+  ticketUrl: "https://discord.com/channels/1386976941206147122/1386976942221295725", // the USEC server's ticket channel
   msgs: {
     mercAccepted: "You've been accepted into United Security. An HR will reach out to you in the USEC Discord to get you set up.",
     mercDenied: "Your application wasn't accepted this time. You can apply again in 7 days.",
@@ -893,6 +894,7 @@ async function appConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("appConfig")) || "{}") || {}; } catch (e) {}
   const out = { ...APP_DEFAULTS, ...c, msgs: { ...APP_DEFAULTS.msgs, ...(c.msgs || {}) }, benefits: Array.isArray(c.benefits) && c.benefits.length ? c.benefits : APP_DEFAULTS.benefits };
+  if (!c.ticketUrl || c.ticketUrl === "https://discord.gg/unitedsecurity") out.ticketUrl = APP_DEFAULTS.ticketUrl; // the old invite link: point at the ticket channel
   if (!c.helpRoleChosen) out.helpRole = MERCENARY_ROLE; // help alerts ping the Mercenary role until someone picks another (or none) in Manage
   return out;
 }
@@ -997,6 +999,21 @@ async function setRoleIconsOnce(env) {
 }
 // Discord users who can't send applications (join or USEC Priority)
 async function getAppBlocks(env) { try { return JSON.parse((await env.USEC.get("appBlocks")) || "[]"); } catch (e) { return []; } }
+// The public Mercenaries page: only name, rank, join date and profile links, highest rank first
+async function publicRoster(env) {
+  let synced = [], signins = [];
+  try { synced = JSON.parse((await env.USEC.get("roster")) || "[]"); signins = JSON.parse((await env.USEC.get("signins")) || "[]"); } catch (e) {}
+  const ov = await getOverrides(env);
+  const roster = synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet")
+    .map((m) => (ov[m.discordId] && ov[m.discordId] !== m.roblox ? { ...m, roblox: ov[m.discordId], robloxAvatar: null, robloxProfile: null, robloxId: null } : m)); // same list as the portal's roster
+  const order = RANKS.map((r) => r.name);
+  const okUrl = (u, host) => { try { const x = new URL(String(u || "")); return x.protocol === "https:" && (x.hostname === host || x.hostname.endsWith("." + host)) ? x.href : ""; } catch (e) { return ""; } };
+  return roster.filter((m) => m && m.rank && isId(m.discordId)).map((m) => ({
+    roblox: String(m.roblox || m.nick || m.discord || "").slice(0, 40), discord: String(m.discord || "").slice(0, 40), discordId: m.discordId, rank: m.rank, joined: m.joined || null,
+    robloxProfile: okUrl(m.robloxProfile || (m.robloxId ? "https://www.roblox.com/users/" + Number(m.robloxId) + "/profile" : m.roblox ? "https://www.roblox.com/search/users?keyword=" + encodeURIComponent(String(m.roblox).slice(0, 40)) : ""), "roblox.com"),
+    avatar: okUrl(m.robloxAvatar, "rbxcdn.com") || okUrl(m.discordAvatar, "discordapp.com"),
+  })).sort((a, b) => (order.indexOf(a.rank) - order.indexOf(b.rank)) || String(a.joined || "").localeCompare(String(b.joined || "")));
+}
 async function hasClientRole(env, id) { const m = await memberInfo(env, id); return !!(m && (m.roles || []).includes(CLIENT_ROLE)); }
 // Give or take the client role. Returns "" when it worked, or what went wrong (shown in Manage).
 async function setClientRole(env, id, on) {

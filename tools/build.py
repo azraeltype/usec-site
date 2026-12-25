@@ -282,7 +282,7 @@ const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US'
 window.USEC_LIVE = LIVE;
 const BOOT_AT = Date.now();
 const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage'];
-const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client']; // the public side: '/' is its home, the portal's home is /portal
+const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'team']; // the public side: '/' is its home, the portal's home is /portal
 const MANAGE_TABS = ['members', 'promotions', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
 const TAB_AREAS = { promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
