@@ -550,8 +550,9 @@ export default {
           if (app.type === "priority" && st === "accepted") roleNote = (await setClientRole(env, app.discordId, true).catch(() => "")) || "";
           if (app.type === "merc" && st === "accepted" && !app.recruited) { // new mercenary: their roles, and a welcome on the portal
             const r = await recruitRoles(env, app, user.name).catch((e) => ({ note: "Discord didn't give the roles (" + String(e).slice(0, 80) + ")." }));
-            roleNote = r.note || ""; if (r.ok) app.recruited = true;
+            roleNote = r.note || ""; if (r.ok) { app.recruited = true; await saveApps(env, apps); } // so accepting again later doesn't repeat the roles and welcome
           }
+          if (app.type === "merc" && st === "denied") { const ok = await dmDecision(env, app, "deny", "", user.name).catch(() => false); roleNote = ok ? "Sent them a DM." : "Their DMs are closed, so the DM didn't send."; }
           if (app.type === "priority" && st === "accepted") { // a new Priority client, waiting for their ticket
             clients = await getClients(env);
             if (!clients.some((c) => c.discordId === app.discordId && c.status !== "ended")) {
@@ -914,11 +915,20 @@ const APP_DEFAULTS = {
     priorityAccepted: "You've been accepted for USEC Priority. Open a ticket in the USEC Discord to start your membership.",
     priorityDenied: "Your USEC Priority application wasn't accepted. Please do not open a ticket.",
   },
+  // Discord DMs for applications to join. The "Note" versions are used when the reviewer adds a note, which goes at the bottom.
+  // {name} = their Roblox name, {rank} = the rank they get, {reviewer} = who decided
+  dms: {
+    mercAccept: "## Welcome to United Security\nCongratulations {name}, your application to join USEC was accepted. You've been given the **United Security Mercenary** and **{rank}** roles.\n\nSign in to the mercenary portal to read the handbook, see the roster and get started.",
+    mercAcceptNote: "## Welcome to United Security\nCongratulations {name}, your application to join USEC was accepted. You've been given the **United Security Mercenary** and **{rank}** roles.\n\nA note from {reviewer}:",
+    mercDeny: "Hi {name}, thank you for applying to United Security. Your application wasn't accepted this time. You can apply again in 7 days.",
+    mercDenyNote: "Hi {name}, thank you for applying to United Security. Your application wasn't accepted this time. A note from {reviewer}:",
+  },
 };
+const DM_KEYS = ["mercAccept", "mercAcceptNote", "mercDeny", "mercDenyNote"];
 async function appConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("appConfig")) || "{}") || {}; } catch (e) {}
-  const out = { ...APP_DEFAULTS, ...c, msgs: { ...APP_DEFAULTS.msgs, ...(c.msgs || {}) }, benefits: Array.isArray(c.benefits) && c.benefits.length ? c.benefits : APP_DEFAULTS.benefits };
+  const out = { ...APP_DEFAULTS, ...c, msgs: { ...APP_DEFAULTS.msgs, ...(c.msgs || {}) }, dms: { ...APP_DEFAULTS.dms, ...(c.dms || {}) }, benefits: Array.isArray(c.benefits) && c.benefits.length ? c.benefits : APP_DEFAULTS.benefits };
   if (!c.ticketUrl || c.ticketUrl === "https://discord.gg/unitedsecurity") out.ticketUrl = APP_DEFAULTS.ticketUrl; // the old invite link: point at the ticket channel
   if (!c.helpRoleChosen) out.helpRole = MERCENARY_ROLE; // help alerts ping the Mercenary role until someone picks another (or none) in Manage
   return out;
@@ -934,7 +944,8 @@ function cleanAppConfig(b) {
   if (ticketUrl && !/^https:\/\/[^\s"'<>]+$/.test(ticketUrl)) return { error: "The ticket link must start with https://" };
   const m = b.msgs || {};
   return { mercOpen: b.mercOpen !== false, priorityOpen: b.priorityOpen !== false, price, benefits, ticketUrl: ticketUrl || APP_DEFAULTS.ticketUrl, helpRole: isId(b.helpRole) ? String(b.helpRole) : "", helpRoleChosen: !!b.helpRoleChosen, erlcCode: t(b.erlcCode, 30),
-    msgs: Object.fromEntries(Object.keys(APP_DEFAULTS.msgs).map((k) => [k, t(m[k], 400) || APP_DEFAULTS.msgs[k]])) };
+    msgs: Object.fromEntries(Object.keys(APP_DEFAULTS.msgs).map((k) => [k, t(m[k], 400) || APP_DEFAULTS.msgs[k]])),
+    dms: Object.fromEntries(DM_KEYS.map((k) => [k, String((b.dms || {})[k] == null ? "" : b.dms[k]).replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, 1500) || APP_DEFAULTS.dms[k]])) };
 }
 const getApps = async (env) => JSON.parse((await env.USEC.get("applications")) || "[]");
 async function saveApps(env, list) { // newest first; keeps every waiting one and the latest 1500 others
@@ -976,10 +987,27 @@ async function recruitRoles(env, app, by) {
   const entry = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), discordId: app.discordId, name, from: "", to: hasRank ? rankOf(m.roles) : "Private", by: by || "", at: new Date().toISOString(), up: true, celebrate: true, seen: false, posted: false, welcome: true };
   const list = JSON.parse((await env.USEC.get("promotions")) || "[]");
   await env.USEC.put("promotions", JSON.stringify([entry, ...list].slice(0, 100)));
-  const dmOk = await dmRecruit(env, app.discordId, entry.to).catch(() => false);
+  const dmOk = await dmDecision(env, app, "accept", entry.to, by).catch(() => false);
   return { ok: true, note: "Gave them United Security Mercenary" + (hasRank ? "" : " and Private") + (dmOk ? " and sent them a DM" : ". Their DMs are closed, so the DM didn't send") + ". They'll see a welcome when they open the mercenary portal." };
 }
-// DM a new recruit that they're in and have their roles
+// DM an applicant to join about the decision: message 1 without a note, message 2 with the note at the bottom
+function decisionDmText(cfg, app, kind, rank, reviewer) {
+  const note = String(app.note || "").trim(), key = (kind === "accept" ? "mercAccept" : "mercDeny") + (note ? "Note" : "");
+  const fill = (s) => String(s || "").replace(/\{name\}/gi, (app.answers && app.answers.roblox) || app.name || "there").replace(/\{rank\}/gi, rank || "Private").replace(/\{reviewer\}/gi, reviewer || "USEC Command");
+  return { text: fill((cfg.dms || {})[key] || APP_DEFAULTS.dms[key]), note };
+}
+async function dmDecision(env, app, kind, rank, reviewer) {
+  const ch = await discord(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: app.discordId }) });
+  if (!ch.ok) return false;
+  const { id: chId } = await ch.json();
+  const { text, note } = decisionDmText(await appConfig(env), app, kind, rank, reviewer);
+  const blocks = [TXT(text)];
+  if (note) blocks.push(TXT(note.split("\n").map((l) => "> " + md(l)).join("\n")));
+  const msg = box(kind === "accept" ? 0x16a34a : 0xef4444, blocks, kind === "accept" ? ["Open the mercenary portal", SITE_URL + "/portal"] : null);
+  msg.allowed_mentions = { parse: [] };
+  const r = await discord(env, `/channels/${chId}/messages`, { method: "POST", body: JSON.stringify(msg) });
+  return r.ok;
+}
 async function dmRecruit(env, id, rank) {
   const ch = await discord(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: id }) });
   if (!ch.ok) return false;
