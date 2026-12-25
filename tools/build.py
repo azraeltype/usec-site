@@ -10,6 +10,7 @@ src = open(f"{ROOT}/design/Main.dc.html").read()
 ASSET_FILES = {
     "65868f515c67b40c0aa2bff1858a2b05": (f"{ROOT}/assets/logo.png", "image/png"),
     "35bea3bc6df6d035bb1e225310cd54fb": (f"{ROOT}/assets/fonts/korataki.ttf", "font/ttf"),
+    "cedc73c63816d7c41aee37c8130c3e69": (f"{ROOT}/assets/fonts/strategycide.otf", "font/otf"),
     "74e1869ae7faac37d0ad8e3ee02eb175": (f"{ROOT}/assets/reference/emoji-reference-sheet.png", "image/png"),
     "1184a2cfaee151267cfb044e64c6d3a4": (f"{ROOT}/assets/reference/factions-logo.png", "image/png"),
     "0336a60023a808d36b0325cd3876d261": (f"{ROOT}/assets/reference/oceanpoint-civilian-operations-logo.png", "image/png"),
@@ -179,6 +180,7 @@ window.USEC_APPLY = (type, answers) => postJSON('/api/apply', { type, answers },
 window.USEC_APPLY_EDIT = (id, answers) => postJSON('/api/apply-edit', { id, answers }, "Couldn't save your answers");
 window.USEC_APPLY_WITHDRAW = (id) => postJSON('/api/apply-withdraw', { id }, "Couldn't withdraw it");
 window.USEC_APPDECIDE = (id, status, note) => postJSON('/api/manage/appdecide', { id, status, note }, "Couldn't save that decision");
+window.USEC_APPBLOCK = (op, id, reason, name) => postJSON('/api/manage/appblock', { op, id, reason, name }, "Couldn't save that");
 window.USEC_APPCONFIG = (config) => postJSON('/api/manage/appconfig', { config }, "Couldn't save the settings");
 window.USEC_GUESTS = () => fetch('/api/guests').then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load guests"); return j; }));
 window.USEC_GUEST_ACTIVITY = (id) => fetch('/api/guest-activity?id=' + encodeURIComponent(id)).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load their activity"); return j; }));
@@ -378,7 +380,7 @@ window.__boot = function (Component) {
     }
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (d.mercCap) o.mercCap = { n: d.mercCount, cap: d.mercCap }; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (Array.isArray(d.prioReqs)) o.prioReqs = d.prioReqs; if (d.monthKey) o.monthKey = d.monthKey; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
+      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (Array.isArray(d.appBlocks)) o.appBlocks = d.appBlocks; if (d.mercCap) o.mercCap = { n: d.mercCount, cap: d.mercCap }; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (Array.isArray(d.prioReqs)) o.prioReqs = d.prioReqs; if (d.monthKey) o.monthKey = d.monthKey; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
       const m2 = rosterMembers(d); if (m2) o.members = m2;
       comp.setState(o, true);
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);

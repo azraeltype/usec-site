@@ -195,6 +195,7 @@ export default {
         if (applicant && ctx && ctx.waitUntil) ctx.waitUntil(trackGuest(env, applicant, false).catch(() => {}));
         const apps = who ? (await getApps(env)).filter((a) => a.discordId === who.id).slice(0, 20).map(publicApp) : [];
         const cl = who ? (await clientFor(env, who)).c : null; // the client role opens the portal
+        if (who && (await getAppBlocks(env)).some((b) => b.id === who.id)) who.blocked = true;
         if (applicant) { const mi = await memberInfo(env, applicant.id); if (mi && (mi.roles || []).includes(MERCENARY_ROLE)) who.nowMerc = true; } // accepted since they signed in
         return Response.json({ me: who, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paid: clientPaid(cl), month: monthLabel(monthKey()), months: (cl.months || []).slice(0, 12) } : null });
       }
@@ -205,6 +206,7 @@ export default {
       APPLY_HITS.set(who.id, [...mine, now]);
       const body = await req.json().catch(() => ({}));
       const apps = await getApps(env), cfg = await appConfig(env);
+      if (path !== "/api/apply-withdraw" && (await getAppBlocks(env)).some((b) => b.id === who.id)) return Response.json({ error: "You can't send applications to USEC." }, { status: 403 });
       if (path === "/api/apply") {
         const type = body.type === "priority" ? "priority" : body.type === "merc" ? "merc" : "";
         if (!type) return Response.json({ error: "Unknown application." }, { status: 400 });
@@ -557,6 +559,27 @@ export default {
           await audit(env, user, (st === "pending" ? "Reopened " : st === "accepted" ? "Accepted " : "Denied ") + (app.type === "priority" ? "a USEC Priority application" : "an application to join"), app.answers.roblox + " (" + app.handle + ")", "people");
           if (st !== "pending" && ctx && ctx.waitUntil) ctx.waitUntil(feedApplication(env, app, "decided", user.name).catch(() => {}));
           return Response.json({ ok: true, applications: await getApps(env), clients, roleNote });
+        }
+        if (kind === "appblock") { // { op: add | remove, id: Discord user ID, reason }
+          const list = await getAppBlocks(env), id = String(body.id || "").trim();
+          if (!isId(id)) return Response.json({ error: "That isn't a Discord user ID. Turn on Developer Mode in Discord, right-click the person and choose Copy User ID." }, { status: 400 });
+          if (body.op === "remove") {
+            const b = list.find((x) => x.id === id); if (!b) return Response.json({ error: "They aren't blocked." }, { status: 400 });
+            await env.USEC.put("appBlocks", JSON.stringify(list.filter((x) => x.id !== id)));
+            await audit(env, user, "Let " + (b.name || id) + " apply again", "", "applications");
+            return Response.json({ ok: true, appBlocks: list.filter((x) => x.id !== id) });
+          }
+          if (list.some((x) => x.id === id)) return Response.json({ error: "They're already blocked." }, { status: 400 });
+          if (id === user.id) return Response.json({ error: "You can't block yourself." }, { status: 400 });
+          let name = String(body.name || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60);
+          const app = (await getApps(env)).find((a) => a.discordId === id);
+          if (!name && app) name = (app.answers && app.answers.roblox) || app.name || app.handle || "";
+          if (!name) { const mi = await memberInfo(env, id).catch(() => null); if (mi) name = mi.nick || (mi.user && (mi.user.global_name || mi.user.username)) || ""; }
+          const entry = { id, name, handle: app ? app.handle || "" : "", reason: String(body.reason || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 300), by: user.name, at: new Date().toISOString() };
+          const next = [entry, ...list].slice(0, 500);
+          await env.USEC.put("appBlocks", JSON.stringify(next));
+          await audit(env, user, "Blocked " + (name || id) + " from applying", entry.reason, "applications");
+          return Response.json({ ok: true, appBlocks: next });
         }
         if (kind === "appconfig") {
           const c = cleanAppConfig({ ...(await appConfig(env)), ...(body.config || {}) }); // a form can send only the settings it shows
@@ -972,6 +995,8 @@ async function setRoleIconsOnce(env) {
   await env.USEC.put("roleIcons:v1", JSON.stringify(st));
   return st;
 }
+// Discord users who can't send applications (join or USEC Priority)
+async function getAppBlocks(env) { try { return JSON.parse((await env.USEC.get("appBlocks")) || "[]"); } catch (e) { return []; } }
 async function hasClientRole(env, id) { const m = await memberInfo(env, id); return !!(m && (m.roles || []).includes(CLIENT_ROLE)); }
 // Give or take the client role. Returns "" when it worked, or what went wrong (shown in Manage).
 async function setClientRole(env, id, on) {
@@ -1690,7 +1715,7 @@ const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
 // Before the Permissions page saved the new kind of settings, everyone could open every page and send requests,
 // and Sergeants and above could log bank entries and add items. Those stay the defaults.
 function defaultKeys(rank) { return ["request", "comment", ...VIEWS, ...(LOG_RANKS.includes(rank) ? ["log", "additem"] : [])]; }
-const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests", appdecide: "applications", appconfig: "applications", clients: "clients" };
+const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests", appdecide: "applications", appconfig: "applications", appblock: "applications", clients: "clients" };
 async function getPermConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("permissions")) || "{}"); } catch (e) {}
@@ -1844,6 +1869,7 @@ async function loadAll(env, user, perms) {
     promotions: user && (user.admin || (perms || []).includes("promotions")) ? ((await get("promotions")) || []).slice(0, 30) : undefined,
     applications: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? ((await get("applications")) || []).slice(0, 400) : undefined,
     appConfig: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? await appConfig(env) : undefined,
+    appBlocks: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? await getAppBlocks(env) : undefined,
     clients: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? (await get("clients")) || [] : [],
     prioReqs: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? ((await get("prioReqs")) || []).slice(0, 300) : [],
     monthKey: monthKey(),
