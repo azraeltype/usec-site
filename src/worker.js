@@ -802,7 +802,7 @@ export default {
     if (path === "/application-threads") { // one-time: opens threads on application posts sent before threads existed
       const st = await threadOldAppsOnce(env).catch((e) => ({ error: String(e) }));
       const errs = JSON.parse((await env.USEC.get("feedErrors")) || "{}");
-      return Response.json({ done: !!st.done, opened: st.opened || [], problem: st.error || errs.appThreads || "" });
+      return Response.json({ done: !!st.done, opened: st.opened || [], seen: st.seen || null, problem: st.error || errs.appThreads || "" });
     }
     if (path === "/applications-backfill") { // starts (or continues) the one-time post of existing applications; shows how far it got
       if (ctx && ctx.waitUntil) ctx.waitUntil(backfillAppsOnce(env).catch(() => {}));
@@ -1206,13 +1206,15 @@ async function openAppThread(env, app, messageId) {
 }
 // Applications posted before threads existed: find each one's post in the channel and open its thread (once)
 async function threadOldAppsOnce(env) {
-  const st = JSON.parse((await env.USEC.get("appThreads:v1")) || "{}");
+  const st = JSON.parse((await env.USEC.get("appThreads:v2")) || "{}");
   if (st.done) return st;
   st.opened = st.opened || []; st.at = new Date().toISOString(); st.error = "";
   const r = await discord(env, `/channels/${APPS_CHANNEL}/messages?limit=100`);
-  if (!r.ok) { st.error = r.status === 403 ? "The bot can't read the applications channel. Give it Read Message History there." : "Couldn't read the channel (" + r.status + ")."; await env.USEC.put("appThreads:v1", JSON.stringify(st)); return st; }
-  const msgs = (await r.json()).filter((m) => m.author && m.author.bot && !m.thread);
+  if (!r.ok) { st.error = r.status === 403 ? "The bot can't read the applications channel. Give it Read Message History there." : "Couldn't read the channel (" + r.status + ")."; await env.USEC.put("appThreads:v2", JSON.stringify(st)); return st; }
+  const all = await r.json();
+  const msgs = all.filter((m) => m.author && m.author.bot && !m.thread);
   const apps = (await getApps(env)).filter((a) => !a.threadId);
+  st.seen = { messages: all.length, botPosts: msgs.length, withThreads: all.filter((m) => m.thread).length, appsWithoutThread: apps.length, sample: msgs.slice(0, 2).map((m) => JSON.stringify(m.components || []).slice(0, 160) + " | " + String(m.content || "").slice(0, 60)) };
   for (const a of apps) {
     const name = String((a.answers || {}).roblox || a.name || "");
     const label = APP_LABEL[a.type] || "";
@@ -1222,7 +1224,7 @@ async function threadOldAppsOnce(env) {
     if (id) st.opened.push(name || a.id);
     msgs.splice(msgs.indexOf(m), 1);
   }
-  st.done = !st.error; await env.USEC.put("appThreads:v1", JSON.stringify(st));
+  st.done = !st.error && st.opened.length > 0; await env.USEC.put("appThreads:v2", JSON.stringify(st));
   return st;
 }
 const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority"];
