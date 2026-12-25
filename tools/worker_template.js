@@ -581,7 +581,17 @@ export default {
           if (app.type === "priority" && st === "accepted") roleNote = (await setClientRole(env, app.discordId, true).catch(() => "")) || "";
           if (app.type === "merc" && st === "accepted" && !app.recruited) { // new mercenary: their roles, and a welcome on the portal
             const r = await recruitRoles(env, app, user.name).catch((e) => ({ note: "Discord didn't give the roles (" + String(e).slice(0, 80) + ")." }));
-            roleNote = r.note || ""; if (r.ok) { app.recruited = true; await saveApps(env, apps); } // so accepting again later doesn't repeat the roles and welcome
+            roleNote = r.note || ""; if (r.ok) { app.recruited = true; if (r.dm) app.dm = r.dm; await saveApps(env, apps); } // so accepting again later doesn't repeat the roles and welcome
+          } else if (app.type === "merc" && st === "accepted" && app.recruited && !app.dm) { // accepted again after being moved back: roles are already there, send the DM again
+            const mi = await memberInfo(env, app.discordId).catch(() => null);
+            const dm = await dmDecision(env, app, "accept", (mi && rankOf(mi.roles || [])) || "Private", user.name).catch(() => false);
+            if (dm) { app.dm = dm; await saveApps(env, apps); }
+            roleNote = dm ? "They already had their roles. Sent them the DM again." : "They already had their roles. Their DMs are closed, so the DM didn't send.";
+          }
+          if (app.type === "merc" && st === "pending" && app.dm) { // moved back to waiting: delete the acceptance DM
+            const gone = await deleteDecisionDm(env, app.dm).catch(() => false);
+            if (gone) { delete app.dm; await saveApps(env, apps); }
+            roleNote = gone ? "Deleted the acceptance DM they were sent." : "Couldn't delete the acceptance DM they were sent.";
           }
           if (app.type === "priority" && st === "accepted") { // a new Priority client, waiting for their ticket
             clients = await getClients(env);
@@ -1018,7 +1028,7 @@ async function recruitRoles(env, app, by) {
   const list = JSON.parse((await env.USEC.get("promotions")) || "[]");
   await env.USEC.put("promotions", JSON.stringify([entry, ...list].slice(0, 100)));
   const dmOk = await dmDecision(env, app, "accept", entry.to, by).catch(() => false);
-  return { ok: true, note: "Gave them United Security Mercenary" + (hasRank ? "" : " and Private") + (dmOk ? " and sent them a DM" : ". Their DMs are closed, so the DM didn't send") + ". They'll see a welcome when they open the mercenary portal." };
+  return { ok: true, dm: dmOk || null, note: "Gave them United Security Mercenary" + (hasRank ? "" : " and Private") + (dmOk ? " and sent them a DM" : ". Their DMs are closed, so the DM didn't send") + ". They'll see a welcome when they open the mercenary portal." };
 }
 // DM an applicant to join about the decision: message 1 without a note, message 2 with the note at the bottom
 function decisionDmText(cfg, app, kind, rank, reviewer) {
@@ -1036,7 +1046,14 @@ async function dmDecision(env, app, kind, rank, reviewer) {
   const msg = box(kind === "accept" ? 0x16a34a : 0xef4444, blocks, kind === "accept" ? ["Open the mercenary portal", SITE_URL + "/portal"] : null);
   msg.allowed_mentions = { parse: [] };
   const r = await discord(env, `/channels/${chId}/messages`, { method: "POST", body: JSON.stringify(msg) });
-  return r.ok;
+  if (!r.ok) return false;
+  const sent = await r.json().catch(() => ({}));
+  return { channel: chId, id: sent.id || "" };
+}
+async function deleteDecisionDm(env, dm) { // the applicant was moved back to waiting: take the DM back
+  if (!dm || !/^\d{1,25}$/.test(String(dm.channel)) || !/^\d{1,25}$/.test(String(dm.id))) return false; // both came back from Discord when the DM was sent
+  const r = await discord(env, `/channels/${dm.channel}/messages/${dm.id}`, { method: "DELETE" });
+  return r.ok || r.status === 204 || r.status === 404;
 }
 async function dmRecruit(env, id, rank) {
   const ch = await discord(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: id }) });
