@@ -200,7 +200,7 @@ export default {
         if (applicant) { const mi = await memberInfo(env, applicant.id); if (mi && (mi.roles || []).includes(MERCENARY_ROLE)) who.nowMerc = true; } // accepted since they signed in
         const records = who ? sortRecords(await getRecords(env)).map((r) => ({ id: r.id, date: r.date, member: r.member, description: r.description, action: r.action, notes: r.notes || "", issuedBy: r.issuedBy || "" })) : [];
         const team = who ? await publicRoster(env, records) : [];
-        return Response.json({ me: who, team, records, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paid: clientPaid(cl), month: monthLabel(monthKey()), months: (cl.months || []).slice(0, 12) } : null });
+        return Response.json({ me: who, team, records, mercCount: await getMercCount(env).catch(() => null), mercCap: MERC_CAP, config: publicAppConfig(await appConfig(env)), apps, client: cl ? { status: clientStatus(cl), since: cl.since, paid: clientPaid(cl), month: monthLabel(monthKey()), months: (cl.months || []).slice(0, 12) } : null });
       }
       if (!who) return Response.json({ error: "Sign in with Discord first." }, { status: 401 });
       if (req.method !== "POST") return Response.json({ error: "Not found" }, { status: 404 });
@@ -271,6 +271,14 @@ export default {
       const guestOk = path === "/api/hit" || (!user && req.method === "GET" && (path === "/api/data" || path === "/api/roblox") && !(await shieldOn(env)));
       if (!user && !guestOk) return Response.json({ error: "sign in first" }, { status: 401 });
 
+      if (path === "/api/hub" && req.method === "GET") { if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 }); return Response.json({ hub: await loadHub(env, user, await permsFor(env, user)) }); }
+      if (path === "/api/hub" && req.method === "POST") { // shifts, events, trainings, awards, leave, announcements, undo
+        if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
+        const perms = await permsFor(env, user), body = await req.json().catch(() => ({}));
+        const out = await hubAct(env, user, perms, body, ctx);
+        if (out.error) return Response.json({ error: out.error }, { status: out.status || 400 });
+        return Response.json({ ...out, hub: await loadHub(env, user, perms), records: body.op === "trash.restore" ? sortRecords(await getRecords(env)) : undefined });
+      }
       // The congrats popup shows once: it's marked seen as soon as the site shows it
       if (path === "/api/promotion-seen" && req.method === "POST") {
         if (!user) return Response.json({ error: "sign in first" }, { status: 401 });
@@ -520,7 +528,7 @@ export default {
           if (id === user.id) return Response.json({ error: "You can't remove yourself." }, { status: 400 });
           if (ADMIN_USER_IDS.includes(id)) return Response.json({ error: "Site admins can't be removed here." }, { status: 400 });
           const mRes = await discord(env, `/guilds/${GUILD_ID}/members/${id}`);
-          let roleNote = "", name = "";
+          let roleNote = "", name = "", tookRoles = [], rankWas = "";
           if (mRes.status === 404) roleNote = "They're not in the USEC Discord any more, so there were no roles to take away.";
           else if (!mRes.ok) return Response.json({ error: "Couldn't look them up in Discord (" + mRes.status + ")." }, { status: 502 });
           else {
@@ -533,6 +541,7 @@ export default {
             const extra = Object.values(extraMap || {}).flat();
             const usec = new Set([MERCENARY_ROLE, ...RANKS.map((r) => r.role), ...extra].map(String));
             const keep = (m.roles || []).filter((r) => !usec.has(String(r))), took = (m.roles || []).filter((r) => usec.has(String(r)));
+            tookRoles = took.map(String); rankWas = theirRank || "";
             if (took.length) {
               const res = await discord(env, `/guilds/${GUILD_ID}/members/${id}`, { method: "PATCH", body: JSON.stringify({ roles: keep }) });
               if (!res.ok) return Response.json({ error: res.status === 403 ? "The bot couldn't take their roles. Give it Manage Roles and drag its role above United Security Mercenary and every rank role." : "Discord didn't take their roles (" + res.status + ")." }, { status: 502 });
@@ -541,7 +550,9 @@ export default {
             } else roleNote = "They didn't have any USEC roles in Discord.";
             ROLE_CACHE.delete(id);
           }
-          for (const key of ["roster", "signins"]) { const l = JSON.parse((await env.USEC.get(key)) || "[]"); const gone = l.find((x) => x.discordId === id); if (gone) { name = name || gone.roblox || gone.nick || ""; await env.USEC.put(key, JSON.stringify(l.filter((x) => x.discordId !== id))); } }
+          const rows = {};
+          for (const key of ["roster", "signins"]) { const l = JSON.parse((await env.USEC.get(key)) || "[]"); const gone = l.find((x) => x.discordId === id); if (gone) { rows[key] = gone; name = name || gone.roblox || gone.nick || ""; await env.USEC.put(key, JSON.stringify(l.filter((x) => x.discordId !== id))); } }
+          await trashPut(env, user, "member", (name || id) + (rankWas ? " · " + rankWas : ""), { discordId: id, roles: tookRoles, rows });
           await audit(env, user, "Removed " + (name || id) + " from USEC", roleNote, "members");
           return Response.json({ ok: true, roleNote });
         }
@@ -631,6 +642,7 @@ export default {
           if (body.op === "remove") {
             const r = list.find((x) => x.id === String(body.id || "")); if (!r) return Response.json({ error: "That record is gone." }, { status: 404 });
             list = list.filter((x) => x !== r); await env.USEC.put("records", JSON.stringify(list));
+            await trashPut(env, user, "record", r.member + " · " + r.description, r);
             await audit(env, user, "Removed a record", r.member + " · " + r.description, "members");
             return Response.json({ ok: true, records: sortRecords(list) });
           }
@@ -744,7 +756,7 @@ export default {
           const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
           const channels = cr.ok ? (await cr.json()).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).map((c) => ({ id: c.id, name: c.name })) : [];
           const saved = await env.USEC.get("feeds"), cfg = await getFeeds(env);
-          const guess = { transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i, priority: /priority|client/i };
+          const guess = { transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i, priority: /priority|client/i, events: /event|calendar|schedul|training/i, announcements: /announce|news|update/i };
           if (!saved) FEED_KINDS.forEach((k) => { const g = channels.find((c) => guess[k].test(c.name)); if (g) cfg[k] = g.id; });
           return Response.json({ channels, config: cfg, saved: !!saved, channelsOk: cr.ok, errors: JSON.parse((await env.USEC.get("feedErrors")) || "{}") });
         }
@@ -822,6 +834,7 @@ export default {
         const before = JSON.parse((await env.USEC.get(kind)) || "null") || (SEED[kind] || []);
         await env.USEC.put(kind, JSON.stringify(body.list));
         try { await auditListChange(env, user, kind, before, body.list); } catch (e) {}
+        if (kind === "members") { const low = (m) => String((m && (m.roblox || m.discord)) || "").toLowerCase(); for (const m of before || []) if (m && low(m) && !body.list.some((x) => low(x) === low(m))) await trashPut(env, user, "handmember", (m.roblox || m.discord) + (m.rank ? " · " + m.rank : ""), m).catch(() => {}); }
         if ((kind === "groups" || kind === "contracts") && ctx && ctx.waitUntil) ctx.waitUntil(forumSync(env, kind === "groups" ? "goi" : "bounty").catch(() => {}));
         return Response.json({ ok: true });
       }
@@ -895,6 +908,7 @@ export default {
     await sampleTransactionOnce(env).catch(() => {});
     await postGraphicsOnce(env).catch(() => {});
     await backfillAppsOnce(env).catch(() => {});
+    await eventReminders(env).catch(() => {});
     await forumSync(env, "goi").catch(() => {});
     await forumSync(env, "bounty").catch(() => {});
     const full = await syncRoster(env);
@@ -1353,7 +1367,7 @@ async function threadOldAppsOnce(env) {
   st.done = !st.error && st.opened.length > 0; await env.USEC.put("appThreads:v2", JSON.stringify(st));
   return st;
 }
-const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority"];
+const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority", "events", "announcements"];
 async function getFeeds(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("feeds")) || "{}"); } catch (e) {}
@@ -1560,7 +1574,10 @@ async function auditListChange(env, user, kind, before, after) {
       await audit(env, user, what, nameOf[kind](x), cat);
     }
   }
-  for (const [k, x] of B) if (!A.has(k)) await audit(env, user, "Removed " + (label === "item" ? "an " : "a ") + label, nameOf[kind](x), cat);
+  for (const [k, x] of B) if (!A.has(k)) {
+    await audit(env, user, "Removed " + (label === "item" ? "an " : "a ") + label, nameOf[kind](x), cat);
+    if (kind === "contracts" || kind === "groups") await trashPut(env, user, kind === "contracts" ? "contract" : "group", nameOf[kind](x), x).catch(() => {});
+  }
 }
 
 // A sample transaction for the Transactions channel, sent once (asked for on Dec 23, 2026). It isn't added to the ledger.
@@ -1861,7 +1878,7 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
-const AREAS = ["members", "records", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
+const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
 const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
 const VIEWS = ["view:contracts", "view:intel", "view:clients", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
@@ -1877,7 +1894,10 @@ async function getPermConfig(env) {
   else if (!c.k2) Object.keys(byRank).forEach((r) => { byRank[r] = [...new Set([...byRank[r], "view:clients"])]; }); // the Clients page came later: open to every rank until changed
   if (!c.k3) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("members")) byRank[r] = [...new Set([...byRank[r], "records"])]; }); // Records came later: whoever manages members gets it
   if (!c.k3) Object.values(c.byUser || {}).forEach((u) => { if (u && Array.isArray(u.areas) && u.areas.includes("members")) u.areas = [...new Set([...u.areas, "records"])]; });
-  return { v: 2, k2: true, k3: true, byRank, byUser: c.byUser || {} };
+  const NEW4 = ["activity", "events", "trainings", "awards", "announcements"]; // came later: whoever manages members gets them
+  if (!c.k4) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("members")) byRank[r] = [...new Set([...byRank[r], ...NEW4])]; });
+  if (!c.k4) Object.values(c.byUser || {}).forEach((u) => { if (u && Array.isArray(u.areas) && u.areas.includes("members")) u.areas = [...new Set([...u.areas, ...NEW4])]; });
+  return { v: 2, k2: true, k3: true, k4: true, byRank, byUser: c.byUser || {} };
 }
 async function permsFor(env, user) {
   if (!user || user.guest) return [];
@@ -2026,6 +2046,7 @@ async function loadAll(env, user, perms) {
     appConfig: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? await appConfig(env) : undefined,
     appBlocks: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? await getAppBlocks(env) : undefined,
     records: user && !user.guest ? sortRecords(await getRecords(env)) : [],
+    hub: await loadHub(env, user, perms),
     clients: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? (await get("clients")) || [] : [],
     prioReqs: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? ((await get("prioReqs")) || []).slice(0, 300) : [],
     monthKey: monthKey(),
@@ -2039,6 +2060,224 @@ async function loadAll(env, user, perms) {
     comments: can("view:intel") ? (await get("comments")) || {} : {},
     ledger: can("view:treasury") ? await get("ledger") : [], rules: can("view:handbook") ? await get("rules") : [], inventory: can("view:inventory") ? await get("inventory") : [], members: (await get("members")) || [],
   };
+}
+
+// ---------- Hub: shifts, events, trainings, awards, leave, announcements, and the undo bin ----------
+const HUB_KEYS = ["shifts", "events", "trainings", "certs", "awards", "awardsGiven", "leave", "announcements", "trash"];
+const AWARD_ICONS = ["star", "shield", "medal", "target", "bolt", "heart", "crown", "flag"];
+const EVENT_KINDS = ["Training", "Deployment", "Meeting", "Patrol", "Event"];
+const hubT = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
+const hubId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const isUid = (x) => isId(x) || /^m:[A-Za-z0-9_]{3,20}$/.test(String(x || "")); // a Discord id, or "m:<Roblox name>" for someone added by hand
+const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(String(x || "")) && !isNaN(Date.parse(x));
+async function hubGet(env, k) { try { return JSON.parse((await env.USEC.get(k)) || "[]") || []; } catch (e) { return []; } }
+const hubPut = (env, k, v) => env.USEC.put(k, JSON.stringify(v));
+async function loadHub(env, user, perms) {
+  if (!user || user.guest) return null;
+  const can = (a) => user.admin || (perms || []).includes(a);
+  const o = {};
+  for (const k of HUB_KEYS) o[k] = await hubGet(env, k);
+  const cut = Date.now() - 120 * 864e5; // shifts: the last 120 days
+  o.shifts = o.shifts.filter((s) => !s.end || Date.parse(s.end) > cut);
+  o.events = o.events.filter((e) => Date.parse(e.start) > Date.now() - 30 * 864e5);
+  o.leave = o.leave.filter((l) => can("members") || l.uid === user.id || l.status === "approved").map((l) => (can("members") || l.uid === user.id ? l : { ...l, reason: "" }));
+  const binOk = { member: can("members"), handmember: can("members"), record: can("records"), contract: can("contracts"), group: can("intel") };
+  o.trash = o.trash.filter((t) => binOk[t.type] && Date.parse(t.at) > Date.now() - 14 * 864e5);
+  o.can = { contracts: can("contracts"), intel: can("intel"), activity: can("activity"), events: can("events"), trainings: can("trainings"), awards: can("awards"), announcements: can("announcements"), leave: can("members"), members: can("members"), records: can("records") };
+  o.me = user.id;
+  return o;
+}
+async function trashPut(env, user, type, label, data) {
+  const list = (await hubGet(env, "trash")).filter((t) => Date.parse(t.at) > Date.now() - 14 * 864e5);
+  list.unshift({ id: hubId("t"), type, label: hubT(label, 160), data, by: user.name || "", at: new Date().toISOString() });
+  await hubPut(env, "trash", list.slice(0, 100));
+}
+async function hubPost(env, ch, payload) { return ch ? postTo(env, ch, "hub", payload).catch(() => ({})) : {}; }
+function eventPost(e, reminder) {
+  const when = "<t:" + Math.floor(Date.parse(e.start) / 1000) + ":F> (<t:" + Math.floor(Date.parse(e.start) / 1000) + ":R>)";
+  const p = box(0x1f2937, [TXT((reminder ? "## ⏰ Starting soon: " : "## 📅 ") + md(e.title)), TXT("**" + md(e.kind) + "** · " + when + (e.where ? "\n📍 " + md(e.where) : "")), e.desc ? TXT(md(e.desc)) : null, e.ping ? TXT("<@&" + MERCENARY_ROLE + ">") : null], ["RSVP on the site", SITE_URL + "/events"]);
+  if (e.ping) p.allowed_mentions = { parse: [], roles: [MERCENARY_ROLE] };
+  return p;
+}
+async function eventReminders(env) { // every 15 minutes: remind about events that start within the hour
+  const list = await hubGet(env, "events"); let changed = false;
+  const ch = (await getFeeds(env)).events; if (!ch) return;
+  for (const e of list) {
+    const t = Date.parse(e.start) - Date.now();
+    if (!e.reminded && t > 0 && t <= 60 * 6e4) { const r = await hubPost(env, ch, eventPost(e, true)); if (r.ok) { e.reminded = true; changed = true; } }
+  }
+  if (changed) await hubPut(env, "events", list);
+}
+async function hubAct(env, user, perms, body, ctx) {
+  const can = (a) => user.admin || (perms || []).includes(a);
+  const op = String(body.op || ""), fail = (error, status) => ({ error, status: status || 400 });
+  const no = () => fail("You don't have permission to do that.", 403);
+  const me = { uid: String(user.id), name: hubT(user.name || "Member", 60) };
+  const who = () => { const uid = String(body.uid || ""), name = hubT(body.name, 60); return isUid(uid) && name ? { uid, name } : null; };
+  const later = (p) => { if (ctx && ctx.waitUntil) ctx.waitUntil(Promise.resolve(p).catch(() => {})); };
+  // ---- shifts ----
+  if (op === "shift.start" || op === "shift.stop") {
+    const list = await hubGet(env, "shifts"), open = list.find((s) => s.uid === me.uid && !s.end);
+    if (op === "shift.start") {
+      if (open) return fail("You're already on shift.");
+      list.unshift({ id: hubId("s"), ...me, start: new Date().toISOString(), end: null, note: hubT(body.note, 120) });
+    } else {
+      if (!open) return fail("You aren't on shift.");
+      const mins = Math.min(12 * 60, Math.max(0, Math.round((Date.now() - Date.parse(open.start)) / 6e4)));
+      open.end = new Date(Date.parse(open.start) + mins * 6e4).toISOString(); open.minutes = mins;
+      if (body.note) open.note = hubT(body.note, 120);
+      if (mins < 1) list.splice(list.indexOf(open), 1); // under a minute: nothing to keep
+    }
+    await hubPut(env, "shifts", list.slice(0, 5000));
+    return { ok: true };
+  }
+  if (op === "shift.add" || op === "shift.remove") {
+    if (!can("activity")) return no();
+    const list = await hubGet(env, "shifts");
+    if (op === "shift.remove") { const s = list.find((x) => x.id === String(body.id || "")); if (!s) return fail("That shift is gone.", 404); await hubPut(env, "shifts", list.filter((x) => x !== s)); await audit(env, user, "Removed a shift", s.name + " · " + (s.minutes || 0) + " min", "people"); return { ok: true }; }
+    const w = who(), mins = Math.round(Number(body.minutes)); if (!w) return fail("Pick a member.");
+    if (!isDay(body.date)) return fail("Pick a date."); if (!(mins >= 1 && mins <= 720)) return fail("Minutes must be between 1 and 720.");
+    const start = new Date(body.date + "T12:00:00Z").toISOString();
+    list.unshift({ id: hubId("s"), ...w, start, end: new Date(Date.parse(start) + mins * 6e4).toISOString(), minutes: mins, note: hubT(body.note, 120) || "Added by " + me.name });
+    await hubPut(env, "shifts", list.slice(0, 5000)); await audit(env, user, "Logged a shift", w.name + " · " + mins + " min", "people");
+    return { ok: true };
+  }
+  // ---- events ----
+  if (op === "rsvp") {
+    const list = await hubGet(env, "events"), e = list.find((x) => x.id === String(body.id || "")); if (!e) return fail("That event is gone.", 404);
+    const st = ["going", "maybe", "no", ""].includes(body.status) ? body.status : ""; e.rsvps = e.rsvps || {};
+    if (st) e.rsvps[me.uid] = { name: me.name, status: st }; else delete e.rsvps[me.uid];
+    await hubPut(env, "events", list); return { ok: true };
+  }
+  if (op === "event.save" || op === "event.remove") {
+    if (!can("events")) return no();
+    const list = await hubGet(env, "events");
+    if (op === "event.remove") { const e = list.find((x) => x.id === String(body.id || "")); if (!e) return fail("That event is gone.", 404); await hubPut(env, "events", list.filter((x) => x !== e)); await audit(env, user, "Removed an event", e.title, "operations"); return { ok: true }; }
+    const title = hubT(body.title, 80), start = Date.parse(body.start || ""); if (!title) return fail("Give the event a name."); if (isNaN(start)) return fail("Pick a date and time.");
+    const v = { title, start: new Date(start).toISOString(), kind: EVENT_KINDS.includes(body.kind) ? body.kind : "Event", where: hubT(body.where, 80), desc: hubT(body.desc, 800), ping: body.ping === true };
+    let e = body.id ? list.find((x) => x.id === String(body.id)) : null;
+    if (body.id && !e) return fail("That event is gone.", 404);
+    if (e) { if (e.start !== v.start) e.reminded = false; Object.assign(e, v); } else { if (list.length >= 300) return fail("Too many events. Remove some old ones first."); e = { id: hubId("e"), ...v, by: me.name, at: new Date().toISOString(), rsvps: {} }; list.push(e); }
+    list.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+    await hubPut(env, "events", list); await audit(env, user, body.id ? "Edited an event" : "Scheduled an event", v.title + " · " + v.kind, "operations");
+    if (!body.id && body.post !== false) later((async () => { const ch = (await getFeeds(env)).events; if (ch) await hubPost(env, ch, eventPost(e, false)); })());
+    return { ok: true };
+  }
+  // ---- trainings and certifications ----
+  if (op.startsWith("training.") || op.startsWith("cert.")) {
+    if (!can("trainings")) return no();
+    const tr = await hubGet(env, "trainings"), certs = await hubGet(env, "certs");
+    if (op === "training.save") {
+      const name = hubT(body.name, 60); if (!name) return fail("Give the training a name.");
+      const v = { name, desc: hubT(body.desc, 400), rank: RANKS.some((r) => r.name === body.rank) ? body.rank : "" };
+      const t = body.id ? tr.find((x) => x.id === String(body.id)) : null; if (body.id && !t) return fail("That training is gone.", 404);
+      if (t) Object.assign(t, v); else { if (tr.length >= 60) return fail("Too many trainings."); tr.push({ id: hubId("tr"), ...v }); }
+      await hubPut(env, "trainings", tr); await audit(env, user, body.id ? "Edited a training" : "Added a training", name, "people"); return { ok: true };
+    }
+    if (op === "training.remove") { const t = tr.find((x) => x.id === String(body.id || "")); if (!t) return fail("That training is gone.", 404); await hubPut(env, "trainings", tr.filter((x) => x !== t)); await hubPut(env, "certs", certs.filter((c) => c.tid !== t.id)); await audit(env, user, "Removed a training", t.name, "people"); return { ok: true }; }
+    if (op === "cert.give") {
+      const t = tr.find((x) => x.id === String(body.tid || "")), w = who(); if (!t) return fail("Pick a training."); if (!w) return fail("Pick a member.");
+      if (certs.some((c) => c.tid === t.id && c.uid === w.uid)) return fail(w.name + " already passed " + t.name + ".");
+      certs.unshift({ id: hubId("c"), tid: t.id, ...w, by: me.name, at: new Date().toISOString() });
+      await hubPut(env, "certs", certs.slice(0, 3000)); await audit(env, user, "Marked a training passed", w.name + " · " + t.name, "people"); return { ok: true };
+    }
+    if (op === "cert.remove") { const c = certs.find((x) => x.id === String(body.id || "")); if (!c) return fail("That's gone.", 404); await hubPut(env, "certs", certs.filter((x) => x !== c)); await audit(env, user, "Took back a training pass", c.name, "people"); return { ok: true }; }
+  }
+  // ---- awards ----
+  if (op.startsWith("award.")) {
+    if (!can("awards")) return no();
+    const aw = await hubGet(env, "awards"), given = await hubGet(env, "awardsGiven");
+    if (op === "award.save") {
+      const name = hubT(body.name, 50); if (!name) return fail("Give the award a name.");
+      const v = { name, desc: hubT(body.desc, 300), icon: AWARD_ICONS.includes(body.icon) ? body.icon : "medal" };
+      const a = body.id ? aw.find((x) => x.id === String(body.id)) : null; if (body.id && !a) return fail("That award is gone.", 404);
+      if (a) Object.assign(a, v); else { if (aw.length >= 40) return fail("Too many awards."); aw.push({ id: hubId("aw"), ...v }); }
+      await hubPut(env, "awards", aw); await audit(env, user, body.id ? "Edited an award" : "Added an award", name, "people"); return { ok: true };
+    }
+    if (op === "award.remove") { const a = aw.find((x) => x.id === String(body.id || "")); if (!a) return fail("That award is gone.", 404); await hubPut(env, "awards", aw.filter((x) => x !== a)); await hubPut(env, "awardsGiven", given.filter((g) => g.aid !== a.id)); await audit(env, user, "Removed an award", a.name, "people"); return { ok: true }; }
+    if (op === "award.give") {
+      const a = aw.find((x) => x.id === String(body.aid || "")), w = who(); if (!a) return fail("Pick an award."); if (!w) return fail("Pick a member.");
+      given.unshift({ id: hubId("g"), aid: a.id, ...w, reason: hubT(body.reason, 300), by: me.name, at: new Date().toISOString() });
+      await hubPut(env, "awardsGiven", given.slice(0, 3000)); await audit(env, user, "Gave an award", w.name + " · " + a.name, "people");
+      if (body.post) later((async () => { const ch = (await getFeeds(env)).announcements; if (ch) await hubPost(env, ch, box(0xb45309, [TXT("## 🏅 " + md(a.name)), TXT("Awarded to **" + md(w.name) + "**" + (isId(w.uid) ? " (<@" + w.uid + ">)" : "") + (body.reason ? "\n> " + md(hubT(body.reason, 300)) : ""))])); })());
+      return { ok: true };
+    }
+    if (op === "award.revoke") { const g = given.find((x) => x.id === String(body.id || "")); if (!g) return fail("That's gone.", 404); await hubPut(env, "awardsGiven", given.filter((x) => x !== g)); await audit(env, user, "Took back an award", g.name, "people"); return { ok: true }; }
+  }
+  // ---- leave of absence ----
+  if (op === "leave.request") {
+    if (!isDay(body.from) || !isDay(body.to)) return fail("Pick the first and last day.");
+    if (body.to < body.from) return fail("The last day can't be before the first.");
+    if ((Date.parse(body.to) - Date.parse(body.from)) / 864e5 > 90) return fail("Leave can be 90 days at most. Talk to Command for longer.");
+    if (body.to < new Date().toISOString().slice(0, 10)) return fail("That leave is already over.");
+    const list = await hubGet(env, "leave");
+    if (list.filter((l) => l.uid === me.uid && l.status === "pending").length >= 2) return fail("You already have leave waiting for a decision.");
+    const l = { id: hubId("l"), ...me, from: body.from, to: body.to, reason: hubT(body.reason, 400), status: "pending", at: new Date().toISOString() };
+    list.unshift(l); await hubPut(env, "leave", list.slice(0, 1000)); await audit(env, user, "Asked for leave", l.from + " to " + l.to, "people");
+    return { ok: true };
+  }
+  if (op === "leave.cancel" || op === "leave.decide") {
+    const list = await hubGet(env, "leave"), l = list.find((x) => x.id === String(body.id || "")); if (!l) return fail("That leave is gone.", 404);
+    if (op === "leave.cancel") { if (l.uid !== me.uid) return no(); await hubPut(env, "leave", list.filter((x) => x !== l)); return { ok: true }; }
+    if (!can("members")) return no();
+    const st = ["approved", "denied", "pending"].includes(body.status) ? body.status : ""; if (!st) return fail("Pick approve or deny.");
+    l.status = st; l.decidedBy = st === "pending" ? null : me.name; l.note = hubT(body.note, 300);
+    await hubPut(env, "leave", list); await audit(env, user, st === "approved" ? "Approved leave" : st === "denied" ? "Denied leave" : "Reopened leave", l.name + " · " + l.from + " to " + l.to, "people");
+    if (st !== "pending" && isId(l.uid)) later((async () => { const c = await discord(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: l.uid }) }); if (!c.ok) return; const ch = await c.json(); await discord(env, `/channels/${ch.id}/messages`, { method: "POST", body: JSON.stringify(box(st === "approved" ? 0x15803d : 0xb91c1c, [TXT("## United Security · leave " + (st === "approved" ? "approved" : "not approved")), TXT("Your leave from **" + l.from + "** to **" + l.to + "** was " + (st === "approved" ? "approved. Enjoy your time off." : "not approved.") + (l.note ? "\n\n**Reader note:**\n> " + md(l.note) : ""))])) }); })());
+    return { ok: true };
+  }
+  // ---- announcements ----
+  if (op === "ann.save" || op === "ann.remove") {
+    if (!can("announcements")) return no();
+    const list = await hubGet(env, "announcements");
+    if (op === "ann.remove") { const a = list.find((x) => x.id === String(body.id || "")); if (!a) return fail("That announcement is gone.", 404); await hubPut(env, "announcements", list.filter((x) => x !== a)); await audit(env, user, "Removed an announcement", a.title, "content"); return { ok: true }; }
+    const title = hubT(body.title, 100), text = String(body.body || "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 3000);
+    if (!title || !text) return fail("Give it a title and some words.");
+    let a = body.id ? list.find((x) => x.id === String(body.id)) : null; if (body.id && !a) return fail("That announcement is gone.", 404);
+    if (a) Object.assign(a, { title, body: text, pinned: body.pinned === true, edited: new Date().toISOString() });
+    else { a = { id: hubId("an"), title, body: text, pinned: body.pinned === true, by: me.name, at: new Date().toISOString() }; list.unshift(a); }
+    await hubPut(env, "announcements", list.slice(0, 200)); await audit(env, user, body.id ? "Edited an announcement" : "Posted an announcement", title, "content");
+    if (!body.id && body.post) later((async () => { const ch = (await getFeeds(env)).announcements; if (!ch) return; const p = box(0x111827, [TXT("## 📣 " + md(title)), TXT(md(text)), TXT("-# Posted by " + md(me.name) + (body.ping ? "\n<@&" + MERCENARY_ROLE + ">" : ""))], ["Read on the site", SITE_URL + "/announcements"]); if (body.ping) p.allowed_mentions = { parse: [], roles: [MERCENARY_ROLE] }; await hubPost(env, ch, p); })());
+    return { ok: true };
+  }
+  // ---- undo bin ----
+  if (op === "trash.restore") {
+    const list = await hubGet(env, "trash"), t = list.find((x) => x.id === String(body.id || "")); if (!t) return fail("That's no longer in the bin.", 404);
+    let note = ""; const extra = {};
+    if (t.type === "record") {
+      if (!can("records")) return no();
+      const recs = await getRecords(env); if (!recs.some((r) => r.id === t.data.id)) recs.push(t.data); await env.USEC.put("records", JSON.stringify(recs));
+    } else if (t.type === "member") {
+      if (!can("members")) return no();
+      const d = t.data || {};
+      if (d.discordId && (d.roles || []).length) {
+        const mr = await discord(env, `/guilds/${GUILD_ID}/members/${d.discordId}`);
+        if (mr.status === 404) note = "They've left the USEC Discord, so their roles couldn't be given back.";
+        else if (!mr.ok) return fail("Couldn't look them up in Discord (" + mr.status + ").", 502);
+        else {
+          const m = await mr.json(), roles = [...new Set([...(m.roles || []), ...d.roles])];
+          const pr = await discord(env, `/guilds/${GUILD_ID}/members/${d.discordId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
+          if (!pr.ok) return fail("Discord didn't give their roles back (" + pr.status + ").", 502);
+          note = "Gave back " + d.roles.length + (d.roles.length === 1 ? " role" : " roles") + " in Discord.";
+          if (countsAsMerc(roles) && !countsAsMerc(m.roles || [])) { const c = await env.USEC.get("mercCount:v3"); if (c != null) await env.USEC.put("mercCount:v3", String(Number(c) + 1)); }
+          ROLE_CACHE.delete(d.discordId);
+        }
+      }
+      for (const key of ["roster", "signins"]) { const row = (d.rows || {})[key]; if (!row) continue; const l = JSON.parse((await env.USEC.get(key)) || "[]"); if (!l.some((x) => x.discordId === row.discordId)) { l.push(row); await env.USEC.put(key, JSON.stringify(l)); } }
+    } else if (t.type === "contract" || t.type === "group") {
+      const key = t.type === "contract" ? "contracts" : "groups"; if (!can(t.type === "contract" ? "contracts" : "intel")) return no();
+      const l = JSON.parse((await env.USEC.get(key)) || "null") || (SEED[key] || []).slice();
+      if (!l.some((x) => JSON.stringify(x) === JSON.stringify(t.data))) l.push(t.data); await env.USEC.put(key, JSON.stringify(l));
+      extra[key] = l;
+    } else if (t.type === "handmember") {
+      if (!can("members")) return no();
+      const l = JSON.parse((await env.USEC.get("members")) || "[]"); l.push(t.data); await env.USEC.put("members", JSON.stringify(l)); extra.members = l;
+    } else return fail("That can't be restored.");
+    await hubPut(env, "trash", list.filter((x) => x !== t));
+    await audit(env, user, "Restored " + ({ member: "a member", handmember: "a member", record: "a record", contract: "a contract", group: "a group" })[t.type], t.label, t.type === "contract" ? "operations" : t.type === "group" ? "intel" : "people");
+    return { ok: true, note, restored: { type: t.type, ...extra } };
+  }
+  return fail("Unknown action.");
 }
 
 // ---------- Slash commands ----------

@@ -240,6 +240,8 @@ html.navhide .sitehdr{transform:translateY(-100%);box-shadow:none}
 .mm-gc{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 7px;border-radius:999px;background:var(--soft);color:var(--text2);font-size:12px;letter-spacing:0}
 .mm-row{display:grid;grid-template-columns:48px minmax(0,1.3fr) minmax(170px,1fr) 180px auto;gap:12px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--border)}
 .mm-row:first-child{border-top:0}
+.mm-lrow{border-top:1px solid var(--border)}
+.ccard > .mm-lrow:first-child{border-top:0}
 .mm-av{position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:var(--soft)}
 .mm-dav{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:999px;border:2px solid var(--surface)}
 .mm-rbx{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -249,6 +251,92 @@ html.navhide .sitehdr{transform:translateY(-100%);box-shadow:none}
 .mm-rm{min-height:40px}
 @media (max-width:1100px){ .mm-row{grid-template-columns:48px minmax(0,1fr) minmax(0,1fr)} .mm-who{grid-column:2 / -1} .mm-rbx{grid-column:2} .mm-rank{grid-column:3} .mm-rm{grid-column:2 / -1;justify-self:start} }
 @media (max-width:640px){ .mm-row{grid-template-columns:44px minmax(0,1fr)} .mm-who,.mm-rbx,.mm-rank,.mm-rm{grid-column:2} .mm-av{width:44px;height:44px} .mm-bar > *{flex:1 1 100% !important} }
+/* Unit page and home dashboard */
+.utabs{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border-radius:999px;background:var(--soft);width:fit-content;max-width:100%;margin-bottom:28px}
+.u-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.u-form{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:24px}
+.u-fh{flex:1 1 100%;margin:0;font-size:18px;font-weight:700}
+.u-check{flex:1 1 100%;display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+.u-check input{width:18px;height:18px;accent-color:var(--text)}
+.u-btns{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px}
+.u-list{display:flex;flex-direction:column;gap:16px}
+.u-ann{display:flex;flex-direction:column;gap:12px}
+.u-annh{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.u-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px}
+.u-acts{display:inline-flex;flex-wrap:wrap;gap:6px}
+.u-sm{min-height:36px !important;padding:0 14px !important;font-size:13px !important}
+.u-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:36px 20px;border-radius:24px;border:1.5px dashed var(--border);color:var(--muted);text-align:center;margin-bottom:16px}
+.u-empty p{margin:0}
+.u-empty .ic{width:26px;height:26px;opacity:.7}
+.u-ev{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.u-date{flex:none;width:64px;height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;background:var(--soft)}
+.u-date span{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.u-date b{font-size:26px;line-height:1}
+.u-evr{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex:0 1 auto}
+.u-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:var(--soft)}
+.u-kind{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;background:var(--soft);font-size:12px;font-weight:700;white-space:nowrap}
+.u-past{margin-top:24px;padding:4px 20px;border-radius:20px;border:1px solid var(--border);background:var(--surface)}
+.u-past summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:600}
+.u-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.ccard > .u-row:first-child,.ccard > div:first-child > .u-row:first-child{border-top:0}
+.u-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:20px}
+.u-k{margin:0 0 8px;color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.u-big{margin:0 0 4px;font-family:Korataki,Michroma,sans-serif;font-size:34px;line-height:1.15}
+.u-shift[data-on="true"]{border-color:rgba(22,163,74,.5);box-shadow:0 0 0 3px rgba(22,163,74,.12)}
+.u-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.u-nums b{display:block;font-family:Korataki,Michroma,sans-serif;font-size:26px;font-weight:400}
+.u-nums span{color:var(--muted);font-size:13px}
+.u-chips{display:flex;flex-wrap:wrap;gap:8px}
+.u-chip{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border-radius:999px;background:var(--soft);font-size:14px;font-weight:600}
+.u-dot{width:8px;height:8px;border-radius:999px;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.2)}
+.u-h2{margin:36px 0 12px;font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
+.u-n{flex:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:var(--soft);font-size:13px;font-weight:700}
+.u-barw{flex:1 1 auto;height:10px;border-radius:999px;background:var(--soft);overflow:hidden;display:block}
+.u-barf{display:block;height:100%;border-radius:999px;background:var(--text)}
+.u-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}
+.u-tr{display:flex;flex-direction:column;gap:10px}
+.u-tr[data-mine="true"]{border-color:rgba(22,163,74,.45)}
+.u-pass{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;background:rgba(22,163,74,.14);color:#15803d;font-size:12px;font-weight:700}
+.t-dark .u-pass{color:#4ade80}
+.u-aw{display:flex;align-items:flex-start;gap:14px}
+.u-glyph{flex:none;width:52px;height:52px;display:inline-flex;align-items:center;justify-content:center;border-radius:16px;background:var(--soft);font-size:26px}
+.u-glyph-s{width:38px;height:38px;font-size:19px;border-radius:12px}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:16px;margin:0 0 20px}
+.dcard{display:flex;flex-direction:column;gap:6px;min-height:200px}
+.dcard[data-on="true"]{border-color:rgba(22,163,74,.5)}
+.dbig{margin:0;font-size:20px;font-weight:700}
+.dtitle{margin:0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.dfoot{margin-top:auto;padding-top:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.dlink{min-height:40px;padding:0;border:0;background:none;color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}
+.dlink:hover{text-decoration:underline}
+.dtr{margin:2px 0;font-size:14px}
+.dtr[data-done="true"]{color:var(--muted);text-decoration:line-through}
+.dtodo{margin:0 0 40px;padding:18px 22px}
+.dtodor{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 4px;border:0;border-top:1px solid var(--border);background:none;color:var(--text);font:500 15px Inter,sans-serif;text-align:left;cursor:pointer}
+.dtodor:first-of-type{border-top:0}
+.dtodor b{min-width:36px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:var(--text);color:var(--bg);font-size:14px}
+.dtodor span:nth-of-type(1){flex:1}
+.dtodor:hover{background:var(--soft)}
+.binc{margin-top:28px}
+@media (max-width:640px){ .utabs .ic{display:none} .utabs{border-radius:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%} .utabs button{justify-content:center;padding:0 8px !important;font-size:13px !important} .u-evr{align-items:flex-start;flex:1 1 100%} .u-nums b{font-size:20px} .u-row{flex-wrap:wrap} }
+.ab-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:14px}
+.ab-chain{display:flex;flex-direction:column;gap:16px}
+.ab-people{display:flex;flex-wrap:wrap;gap:10px}
+.ab-p{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--soft);font-size:14px}
+.ab-p > span:last-child{color:var(--muted);font-size:13px}
+.ab-ladder{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:10px}
+.ab-rung{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--border)}
+.ab-rung b{flex:1}
+.ab-rung > span:last-child{color:var(--muted);font-size:13px}
+/* Dark-mode pass: clearer selected chips, logo tiles that don't melt into the page, readable pills */
+.t-light{--chipOn:#FFFFFF}
+.t-dark{--chipOn:#3A3A3E}
+.t-dark img[src="/_blob/65868f515c67b40c0aa2bff1858a2b05"]{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
+.t-dark .u-kind,.t-dark .mm-gc,.t-dark .u-n{background:#2E2E31}
+.t-dark .u-shift[data-on="true"],.t-dark .dcard[data-on="true"]{border-color:rgba(74,222,128,.45);box-shadow:0 0 0 3px rgba(74,222,128,.10)}
+.t-dark .u-barf{background:#E5E5E3}
+.t-dark .u-empty{border-color:#38383C}
+.t-dark input[type="date"],.t-dark input[type="datetime-local"]{color-scheme:dark}
 </style>
 </helmet>
 <!--ICONS--><svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden"><symbol id="ic-verified" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12.00 2.00 L14.17 3.89 L17.00 3.34 L17.94 6.06 L20.66 7.00 L20.11 9.83 L22.00 12.00 L20.11 14.17 L20.66 17.00 L17.94 17.94 L17.00 20.66 L14.17 20.11 L12.00 22.00 L9.83 20.11 L7.00 20.66 L6.06 17.94 L3.34 17.00 L3.89 14.17 L2.00 12.00 L3.89 9.83 L3.34 7.00 L6.06 6.06 L7.00 3.34 L9.83 3.89Z M7.4 12.4 9 10.8l2.1 2.1 4.6-4.6 1.6 1.6-6.2 6.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol><symbol id="ic-approve" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10a4.5 4.5 0 0 1 4.5 4.5v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5Z M7.4 12.4 9 10.8l2.1 2.1 4.6-4.6 1.6 1.6-6.2 6.2Z"/></symbol><symbol id="ic-deny" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10a4.5 4.5 0 0 1 4.5 4.5v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5Z M8.3 9.9 9.9 8.3 12 10.4l2.1-2.1 1.6 1.6-2.1 2.1 2.1 2.1-1.6 1.6-2.1-2.1-2.1 2.1-1.6-1.6 2.1-2.1Z"/></symbol><symbol id="ic-help" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.2 -0.8)"><path d="M8.6 8.8a3.6 3.6 0 1 1 5.5 3.1c-1.2.7-2.1 1.4-2.1 2.9v.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="20" r="1.9"/></g></symbol><symbol id="ic-star" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 0.3)"><path d="M12.00 3.00 L14.41 9.28 L21.13 9.63 L15.90 13.87 L17.64 20.37 L12.00 16.70 L6.36 20.37 L8.10 13.87 L2.87 9.63 L9.59 9.28Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></g></symbol><symbol id="ic-territory" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 -0.16)"><path fill-rule="evenodd" d="M12 1.8a7.6 7.6 0 0 0-7.6 7.6c0 5.4 6.3 12.1 7 12.8a.8.8 0 0 0 1.2 0c.7-.7 7-7.4 7-12.8A7.6 7.6 0 0 0 12 1.8Zm0 4.6a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"/></g></symbol><symbol id="ic-map" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 -0.3)"><path d="M2.5 5.6 8.5 3v16l-6 2.6V5.6Z"/><path opacity=".45" d="M8.5 3l7 2.4v16L8.5 19V3Z"/><path d="M15.5 5.4 21.5 3v15.4l-6 3V5.4Z"/></g></symbol><symbol id="ic-link" viewBox="0 0 24 24" fill="currentColor"><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></g></symbol><symbol id="ic-attach" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.76 0)"><path d="M16.5 7.2 9.4 14.3a1.7 1.7 0 0 0 2.4 2.4l7.3-7.3a3.6 3.6 0 0 0-5.1-5.1l-7.6 7.6a5.4 5.4 0 0 0 7.6 7.6l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></symbol><symbol id="ic-settings" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0.5 0.76)"><path fill-rule="evenodd" d="M14.9 2.6a5.6 5.6 0 0 0-5.3 7.3l-6.4 6.4a2.3 2.3 0 0 0 3.2 3.2l6.4-6.4a5.6 5.6 0 0 0 7.2-6.7l-3.3 3.3-2.9-.6-.6-2.9 3.3-3.3a5.6 5.6 0 0 0-1.6-.3ZM5.2 17.7a1 1 0 1 1 1.4 1.4 1 1 0 0 1-1.4-1.4Z"/></g></symbol><symbol id="ic-threat" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 0.5)"><path fill-rule="evenodd" d="M12 2.6c-4.8 0-8.6 3.4-8.6 7.9 0 2.5 1.2 4.6 3 6v2.7c0 .7.6 1.2 1.2 1.2h8.8c.7 0 1.2-.6 1.2-1.2v-2.7c1.8-1.4 3-3.5 3-6 0-4.5-3.8-7.9-8.6-7.9ZM8.7 9.4a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Zm6.6 0a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM12 13.6l1.4 2.4h-2.8L12 13.6Zm-2.4 4h1v2h-1v-2Zm1.9 0h1v2h-1v-2Zm1.9 0h1v2h-1v-2Z"/></g></symbol><symbol id="ic-intel" viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 21c0-3.9 3.4-6.4 7.6-6.4s7.6 2.5 7.6 6.4H4.4Z"/><path opacity=".45" d="M8 11.9h8c0 2.6-1.8 4.2-4 4.2s-4-1.6-4-4.2Z"/><path d="M2.5 10.4c0-1.1 4.2-2.1 9.5-2.1s9.5 1 9.5 2.1-4.2 1.9-9.5 1.9-9.5-.8-9.5-1.9Z"/><path d="M6.6 9.4 8.1 4c.2-.8 1-1.2 1.8-.9l2.1.8 2.1-.8c.8-.3 1.6.1 1.8.9l1.5 5.4H6.6Z"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.34 -0.34)"><circle cx="10.2" cy="10.2" r="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="m14.6 14.6 5.6 5.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></g></symbol><symbol id="ic-bounty" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5.8 2.2h12.4c.9 0 1.6.7 1.6 1.6v16.4c0 .9-.7 1.6-1.6 1.6H5.8c-.9 0-1.6-.7-1.6-1.6V3.8c0-.9.7-1.6 1.6-1.6ZM7.2 4.8v2.2h9.6V4.8H7.2Zm4.8 4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Zm-4.2 9.6c0-2.3 1.9-3.8 4.2-3.8s4.2 1.5 4.2 3.8H7.8Z"/></symbol><symbol id="ic-target" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 1.6v5M12 17.4v5M1.6 12h5M17.4 12h5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2"/></symbol><symbol id="ic-ticket" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4.6 5h14.8c1.1 0 2.1.9 2.1 2.1v2.6a2.4 2.4 0 0 0 0 4.6v2.6c0 1.2-1 2.1-2.1 2.1H4.6c-1.1 0-2.1-.9-2.1-2.1v-2.6a2.4 2.4 0 0 0 0-4.6V7.1C2.5 5.9 3.5 5 4.6 5Zm10 2.2v2.4h1.4V7.2h-1.4Zm0 3.6v2.4h1.4v-2.4h-1.4Zm0 3.6v2.4h1.4v-2.4h-1.4Z"/></symbol><symbol id="ic-arrow" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0.16 0.06)"><path d="M3.5 10h9.2V5.4c0-.6.7-.9 1.1-.5l7.1 6.5c.3.3.3.8 0 1.1l-7.1 6.5c-.4.4-1.1.1-1.1-.5V14H3.5c-.6 0-1-.4-1-1v-2c0-.6.4-1 1-1Z"/></g></symbol><symbol id="ic-hq" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.24 0)"><path opacity=".45" d="M15 9.5h5.3c.7 0 1.2.5 1.2 1.2V21.5H15v-12Z"/><path fill-rule="evenodd" d="M4.2 2.5h9.6c.7 0 1.2.5 1.2 1.2v17.8H3V3.7c0-.7.5-1.2 1.2-1.2ZM5.6 5.2v2.2h2.2V5.2H5.6Zm4.6 0v2.2h2.2V5.2h-2.2Zm-4.6 4.2v2.2h2.2V9.4H5.6Zm4.6 0v2.2h2.2V9.4h-2.2Zm-4.6 4.2v2.2h2.2v-2.2H5.6Zm4.6 0v2.2h2.2v-2.2h-2.2ZM7.8 17.8v3.7h2.4v-3.7H7.8Z"/></g></symbol><symbol id="ic-operator" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.24 0.5)"><circle cx="9.5" cy="6.3" r="3.8"/><path d="M2.5 20.5c0-4.1 3.1-7 7-7 1.6 0 3 .5 4.2 1.3v5.7H2.5Z"/><path opacity=".45" d="M15 13.2v-1.1c0-.6.5-1.1 1.1-1.1h2.6c.6 0 1.1.5 1.1 1.1v1.1h1.1c.6 0 1.1.5 1.1 1.1v5.1c0 .6-.5 1.1-1.1 1.1h-7.4c-.6 0-1.1-.5-1.1-1.1v-5.1c0-.6.5-1.1 1.1-1.1H15Zm1.3 0h2.2v-.9h-2.2v.9Z"/></g></symbol><symbol id="ic-treasury" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0.76 0)"><path opacity=".45" d="M5 4h15a1.5 1.5 0 0 1 1.5 1.5v9h-2.5V8H5V4Z"/><path fill-rule="evenodd" d="M2.5 8h15A1.5 1.5 0 0 1 19 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 1 18.5v-9A1.5 1.5 0 0 1 2.5 8ZM10 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></g></symbol><symbol id="ic-inventory" viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 7.5 12 3l9.5 4.5L12 12 2.5 7.5Z"/><path d="M2.5 9.3 11.2 13.5V21L3.3 17.2a1.4 1.4 0 0 1-.8-1.3V9.3Z"/><path opacity=".45" d="M21.5 9.3 12.8 13.5V21l7.9-3.8c.5-.2.8-.7.8-1.3V9.3Z"/></symbol><symbol id="ic-handbook" viewBox="0 0 24 24" fill="currentColor"><path opacity=".45" d="M12.8 5.2c1.8-1.4 4.6-2 8.2-1.7.3 0 .5.3.5.6V18c0 .3-.3.6-.6.6-3.1-.3-5.8.3-8.1 1.9V5.2Z"/><path d="M11.2 5.2C9.4 3.8 6.6 3.2 3 3.5c-.3 0-.5.3-.5.6V18c0 .3.3.6.6.6 3.1-.3 5.8.3 8.1 1.9V5.2Z"/></symbol><symbol id="ic-promote" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 0.4)"><path d="m4.5 12.6 7.5-6.4 7.5 6.4v-4L12 2.2 4.5 8.6v4Z"/><path opacity=".45" d="m4.5 21 7.5-6.4 7.5 6.4v-4L12 10.6 4.5 17v4Z"/></g></symbol><symbol id="ic-announce" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.5 -0.76)"><path d="M3.5 9h3.8L16 4.2c.7-.4 1.5.1 1.5.9v13.8c0 .8-.8 1.3-1.5.9L7.3 15H3.5c-.6 0-1-.4-1-1v-4c0-.6.4-1 1-1Z"/><path opacity=".45" d="M7.4 15.2 9 20.4c.2.6-.3 1.1-.9 1.1H6.9c-.5 0-.9-.3-1-.7L4.3 15.2h3.1Z"/><path d="M20 9.2a3.6 3.6 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></g></symbol><symbol id="ic-shield" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 1.8 3.8 5v6.1c0 5.2 3.5 9.6 8.2 11.1 4.7-1.5 8.2-5.9 8.2-11.1V5L12 1.8Zm0 4.6-4.8 3.9v3.1L12 9.5l4.8 3.9v-3.1L12 6.4Z"/></symbol><symbol id="ic-comment" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 -0.4)"><path d="M5 3.5h14c1.4 0 2.5 1.1 2.5 2.5v8.5c0 1.4-1.1 2.5-2.5 2.5h-6.8L7 21.1c-.5.4-1.2 0-1.2-.6V17H5c-1.4 0-2.5-1.1-2.5-2.5V6c0-1.4 1.1-2.5 2.5-2.5Z"/></g></symbol><symbol id="ic-image" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5 3h14a2.5 2.5 0 0 1 2.5 2.5v13A2.5 2.5 0 0 1 19 21H5a2.5 2.5 0 0 1-2.5-2.5v-13A2.5 2.5 0 0 1 5 3Zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 18.5h14l-4.6-6.3c-.4-.5-1.1-.5-1.5 0l-2.8 3.8-1.6-1.9c-.4-.5-1.1-.4-1.5 0L5 18.5Z"/></symbol></svg><!--/ICONS-->
@@ -427,6 +515,23 @@ Continue with Discord
 </section>
 </sc-if>
 
+<sc-if value="{{ fAbout }}" hint-placeholder-val="{{ false }}">
+<p class="fkick">United Security · Oceanpoint Roleplay</p>
+<h1 class="fh1" style="font-size: clamp(36px, 5.4vw, 64px)">About USEC</h1>
+<p style="margin: 0 0 40px; max-width: 640px; color: var(--muted); font-size: 18px">Who runs United Security, how the ranks work and how people get in. Everything on this page updates by itself as the roster changes.</p>
+<div class="ab-nums"><sc-for list="{{ abNums }}" as="n" hint-placeholder-count="4"><div class="fcard" style="padding: 22px 24px"><p style="margin: 0; font-family: Korataki, Michroma, sans-serif; font-size: 34px">{{ n.value }}</p><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">{{ n.label }}</p></div></sc-for></div>
+<h2 class="fh2" style="margin-top: 72px">Chain of command</h2>
+<div class="ab-chain"><sc-for list="{{ abChain }}" as="t" hint-placeholder-count="3"><section class="fcard ab-tier"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px"><h3 style="margin: 0; font-size: 20px; font-weight: 700">{{ t.title }}</h3><span style="color: var(--muted); font-size: 14px">{{ t.count }}</span></div><p style="margin: 4px 0 14px; color: var(--muted); font-size: 14px">{{ t.blurb }}</p>
+<sc-if value="{{ t.showPeople }}" hint-placeholder-val="{{ true }}"><div class="ab-people"><sc-for list="{{ t.people }}" as="m" hint-placeholder-count="3"><span class="ab-p"><span class="{{ m.icon }}" aria-hidden="true"></span><b>{{ m.name }}</b><span>{{ m.rank }}</span></span></sc-for></div></sc-if>
+<sc-if value="{{ t.noPeople }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted)">No one at these ranks right now.</p></sc-if>
+</section></sc-for></div>
+<h2 class="fh2" style="margin-top: 72px">The ranks</h2>
+<div class="ab-ladder"><sc-for list="{{ abLadder }}" as="r" hint-placeholder-count="8"><div class="ab-rung"><span class="{{ r.icon }}" aria-hidden="true"></span><b>{{ r.rank }}</b><span>{{ r.n }}</span></div></sc-for></div>
+<p style="margin: 16px 0 0; max-width: 640px; color: var(--muted)">Everyone starts as a Private. Promotions come from Command, based on activity, trainings passed and how you carry yourself on deployments.</p>
+<h2 class="fh2" style="margin-top: 72px">How to join</h2>
+<div class="fgrid3"><sc-for list="{{ abSteps }}" as="x" hint-placeholder-count="3"><div class="fcard"><span class="fnum">{{ x.n }}</span><h3 style="margin: 18px 0 8px; font-size: 19px; font-weight: 700">{{ x.title }}</h3><p style="margin: 0; color: var(--muted)">{{ x.text }}</p></div></sc-for></div>
+<div class="fphero" style="margin-top: 72px"><div style="flex: 1 1 340px"><h2 style="margin: 0 0 8px; font-size: clamp(26px, 3vw, 36px); font-weight: 700">Questions?</h2><p style="margin: 0; opacity: .75">Open a ticket in the USEC Discord and someone from Command will help.</p></div><div style="display: flex; flex-wrap: wrap; gap: 10px"><a class="fbtn-inv" href="{{ fTicketUrl }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; text-decoration: none">Open a ticket ↗</a><button type="button" class="fbtn-inv" onClick="{{ abApply }}">Apply to join</button></div></div>
+</sc-if>
 <sc-if value="{{ fDb }}" hint-placeholder-val="{{ false }}">
 <div style="max-width: 760px">
 <p class="fkick">United Security</p>
@@ -636,6 +741,24 @@ Continue with Discord
 </div>
 </section>
 </sc-if>
+<div class="dash">
+<section class="ccard dcard" data-on="{{ dOnShift }}"><p class="u-k">Your shift</p><p class="dbig">{{ dShiftLine }}</p><sc-if value="{{ dOnLeave }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted); font-size: 14px">You're on approved leave.</p></sc-if><div class="dfoot"><button type="button" class="pb" style="padding: 0 20px" onClick="{{ dShiftGo }}">{{ dShiftBtn }}</button><button type="button" class="dlink" onClick="{{ goActivity }}">Activity →</button></div></section>
+<section class="ccard dcard"><p class="u-k">Next up</p>
+<sc-if value="{{ dHasEv }}" hint-placeholder-val="{{ true }}"><p class="dtitle">{{ dEv.title }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ dEv.time }} · <b style="color: var(--text)">{{ dEv.rel }}</b></p><div class="u-seg" role="group" aria-label="Your RSVP" style="margin-top: 12px"><sc-for list="{{ dEv.rsvp }}" as="r" hint-placeholder-count="3"><button type="button" aria-pressed="{{ r.on }}" onClick="{{ r.go }}" style="{{ r.style }}">{{ r.label }}</button></sc-for></div></sc-if>
+<sc-if value="{{ dNoEv }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted)">Nothing scheduled yet.</p></sc-if>
+<div class="dfoot"><button type="button" class="dlink" onClick="{{ goEvents }}">All events →</button></div></section>
+<section class="ccard dcard"><p class="u-k">From Command</p>
+<sc-if value="{{ dHasAnn }}" hint-placeholder-val="{{ true }}"><p class="dtitle">{{ dAnn.title }}</p><p style="margin: 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere">{{ dAnnSnip }}</p><p style="margin: 8px 0 0; color: var(--muted); font-size: 13px">{{ dAnn.by }} · {{ dAnnWhen }}</p></sc-if>
+<sc-if value="{{ dNoAnn }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted)">No announcements yet.</p></sc-if>
+<div class="dfoot"><button type="button" class="dlink" onClick="{{ goAnn }}">Announcements →</button></div></section>
+<section class="ccard dcard"><p class="u-k">Your next rank</p>
+<sc-if value="{{ dPrHas }}" hint-placeholder-val="{{ true }}"><p class="dtitle">{{ dPrNext }}</p><div class="u-barw" style="margin: 4px 0 6px"><span class="u-barf" style="{{ dPrBar }}"></span></div><p style="margin: 0 0 8px; color: var(--muted); font-size: 13px">{{ dPrCount }}</p><sc-for list="{{ dPrList }}" as="t" hint-placeholder-count="2"><p class="dtr" data-done="{{ t.done }}"><span aria-hidden="true">{{ t.mark }}</span> {{ t.name }}</p></sc-for></sc-if>
+<sc-if value="{{ dPrNone }}" hint-placeholder-val="{{ false }}"><p class="dtitle">{{ dPrNext }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">No trainings are set for this rank. Keep up your shifts and Command will notice.</p></sc-if>
+<sc-if value="{{ dPrTop }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted)">You're at the top of the ladder.</p></sc-if>
+<div class="dfoot"><button type="button" class="dlink" onClick="{{ goTrainings }}">Trainings →</button></div></section>
+</div>
+<sc-if value="{{ dHasTodo }}" hint-placeholder-val="{{ true }}"><section class="ccard dtodo"><p class="u-k">Needs your attention</p><sc-for list="{{ dTodo }}" as="t" hint-placeholder-count="3"><button type="button" class="dtodor" onClick="{{ t.go }}"><b>{{ t.n }}</b><span>{{ t.label }}</span><span aria-hidden="true">→</span></button></sc-for></section></sc-if>
+<sc-if value="{{ dHasRecs }}" hint-placeholder-val="{{ true }}"><section style="margin: 0 0 56px"><div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px"><h2 style="margin: 0; font-size: 22px; font-weight: 700">Latest records</h2><sc-if value="{{ dCanRecords }}" hint-placeholder-val="{{ true }}"><button type="button" class="dlink" onClick="{{ goRecords }}">All records →</button></sc-if></div><sc-for list="{{ dRecs }}" as="r" hint-placeholder-count="3"><div class="u-row" style="border-top: 1px solid var(--border)"><span class="u-kind">{{ r.action }}</span><span style="flex: 1; min-width: 0"><b>{{ r.member }}</b> · {{ r.description }}</span><span style="color: var(--muted); font-size: 13px">{{ r.when }}</span></div></sc-for></section></sc-if>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 48px 40px">
 <section>
 <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px"><h2 style="margin: 0; font-size: 22px; font-weight: 700">Recent contracts</h2><button onClick="{{ goContracts }}" style="min-height: 40px; border: 0; background: transparent; color: var(--muted); font: 600 14px Inter, sans-serif; cursor: pointer">See all</button></div>
@@ -678,6 +801,153 @@ Continue with Discord
 </section>
 </sc-for>
 </div>
+</sc-if>
+
+<sc-if value="{{ pUnit }}" hint-placeholder-val="{{ false }}">
+<h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Unit</h1>
+<p style="margin: 0 0 24px; max-width: 600px; color: var(--muted); font-size: 18px">What's going on in USEC: news from Command, what's coming up, who's on shift, trainings, awards and time off.</p>
+<div class="utabs" role="tablist" aria-label="Unit sections"><sc-for list="{{ utTabs }}" as="t" hint-placeholder-count="6"><button role="tab" aria-selected="{{ t.on }}" onClick="{{ t.go }}" style="{{ t.style }}"><svg class="ic" aria-hidden="true"><use href="{{ t.icon }}"/></svg>{{ t.label }}</button></sc-for></div>
+
+<sc-if value="{{ utAnn }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ canAnn }}" hint-placeholder-val="{{ true }}"><div class="u-bar"><button type="button" class="pb" style="padding: 0 20px" onClick="{{ annToggle }}"><svg class="ic" aria-hidden="true"><use href="#ic-announce"/></svg>New announcement</button></div></sc-if>
+<sc-if value="{{ annOpen }}" hint-placeholder-val="{{ false }}"><form class="ccard u-form" onSubmit="{{ annSave }}">
+<h2 class="u-fh">{{ annFormTitle }}</h2>
+<label class="lb" style="flex: 1 1 100%">Title<input class="f" name="title" required maxlength="100" value="{{ annF.title }}"></label>
+<label class="lb" style="flex: 1 1 100%">Message<textarea class="f" name="body" required maxlength="3000" rows="4" style="padding-top: 12px">{{ annF.body }}</textarea></label>
+<label class="u-check"><input type="checkbox" name="pinned" checked="{{ annPinChecked }}"> Pin to the top</label>
+<label class="u-check"><input type="checkbox" name="post"> Post it in Discord too</label>
+<label class="u-check"><input type="checkbox" name="ping"> Ping @United Security Mercenary</label>
+<div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Save</button><button type="button" class="gb" onClick="{{ annToggle }}">Cancel</button></div>
+</form></sc-if>
+<sc-if value="{{ annNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-announce"/></svg><p>No announcements yet.</p><sc-if value="{{ canAnn }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb" onClick="{{ annToggle }}">Post the first one</button></sc-if></div></sc-if>
+<div class="u-list"><sc-for list="{{ annRows }}" as="a" hint-placeholder-count="2"><article class="ccard u-ann">
+<div class="u-annh"><h2 style="margin: 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere">{{ a.title }}</h2><sc-if value="{{ a.pinned }}" hint-placeholder-val="{{ false }}"><span style="{{ a.pinnedS }}">Pinned</span></sc-if></div>
+<p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6">{{ a.body }}</p>
+<div class="u-meta"><span>{{ a.by }} · {{ a.when }}</span><sc-if value="{{ canAnn }}" hint-placeholder-val="{{ true }}"><span class="u-acts"><button type="button" class="gb u-sm" onClick="{{ a.edit }}" aria-label="{{ a.lEdit }}">Edit</button><button type="button" class="gb u-sm" onClick="{{ a.remove }}" aria-label="{{ a.lRemove }}">Remove</button></span></sc-if></div>
+</article></sc-for></div>
+</sc-if>
+
+<sc-if value="{{ utEv }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><div class="u-bar"><button type="button" class="pb" style="padding: 0 20px" onClick="{{ evToggle }}"><svg class="ic" aria-hidden="true"><use href="#ic-map"/></svg>Schedule an event</button></div></sc-if>
+<sc-if value="{{ evOpen }}" hint-placeholder-val="{{ false }}"><form class="ccard u-form" onSubmit="{{ evSave }}">
+<h2 class="u-fh">{{ evFormTitle }}</h2>
+<label class="lb" style="flex: 2 1 260px">Name<input class="f" name="title" required maxlength="80" value="{{ evF.title }}" placeholder="e.g. Convoy escort training"></label>
+<label class="lb" style="flex: 1 1 160px">Kind<select class="f" name="kind"><sc-for list="{{ evKinds }}" as="k" hint-placeholder-count="5"><option selected="{{ k.sel }}">{{ k.k }}</option></sc-for></select></label>
+<label class="lb" style="flex: 1 1 220px">Date and time<input class="f" type="datetime-local" name="start" required value="{{ evF.startL }}"></label>
+<label class="lb" style="flex: 1 1 220px">Where<input class="f" name="where" maxlength="80" value="{{ evF.where }}" placeholder="Optional"></label>
+<label class="lb" style="flex: 1 1 100%">Details<textarea class="f" name="desc" maxlength="800" rows="3" style="padding-top: 12px" placeholder="Optional">{{ evF.desc }}</textarea></label>
+<label class="u-check"><input type="checkbox" name="ping" checked="{{ evPingChecked }}"> Ping @United Security Mercenary in Discord (and an hour before it starts)</label>
+<div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Save</button><button type="button" class="gb" onClick="{{ evToggle }}">Cancel</button></div>
+</form></sc-if>
+<sc-if value="{{ evNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-map"/></svg><p>Nothing scheduled yet.</p><sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb" onClick="{{ evToggle }}">Schedule one</button></sc-if></div></sc-if>
+<div class="u-list"><sc-for list="{{ evUp }}" as="e" hint-placeholder-count="3"><article class="ccard u-ev">
+<div class="u-date" aria-hidden="true"><span>{{ e.mon }}</span><b>{{ e.day }}</b></div>
+<div style="min-width: 0; flex: 1 1 260px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px"><h2 style="margin: 0; font-size: 19px; font-weight: 700; overflow-wrap: anywhere">{{ e.title }}</h2><span class="u-kind">{{ e.kind }}</span></div>
+<p style="margin: 0; color: var(--muted); font-size: 14px">{{ e.time }} · <b style="color: var(--text)">{{ e.rel }}</b><sc-if value="{{ e.hasWhere }}" hint-placeholder-val="{{ true }}"> · {{ e.where }}</sc-if></p>
+<sc-if value="{{ e.hasDesc }}" hint-placeholder-val="{{ true }}"><p style="margin: 8px 0 0; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere">{{ e.desc }}</p></sc-if>
+<p style="margin: 10px 0 0; font-size: 13px; color: var(--muted)">{{ e.counts }}<sc-if value="{{ e.hasGoing }}" hint-placeholder-val="{{ true }}"> · {{ e.goingNames }}</sc-if></p>
+</div>
+<div class="u-evr"><div role="group" aria-label="Your RSVP" class="u-seg"><sc-for list="{{ e.rsvp }}" as="r" hint-placeholder-count="3"><button type="button" aria-pressed="{{ r.on }}" onClick="{{ r.go }}" style="{{ r.style }}">{{ r.label }}</button></sc-for></div>
+<sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><span class="u-acts"><button type="button" class="gb u-sm" onClick="{{ e.edit }}" aria-label="{{ e.lEdit }}">Edit</button><button type="button" class="gb u-sm" onClick="{{ e.remove }}" aria-label="{{ e.lRemove }}">Remove</button></span></sc-if></div>
+</article></sc-for></div>
+<sc-if value="{{ hasEvPast }}" hint-placeholder-val="{{ false }}"><details class="u-past"><summary>Past events</summary><sc-for list="{{ evPast }}" as="e" hint-placeholder-count="2"><div class="u-row"><span style="flex: 1; min-width: 0"><b>{{ e.title }}</b> <span style="color: var(--muted)">· {{ e.kind }} · {{ e.mon }} {{ e.day }}</span></span><span style="color: var(--muted); font-size: 13px">{{ e.counts }}</span></div></sc-for></details></sc-if>
+</sc-if>
+
+<sc-if value="{{ utAct }}" hint-placeholder-val="{{ false }}">
+<div class="u-grid2">
+<section class="ccard u-shift" data-on="{{ onShift }}">
+<p class="u-k">Your shift</p>
+<sc-if value="{{ onShift }}" hint-placeholder-val="{{ false }}"><p class="u-big">{{ shiftFor }}</p><p style="margin: 0 0 18px; color: var(--muted)">{{ shiftSince }} · it ends by itself after 12 hours</p><button type="button" class="pb" style="padding: 0 24px" onClick="{{ stopShift }}">End shift</button></sc-if>
+<sc-if value="{{ offShift }}" hint-placeholder-val="{{ true }}"><p class="u-big">Off shift</p><p style="margin: 0 0 18px; color: var(--muted)">Start a shift when you get on ERLC with USEC, and end it when you leave.</p><button type="button" class="pb" style="padding: 0 24px" onClick="{{ startShift }}">Start shift</button></sc-if>
+</section>
+<section class="ccard"><p class="u-k">Your time</p><div class="u-nums"><div><b>{{ myWeek }}</b><span>last 7 days</span></div><div><b>{{ myMonth }}</b><span>last 30 days</span></div><div><b>{{ myShiftsN }}</b><span>shifts in 30 days</span></div></div>
+<sc-if value="{{ hasOnDuty }}" hint-placeholder-val="{{ true }}"><p class="u-k" style="margin-top: 18px">On shift now</p><div class="u-chips"><sc-for list="{{ onDuty }}" as="d" hint-placeholder-count="2"><span class="u-chip"><i class="u-dot"></i>{{ d.name }} · {{ d.since }}</span></sc-for></div></sc-if></section>
+</div>
+<h2 class="u-h2">Top this week</h2>
+<sc-if value="{{ boardNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-target"/></svg><p>No shifts in the last 7 days. Be the first.</p></div></sc-if>
+<div class="ccard" style="padding: 8px 22px"><sc-for list="{{ board }}" as="b" hint-placeholder-count="4"><div class="u-row"><span class="u-n">{{ b.n }}</span><span style="flex: 0 1 180px; min-width: 0; font-weight: 600; overflow-wrap: anywhere">{{ b.name }}</span><span class="u-barw"><span class="u-barf" style="{{ b.bar }}"></span></span><b style="flex: none; width: 52px; text-align: right">{{ b.h }}</b></div></sc-for></div>
+<sc-if value="{{ canAct }}" hint-placeholder-val="{{ true }}">
+<div class="u-grid2" style="margin-top: 32px">
+<section><h2 class="u-h2" style="margin-top: 0">Quiet for 14 days <span class="mm-gc">{{ inactiveN }}</span></h2><p style="margin: -6px 0 12px; color: var(--muted); font-size: 14px">No shift in two weeks. People on approved leave aren't listed.</p>
+<sc-if value="{{ hasInactive }}" hint-placeholder-val="{{ true }}"><div class="ccard" style="padding: 4px 20px"><sc-for list="{{ inactive }}" as="m" hint-placeholder-count="3"><div class="u-row"><span style="flex: 1; min-width: 0"><b>{{ m.name }}</b> <span style="color: var(--muted)">· {{ m.rank }}</span></span><span style="color: var(--muted); font-size: 13px">{{ m.last }}</span></div></sc-for><sc-if value="{{ inMore }}" hint-placeholder-val="{{ true }}"><div class="u-row"><button type="button" class="dlink" onClick="{{ inToggle }}">{{ inMoreLabel }}</button></div></sc-if></div></sc-if>
+<sc-if value="{{ noInactive }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><p>Everyone has been on shift in the last two weeks.</p></div></sc-if></section>
+<section><h2 class="u-h2" style="margin-top: 0">Log a shift by hand</h2>
+<form class="ccard u-form" style="margin: 0" onSubmit="{{ logShift }}">
+<label class="lb" style="flex: 1 1 100%">Member<select class="f" name="member" required><sc-for list="{{ memOpts }}" as="m" hint-placeholder-count="4"><option value="{{ m.v }}">{{ m.label }}</option></sc-for></select></label>
+<label class="lb" style="flex: 1 1 150px">Date<input class="f" type="date" name="date" required value="{{ actToday }}"></label>
+<label class="lb" style="flex: 1 1 120px">Minutes<input class="f" type="number" name="minutes" min="1" max="720" required placeholder="90"></label>
+<label class="lb" style="flex: 1 1 100%">Note<input class="f" name="note" maxlength="120" placeholder="Optional"></label>
+<div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Log shift</button></div>
+</form></section>
+</div>
+<sc-if value="{{ hasRecentShifts }}" hint-placeholder-val="{{ true }}"><h2 class="u-h2">Recent shifts</h2><div class="ccard" style="padding: 4px 20px"><sc-for list="{{ recentShifts }}" as="x" hint-placeholder-count="3"><div class="u-row"><span style="flex: 1; min-width: 0"><b>{{ x.name }}</b> <span style="color: var(--muted)">· {{ x.when }} · {{ x.note }}</span></span><b>{{ x.dur }}</b><button type="button" class="gb u-sm" onClick="{{ x.remove }}" aria-label="{{ x.lRemove }}">Remove</button></div></sc-for></div></sc-if>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ utTr }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ trNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-handbook"/></svg><p>No trainings set up yet.</p></div></sc-if>
+<div class="u-cards"><sc-for list="{{ trRows }}" as="t" hint-placeholder-count="3"><article class="ccard u-tr" data-mine="{{ t.mine }}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><sc-if value="{{ t.hasRank }}" hint-placeholder-val="{{ true }}"><span class="u-kind">{{ t.rankLabel }}</span></sc-if><sc-if value="{{ t.mine }}" hint-placeholder-val="{{ false }}"><span class="u-pass">✓ You passed</span></sc-if></div>
+<h2 style="margin: 0; font-size: 19px; font-weight: 700">{{ t.name }}</h2>
+<sc-if value="{{ t.hasDesc }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; color: var(--muted); font-size: 15px">{{ t.desc }}</p></sc-if>
+<div class="u-meta"><button type="button" class="gb u-sm" onClick="{{ t.toggle }}" aria-expanded="{{ t.openAttr }}">{{ t.toggleLabel }} · {{ t.passedN }}</button><sc-if value="{{ canTr }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb u-sm" onClick="{{ t.remove }}" aria-label="{{ t.lRemove }}">Remove</button></sc-if></div>
+<sc-if value="{{ t.open }}" hint-placeholder-val="{{ false }}"><div><sc-if value="{{ t.whoNone }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted); font-size: 14px">No one yet.</p></sc-if><sc-for list="{{ t.who }}" as="c" hint-placeholder-count="2"><div class="u-row"><span style="flex: 1; min-width: 0"><b>{{ c.name }}</b> <span style="color: var(--muted)">· {{ c.when }}</span></span><sc-if value="{{ canTr }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb u-sm" onClick="{{ c.remove }}" aria-label="{{ c.lRemove }}">Take back</button></sc-if></div></sc-for></div></sc-if>
+</article></sc-for></div>
+<sc-if value="{{ canTr }}" hint-placeholder-val="{{ true }}"><div class="u-grid2" style="margin-top: 32px">
+<form class="ccard u-form" style="margin: 0" onSubmit="{{ trPass }}"><h2 class="u-fh">Mark a training passed</h2>
+<label class="lb" style="flex: 1 1 100%">Training<select class="f" name="tid" required><sc-for list="{{ trOpts }}" as="t" hint-placeholder-count="3"><option value="{{ t.v }}">{{ t.label }}</option></sc-for></select></label>
+<label class="lb" style="flex: 1 1 100%">Member<select class="f" name="member" required><sc-for list="{{ memOpts }}" as="m" hint-placeholder-count="4"><option value="{{ m.v }}">{{ m.label }}</option></sc-for></select></label>
+<div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Mark passed</button></div></form>
+<form class="ccard u-form" style="margin: 0" onSubmit="{{ trAdd }}"><h2 class="u-fh">Add a training</h2>
+<label class="lb" style="flex: 1 1 100%">Name<input class="f" name="name" required maxlength="60" placeholder="e.g. Convoy escort"></label>
+<label class="lb" style="flex: 1 1 100%">What it covers<input class="f" name="desc" maxlength="400" placeholder="Optional"></label>
+<label class="lb" style="flex: 1 1 100%">Rank<select class="f" name="rank"><sc-for list="{{ rankOptsH }}" as="r" hint-placeholder-count="4"><option value="{{ r.v }}">{{ r.label }}</option></sc-for></select></label>
+<div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Add training</button></div></form>
+</div></sc-if>
+</sc-if>
+
+<sc-if value="{{ utAw }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ awNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-star"/></svg><p>No awards created yet.</p></div></sc-if>
+<div class="u-cards"><sc-for list="{{ awRows }}" as="a" hint-placeholder-count="3"><article class="ccard u-aw"><span class="u-glyph" aria-hidden="true">{{ a.glyph }}</span><div style="min-width: 0; flex: 1"><h2 style="margin: 0; font-size: 18px; font-weight: 700">{{ a.name }}</h2><sc-if value="{{ a.hasDesc }}" hint-placeholder-val="{{ true }}"><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">{{ a.desc }}</p></sc-if><p style="margin: 8px 0 0; font-size: 13px; font-weight: 600">{{ a.givenN }}</p></div><sc-if value="{{ canAw }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb u-sm" onClick="{{ a.remove }}" aria-label="{{ a.lRemove }}">Remove</button></sc-if></article></sc-for></div>
+<h2 class="u-h2">Recently awarded</h2>
+<sc-if value="{{ givenNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><p>No one has been awarded yet.</p></div></sc-if>
+<div class="ccard" style="padding: 4px 20px"><sc-for list="{{ givenRows }}" as="g" hint-placeholder-count="2"><div class="u-row"><span class="u-glyph u-glyph-s" aria-hidden="true">{{ g.glyph }}</span><span style="flex: 1; min-width: 0"><b>{{ g.name }}</b> · {{ g.award }}<sc-if value="{{ g.hasReason }}" hint-placeholder-val="{{ true }}"><span style="display: block; color: var(--muted); font-size: 14px">{{ g.reason }}</span></sc-if></span><span style="color: var(--muted); font-size: 13px">{{ g.when }}</span><sc-if value="{{ canAw }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb u-sm" onClick="{{ g.revoke }}" aria-label="{{ g.lRevoke }}">Take back</button></sc-if></div></sc-for></div>
+<sc-if value="{{ canAw }}" hint-placeholder-val="{{ true }}"><div class="u-grid2" style="margin-top: 32px">
+<form class="ccard u-form" style="margin: 0" onSubmit="{{ awGive }}"><h2 class="u-fh">Give an award</h2>
+<label class="lb" style="flex: 1 1 100%">Award<select class="f" name="aid" required><sc-for list="{{ awOpts }}" as="a" hint-placeholder-count="3"><option value="{{ a.v }}">{{ a.label }}</option></sc-for></select></label>
+<label class="lb" style="flex: 1 1 100%">Member<select class="f" name="member" required><sc-for list="{{ memOpts }}" as="m" hint-placeholder-count="4"><option value="{{ m.v }}">{{ m.label }}</option></sc-for></select></label>
+<label class="lb" style="flex: 1 1 100%">Why<input class="f" name="reason" maxlength="300" placeholder="Optional"></label>
+<label class="u-check"><input type="checkbox" name="post"> Announce it in Discord</label>
+<div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Give award</button></div></form>
+<form class="ccard u-form" style="margin: 0" onSubmit="{{ awAdd }}"><h2 class="u-fh">Create an award</h2>
+<label class="lb" style="flex: 1 1 100%">Name<input class="f" name="name" required maxlength="50" placeholder="e.g. Merc of the Month"></label>
+<label class="lb" style="flex: 1 1 100%">What it's for<input class="f" name="desc" maxlength="300" placeholder="Optional"></label>
+<label class="lb" style="flex: 1 1 100%">Icon<select class="f" name="icon"><sc-for list="{{ awIconOpts }}" as="i" hint-placeholder-count="4"><option value="{{ i.v }}">{{ i.label }}</option></sc-for></select></label>
+<div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Create award</button></div></form>
+</div></sc-if>
+</sc-if>
+
+<sc-if value="{{ utLv }}" hint-placeholder-val="{{ false }}">
+<div class="u-grid2">
+<form class="ccard u-form" style="margin: 0" onSubmit="{{ lvAsk }}"><h2 class="u-fh">Ask for time off</h2><p style="flex: 1 1 100%; margin: -6px 0 0; color: var(--muted); font-size: 14px">While your leave is approved, you won't show as quiet on the Activity tab.</p>
+<label class="lb" style="flex: 1 1 150px">First day<input class="f" type="date" name="from" required min="{{ lvToday }}"></label>
+<label class="lb" style="flex: 1 1 150px">Last day<input class="f" type="date" name="to" required min="{{ lvToday }}"></label>
+<label class="lb" style="flex: 1 1 100%">Why<input class="f" name="reason" maxlength="400" placeholder="Optional · only Command sees this"></label>
+<div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Ask for leave</button></div></form>
+<section><h2 class="u-h2" style="margin-top: 0">Your leave</h2>
+<sc-if value="{{ hasMyLeave }}" hint-placeholder-val="{{ false }}"><div class="ccard" style="padding: 4px 20px"><sc-for list="{{ myLeave }}" as="l" hint-placeholder-count="1"><div class="u-row"><span style="flex: 1; min-width: 0"><b>{{ l.range }}</b> <span style="color: var(--muted)">{{ l.reason }}</span></span><span style="{{ l.statusS }}">{{ l.status }}</span><sc-if value="{{ l.canCancel }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb u-sm" onClick="{{ l.cancel }}" aria-label="{{ l.lCancel }}">Cancel</button></sc-if></div></sc-for></div></sc-if>
+<sc-if value="{{ noMyLeave }}" hint-placeholder-val="{{ true }}"><div class="u-empty"><p>You haven't asked for any leave.</p></div></sc-if>
+<h2 class="u-h2">Away right now</h2>
+<sc-if value="{{ hasLeaveNow }}" hint-placeholder-val="{{ true }}"><div class="u-chips"><sc-for list="{{ leaveNow }}" as="l" hint-placeholder-count="2"><span class="u-chip">{{ l.name }} · {{ l.back }}</span></sc-for></div></sc-if>
+<sc-if value="{{ noLeaveNow }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted)">Everyone's around.</p></sc-if>
+</section>
+</div>
+<sc-if value="{{ canLv }}" hint-placeholder-val="{{ true }}"><h2 class="u-h2">Waiting for a decision</h2>
+<sc-if value="{{ lvPendingNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><p>No leave requests waiting.</p></div></sc-if>
+<div class="ccard" style="padding: 4px 20px"><sc-for list="{{ lvPending }}" as="l" hint-placeholder-count="1"><div class="u-row" style="flex-wrap: wrap"><span style="flex: 1 1 220px; min-width: 0"><b>{{ l.name }}</b> · {{ l.range }}<span style="display: block; color: var(--muted); font-size: 14px">{{ l.reason }} · {{ l.asked }}</span></span><span class="u-acts"><button type="button" class="pb u-sm" onClick="{{ l.approve }}" aria-label="{{ l.lApprove }}">Approve</button><button type="button" class="gb u-sm" onClick="{{ l.deny }}" aria-label="{{ l.lDeny }}">Deny</button></span></div></sc-for></div>
+</sc-if>
+</sc-if>
 </sc-if>
 
 <sc-if value="{{ pContracts }}" hint-placeholder-val="{{ false }}">
@@ -1107,31 +1377,31 @@ Continue with Discord
 <button type="button" onClick="{{ m.remove }}" class="gb mm-rm" aria-label="{{ m.removeLabel }}">Remove</button>
 </div></sc-for></div>
 </section></sc-for>
+<sc-if value="{{ hasBinMembers }}" hint-placeholder-val="{{ false }}"><section class="binc"><h3 class="mm-gh"><span>Recently removed</span></h3><p style="margin: -4px 0 10px; color: var(--muted); font-size: 14px">Removed in the last 14 days. Restore brings it back, and gives a Discord member their USEC roles back.</p><div class="ccard" style="padding: 4px 20px"><sc-for list="{{ binMembers }}" as="t" hint-placeholder-count="1"><div class="u-row"><span style="flex: 1; min-width: 0"><b>{{ t.label }}</b><span style="display: block; color: var(--muted); font-size: 13px">{{ t.meta }}</span></span><button type="button" class="gb u-sm" onClick="{{ t.restore }}" aria-label="{{ t.lRestore }}">Restore</button></div></sc-for></div></section></sc-if>
 </sc-if>
 
 <sc-if value="{{ mContracts }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<form onSubmit="{{ addContract }}" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
-<h2 style="margin: 0; font-size: 20px; font-weight: 700">Post a contract</h2>
-<label class="lb">Title<input class="f" name="title" required placeholder="e.g. Snitches Get Stitches, Part 3"></label>
-<label class="lb">Reason<input class="f" name="reason" placeholder="What did they do?"></label>
-<label class="lb">Target's Roblox username<input class="f" name="roblox" required placeholder="Exact username"></label>
-<label class="lb">Association<input class="f" name="assoc" placeholder="Group, if any"></label>
-<label class="lb">Priority<select class="f" name="prio"><option>medium</option><option>high</option><option>critical</option><option>low</option></select></label>
-<button type="submit" class="pb">Post contract</button>
-</form>
-<div style="flex: 2 1 460px; min-width: 0">
-<h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 700">All contracts</h2>
-<sc-for list="{{ contractRows }}" as="b" hint-placeholder-count="6">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--border)">
+<div class="mstats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; margin-bottom: 20px"><sc-for list="{{ mcStats }}" as="t" hint-placeholder-count="4"><div class="ccard" style="padding: 16px 18px"><p style="margin: 0; color: var(--muted); font-size: 13px; font-weight: 600">{{ t.label }}</p><p style="margin: 4px 0 0; font-family: Korataki, Michroma, sans-serif; font-size: 26px">{{ t.value }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px">{{ t.sub }}</p></div></sc-for></div>
+<div class="mm-bar"><input class="f" type="search" aria-label="Search contracts" placeholder="Search by title or target" value="{{ mcQ }}" onInput="{{ mcSetQ }}" style="flex: 1 1 240px"><select class="f" aria-label="Show" value="{{ mcF }}" onChange="{{ mcSetF }}" style="flex: 0 1 200px; width: auto"><sc-for list="{{ mcFOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select><button type="button" class="pb" style="padding: 0 18px" onClick="{{ mcToggle }}" aria-expanded="{{ mcOpenAttr }}">{{ mcBtn }}</button></div>
+<sc-if value="{{ mcOpen }}" hint-placeholder-val="{{ false }}"><form onSubmit="{{ addContract }}" class="ccard mm-add">
+<h2 style="flex: 1 1 100%; margin: 0; font-size: 18px; font-weight: 700">Post a contract</h2>
+<label class="lb" style="flex: 1 1 220px">Title<input class="f" name="title" required placeholder="e.g. Snitches Get Stitches, Part 3"></label>
+<label class="lb" style="flex: 1 1 220px">Reason<input class="f" name="reason" placeholder="What did they do?"></label>
+<label class="lb" style="flex: 1 1 220px">Target's Roblox username<input class="f" name="roblox" required placeholder="Exact username"></label>
+<label class="lb" style="flex: 1 1 220px">Association<input class="f" name="assoc" placeholder="Group, if any"></label>
+<label class="lb" style="flex: 1 1 220px">Priority<select class="f" name="prio"><option>medium</option><option>high</option><option>critical</option><option>low</option></select></label>
+<div style="display: flex; gap: 8px"><button type="submit" class="pb" style="padding: 0 22px">Post contract</button><button type="button" class="gb" onClick="{{ mcToggle }}">Cancel</button></div>
+</form></sc-if>
+<sc-if value="{{ mcNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><p>{{ mcNoneText }}</p></div></sc-if>
+<sc-for list="{{ mcGroups }}" as="g" hint-placeholder-count="2"><section class="mm-group"><h3 class="mm-gh"><span>{{ g.label }}</span><span class="mm-gc">{{ g.count }}</span></h3><div class="ccard" style="padding: 0 20px"><sc-for list="{{ g.rows }}" as="b" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; " class="mm-lrow">
 <div style="flex: 1 1 220px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ b.title }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ b.roblox }} · {{ b.prio }} priority</p></div>
 <span style="{{ b.statePill }}">{{ b.state }}</span>
 <button onClick="{{ b.toggle }}" class="gb">{{ b.toggleLabel }}</button>
 <button onClick="{{ b.remove }}" class="gb" aria-label="Delete {{ b.title }}">Delete</button>
 </div>
-</sc-for>
-</div>
-</div>
+</sc-for></div></section></sc-for>
+<sc-if value="{{ hasBinContracts }}" hint-placeholder-val="{{ false }}"><section class="binc"><h3 class="mm-gh"><span>Recently removed</span></h3><p style="margin: -4px 0 10px; color: var(--muted); font-size: 14px">Removed in the last 14 days. Restore brings it back to the board.</p><div class="ccard" style="padding: 4px 20px"><sc-for list="{{ binContracts }}" as="t" hint-placeholder-count="1"><div class="u-row"><span style="flex: 1; min-width: 0"><b>{{ t.label }}</b><span style="display: block; color: var(--muted); font-size: 13px">{{ t.meta }}</span></span><button type="button" class="gb u-sm" onClick="{{ t.restore }}" aria-label="{{ t.lRestore }}">Restore</button></div></sc-for></div></section></sc-if>
 </sc-if>
 
 <sc-if value="{{ mRequests }}" hint-placeholder-val="{{ false }}">
@@ -1292,25 +1562,20 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ mIntel }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
-<h2 style="margin: 0; font-size: 20px; font-weight: 700">Add a group</h2>
-<p style="margin: 0; color: var(--muted); font-size: 14px">Name, picture, description, territory, threat and activity. Reports from mercenaries arrive in the Requests tab.</p>
-<button onClick="{{ addGroupOpen }}" class="pb">Add a group</button>
-</div>
-<div style="flex: 2 1 460px; min-width: 0">
-<h2 style="margin: 0 0 16px; font-size: 20px; font-weight: 700">Watchlist</h2>
-<sc-for list="{{ groupRows }}" as="g" hint-placeholder-count="3">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--border)">
+<div class="mstats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; margin-bottom: 20px"><sc-for list="{{ miStats }}" as="t" hint-placeholder-count="4"><div class="ccard" style="padding: 16px 18px"><p style="margin: 0; color: var(--muted); font-size: 13px; font-weight: 600">{{ t.label }}</p><p style="margin: 4px 0 0; font-family: Korataki, Michroma, sans-serif; font-size: 26px">{{ t.value }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px">{{ t.sub }}</p></div></sc-for></div>
+<div class="mm-bar"><input class="f" type="search" aria-label="Search groups" placeholder="Search by name, leader or area" value="{{ miQ }}" onInput="{{ miSetQ }}" style="flex: 1 1 240px"><select class="f" aria-label="Show" value="{{ miF }}" onChange="{{ miSetF }}" style="flex: 0 1 200px; width: auto"><sc-for list="{{ miFOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select><button type="button" class="pb" style="padding: 0 18px" onClick="{{ addGroupOpen }}">Add a group</button></div>
+<p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">Reports from mercenaries arrive in the Requests tab.</p>
+<sc-if value="{{ miNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><p>{{ miNoneText }}</p></div></sc-if>
+<sc-for list="{{ miGroups }}" as="grp" hint-placeholder-count="2"><section class="mm-group"><h3 class="mm-gh"><span>{{ grp.label }}</span><span class="mm-gc">{{ grp.count }}</span></h3><div class="ccard" style="padding: 0 20px"><sc-for list="{{ grp.rows }}" as="g" hint-placeholder-count="2">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; " class="mm-lrow">
 <div style="flex: 1 1 200px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ g.name }}</p><p style="margin: 0; color: var(--muted); font-size: 14px">{{ g.leaderLabel }} · {{ g.estLabel }} members · {{ g.areaLabel }}</p></div>
 <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Threat<select class="f" style="width: auto; min-height: 44px" aria-label="{{ g.lThreat }}" value="{{ g.threat }}" onChange="{{ g.setThreat }}"><sc-for list="{{ g.threatOpts }}" as="o" hint-placeholder-count="4"><option>{{ o.t }}</option></sc-for></select></label>
 <label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Activity<select class="f" style="width: auto; min-height: 44px" aria-label="{{ g.lAct }}" value="{{ g.state }}" onChange="{{ g.setAct }}"><sc-for list="{{ g.actOpts }}" as="o" hint-placeholder-count="3"><option>{{ o.t }}</option></sc-for></select></label>
 <button onClick="{{ g.edit }}" aria-label="{{ g.lEdit }}" class="gb">Edit</button>
 <button onClick="{{ g.remove }}" class="gb">Remove</button>
 </div>
-</sc-for>
-</div>
-</div>
+</sc-for></div></section></sc-for>
+<sc-if value="{{ hasBinGroups }}" hint-placeholder-val="{{ false }}"><section class="binc"><h3 class="mm-gh"><span>Recently removed</span></h3><p style="margin: -4px 0 10px; color: var(--muted); font-size: 14px">Removed in the last 14 days. Restore brings it back to Intel.</p><div class="ccard" style="padding: 4px 20px"><sc-for list="{{ binGroups }}" as="t" hint-placeholder-count="1"><div class="u-row"><span style="flex: 1; min-width: 0"><b>{{ t.label }}</b><span style="display: block; color: var(--muted); font-size: 13px">{{ t.meta }}</span></span><button type="button" class="gb u-sm" onClick="{{ t.restore }}" aria-label="{{ t.lRestore }}">Restore</button></div></sc-for></div></section></sc-if>
 </sc-if>
 
 <sc-if value="{{ mTreasury }}" hint-placeholder-val="{{ false }}">
@@ -1339,17 +1604,12 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ mInventory }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
-<h2 style="margin: 0; font-size: 20px; font-weight: 700">Add an item</h2>
-<p style="margin: 0; color: var(--muted); font-size: 14px">New items are added on the Inventory page, where Sergeants and above can add them too. Edit stock, prices and categories here.</p>
-<button onClick="{{ goInventoryAdd }}" class="pb">Go to Inventory</button>
-</div>
-<div style="flex: 2 1 480px; min-width: 0">
-<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Items</h2><span style="color: var(--muted); font-size: 14px; white-space: nowrap">{{ mInvCount }}</span></div>
-<p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Changes save when you click out of a box. Stock can go below zero when more was sold than logged as bought.</p>
-<sc-for list="{{ mInvRows }}" as="it" hint-placeholder-count="6">
-<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px 0; border-top: 1px solid var(--border)">
+<div class="mstats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; margin-bottom: 20px"><sc-for list="{{ mvStats }}" as="t" hint-placeholder-count="4"><div class="ccard" style="padding: 16px 18px"><p style="margin: 0; color: var(--muted); font-size: 13px; font-weight: 600">{{ t.label }}</p><p style="margin: 4px 0 0; font-family: Korataki, Michroma, sans-serif; font-size: 26px">{{ t.value }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px">{{ t.sub }}</p></div></sc-for></div>
+<div class="mm-bar"><input class="f" type="search" aria-label="Search items" placeholder="Search items" value="{{ mvQ }}" onInput="{{ mvSetQ }}" style="flex: 1 1 240px"><select class="f" aria-label="Show" value="{{ mvF }}" onChange="{{ mvSetF }}" style="flex: 0 1 200px; width: auto"><sc-for list="{{ mvFOpts }}" as="o" hint-placeholder-count="3"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select><button type="button" class="pb" style="padding: 0 18px" onClick="{{ goInventoryAdd }}">Add an item</button></div>
+<p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">Changes save when you click out of a box. Stock can go below zero when more was sold than logged as bought. New items are added on the Inventory page.</p>
+<sc-if value="{{ mvNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><p>{{ mvNoneText }}</p></div></sc-if>
+<sc-for list="{{ mvGroups }}" as="cat" hint-placeholder-count="2"><section class="mm-group"><h3 class="mm-gh"><span>{{ cat.label }}</span><span class="mm-gc">{{ cat.count }}</span></h3><div class="ccard" style="padding: 0 20px"><sc-for list="{{ cat.rows }}" as="it" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 18px 0" class="mm-lrow">
 <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
 <label class="lb" style="flex: 2 1 180px">Name<input class="f" aria-label="{{ it.lName }}" value="{{ it.name }}" onBlur="{{ it.setName }}"></label>
 <label class="lb" style="flex: 1 1 130px">Category<select class="f" aria-label="{{ it.lCat }}" value="{{ it.cat }}" onChange="{{ it.setCat }}"><sc-for list="{{ it.catOpts }}" as="o" hint-placeholder-count="10"><option>{{ o.c }}</option></sc-for></select></label>
@@ -1365,9 +1625,7 @@ Continue with Discord
 </div>
 <p style="margin: 0; color: var(--muted); font-size: 13px">{{ it.soldBought }}</p>
 </div>
-</sc-for>
-</div>
-</div>
+</sc-for></div></section></sc-for>
 </sc-if>
 
 <sc-if value="{{ mHandbook }}" hint-placeholder-val="{{ false }}">
@@ -1416,6 +1674,7 @@ Continue with Discord
 <div role="group" aria-label="Application type" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ apTypeChips }}" as="c" hint-placeholder-count="3"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
 <div role="group" aria-label="Status" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ apStatusChips }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.go }}" aria-pressed="{{ c.on }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
 </div>
+<div class="mstats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; margin-bottom: 16px"><sc-for list="{{ apStats }}" as="t" hint-placeholder-count="4"><div class="ccard" style="padding: 16px 18px"><p style="margin: 0; color: var(--muted); font-size: 13px; font-weight: 600">{{ t.label }}</p><p style="margin: 4px 0 0; font-family: Korataki, Michroma, sans-serif; font-size: 26px">{{ t.value }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 12px">{{ t.sub }}</p></div></sc-for></div>
 <sc-if value="{{ apSpots }}" hint-placeholder-val="{{ true }}"><div class="apspots" data-tone="{{ apSpotsTone }}"><span class="apspotsn">{{ apSpotsN }}</span><div><p style="margin: 0; font-weight: 700; font-size: 17px">{{ apSpotsLabel }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 14px">{{ apSpotsMeta }}</p></div></div></sc-if>
 <p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">People apply on the public site with their Discord account. Your decision, and any message you add, shows on their My applications page. Accepting a USEC Priority application adds them to USEC Priority and gives them the client role in Discord, which opens their Priority portal.</p>
 <sc-if value="{{ apFull }}" hint-placeholder-val="{{ false }}"><div role="status" style="display: flex; gap: 14px; align-items: flex-start; margin: 0 0 20px; padding: 18px 20px; border-radius: 20px; background: rgba(234,179,8,.14); border: 1px solid rgba(234,179,8,.45)"><svg class="ic" aria-hidden="true" style="flex: none; margin: 2px 0 0; width: 22px; height: 22px"><use href="#ic-help"/></svg><p style="margin: 0; font-size: 15px; line-height: 1.5"><b>USEC is full.</b> {{ apFullText }}</p></div></sc-if>
@@ -1515,6 +1774,7 @@ Continue with Discord
 <div style="min-width: 0"><p style="margin: 0; font-weight: 700; overflow-wrap: anywhere">{{ r.member }}</p><p style="margin: 2px 0 0; color: var(--text2); overflow-wrap: anywhere">{{ r.description }}</p><sc-if value="{{ r.hasNotes }}" hint-placeholder-val="{{ false }}"><p style="margin: 4px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere">{{ r.notes }}</p></sc-if></div>
 <div class="recmeta"><span style="{{ r.pill }}">{{ r.action }}</span><span style="color: var(--muted); font-size: 13px">{{ r.issuedText }}</span><span style="display: inline-flex; gap: 6px"><button type="button" onClick="{{ r.edit }}" class="gb" style="min-height: 34px; padding: 0 12px; font-size: 13px" aria-label="{{ r.lEdit }}">Edit</button><button type="button" onClick="{{ r.remove }}" class="gb" style="min-height: 34px; padding: 0 12px; font-size: 13px; color: #b91c1c" aria-label="{{ r.lRemove }}">Remove</button></span></div>
 </div></sc-for><sc-if value="{{ mrEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 24px 0; color: var(--muted); text-align: center">No records match.</p></sc-if></div>
+<sc-if value="{{ hasBinRecords }}" hint-placeholder-val="{{ false }}"><section class="binc"><h3 class="mm-gh"><span>Recently removed</span></h3><p style="margin: -4px 0 10px; color: var(--muted); font-size: 14px">Removed in the last 14 days. Restore brings it back.</p><div class="ccard" style="padding: 4px 20px"><sc-for list="{{ binRecords }}" as="t" hint-placeholder-count="1"><div class="u-row"><span style="flex: 1; min-width: 0"><b>{{ t.label }}</b><span style="display: block; color: var(--muted); font-size: 13px">{{ t.meta }}</span></span><button type="button" class="gb u-sm" onClick="{{ t.restore }}" aria-label="{{ t.lRestore }}">Restore</button></div></sc-for></div></section></sc-if>
 </sc-if>
 
 <sc-if value="{{ mGuests }}" hint-placeholder-val="{{ false }}">
@@ -1856,15 +2116,15 @@ class Component extends DCLogic {
     const solid = 'background: var(--text); color: var(--bg)', line = 'background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--text)', soft = 'background: var(--soft); color: var(--text2)';
     const tone = { critical: solid, severe: solid, active: solid, high: line, open: line, inactive: line, pending: line, approved: solid };
     const pill = (k) => 'display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; text-transform: capitalize; white-space: nowrap; ' + (tone[k] || soft);
-    const chip = (on) => 'min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; text-transform: capitalize; white-space: nowrap; ' + (on ? 'background: var(--surface); color: var(--text); box-shadow: 0 1px 3px var(--shadow)' : 'background: transparent; color: var(--muted)');
+    const chip = (on) => 'min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; text-transform: capitalize; white-space: nowrap; ' + (on ? 'background: var(--chipOn, var(--surface)); color: var(--text); box-shadow: 0 1px 3px var(--shadow)' : 'background: transparent; color: var(--muted)');
     // Who can open what: admins everything; visitors (shield off) can read pages; everyone else by their permissions
     const MANAGE_AREAS = ['members', 'records', 'promotions', 'promosettings', 'applications', 'clients', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics'];
     const isAdmin = s.admin !== false;
     const has = (k) => isAdmin || (!!(s.me && s.me.guest) && k.indexOf('view:') === 0) || (s.perms || []).includes(k);
     const anyManage = isAdmin || MANAGE_AREAS.some((a) => (s.perms || []).includes(a));
-    const canPage = (id) => (id === 'manage' ? anyManage : ['contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook'].includes(id) ? has('view:' + id) : true);
-    const pages = [['home', 'Home'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['clients', 'USEC Priority'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
-    const nav = pages.filter(([id]) => canPage(id)).map(([id, label]) => ({ label, icon: '#ic-' + ({ home: 'hq', contracts: 'bounty', intel: 'intel', clients: 'star', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', roster: 'operator', manage: 'settings' })[id], current: s.page === id ? 'page' : 'false', go: set({ page: id, menu: false, grpSlug: null, bSlug: null }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
+    const canPage = (id) => (id === 'unit' ? !(s.me && s.me.guest) : id === 'manage' ? anyManage : ['contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook'].includes(id) ? has('view:' + id) : true);
+    const pages = [['home', 'Home'], ['unit', 'Unit'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['clients', 'USEC Priority'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
+    const nav = pages.filter(([id]) => canPage(id)).map(([id, label]) => ({ label, icon: '#ic-' + ({ home: 'hq', unit: 'announce', contracts: 'bounty', intel: 'intel', clients: 'star', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', roster: 'operator', manage: 'settings' })[id], current: s.page === id ? 'page' : 'false', go: set({ page: id, menu: false, grpSlug: null, bSlug: null }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
 
     const RID = {'Trips410': 1968140994,'noniesB2': 3350552663,'fishyw1mpy': 10995151637,'TheNathan444': 189721697,'Arxnel': 319974681,'karuma1471': 331631614,'grumpy_cat563': 1885692225};
     const SL = { online: 'Online', ingame: 'In game', offline: 'Offline' };
@@ -2126,6 +2386,25 @@ class Component extends DCLogic {
     const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const tierOf = (r) => { const i = RANKS.indexOf(r); return i < 3 ? 'Base rank' : i < 5 ? 'Field supervisor' : i < 6 ? 'High rank' : i < 8 ? 'Command' : i < 10 ? 'Admin' : 'Advisor'; };
     const nameOf = (m) => String(m.roblox || m.discord || 'Member');
+    // ---------- Hub data (shifts, events, trainings, awards, leave, announcements, undo bin) ----------
+    const LIVEH = typeof window !== 'undefined' && !!window.USEC_LIVE;
+    const DAY0 = Math.floor(Date.now() / 864e5) * 864e5, dISO = (dd, h) => new Date(DAY0 + dd * 864e5 + (h || 0) * 36e5).toISOString();
+    const HUB = s.hub || (LIVEH ? { shifts: [], events: [], trainings: [], certs: [], awards: [], awardsGiven: [], leave: [], announcements: [], trash: [], can: {}, me: '' } : {
+      me: 'demo-me', can: { activity: true, events: true, trainings: true, awards: true, announcements: true, leave: true, members: true, records: true, contracts: true, intel: true },
+      announcements: [{ id: 'an1', title: 'Holiday deployments', body: 'Extra patrols run every evening this week. Sign up on the Events tab so Command can plan coverage.', pinned: true, by: 'AzraelType', at: dISO(-1, 15) }, { id: 'an2', title: 'New training: Convoy escort', body: 'Corporals and up can now take the convoy escort training. Ask a Sergeant to run it with you.', pinned: false, by: 'ryancrewmaster', at: dISO(-4, 19) }],
+      events: [{ id: 'e1', title: 'Evening patrol', kind: 'Patrol', start: dISO(0, 23), where: 'Oceanpoint downtown', desc: 'Meet at HQ in uniform.', rsvps: { a: { name: 'Jaku1307', status: 'going' }, b: { name: 'BSM2008', status: 'maybe' } } }, { id: 'e2', title: 'Convoy escort training', kind: 'Training', start: dISO(2, 20), where: 'Training grounds', desc: 'Corporal and up.', rsvps: { 'demo-me': { name: 'AzraelType', status: 'going' } } }, { id: 'e3', title: 'Command meeting', kind: 'Meeting', start: dISO(5, 21), where: 'Discord stage', desc: '', rsvps: {} }],
+      shifts: [{ id: 's1', uid: 'demo-me', name: 'AzraelType', start: dISO(-1, 18), end: dISO(-1, 20), minutes: 120 }, { id: 's2', uid: 'a', name: 'Jaku1307', start: dISO(-2, 17), end: dISO(-2, 20.5), minutes: 210 }, { id: 's3', uid: 'b', name: 'BSM2008', start: dISO(-3, 19), end: dISO(-3, 20), minutes: 60 }, { id: 's4', uid: 'c', name: 'ImMagukal', start: dISO(-5, 16), end: dISO(-5, 19), minutes: 180 }],
+      trainings: [{ id: 'tr1', name: 'Basic combat', desc: 'Weapons safety, formations and comms.', rank: 'Private First Class' }, { id: 'tr2', name: 'Convoy escort', desc: 'Protecting clients on the move.', rank: 'Corporal' }, { id: 'tr3', name: 'Squad lead', desc: 'Leading a squad of four on deployment.', rank: 'Sergeant' }, { id: 'tr4', name: 'Field medic', desc: 'Keeping the squad standing.', rank: '' }],
+      certs: [{ id: 'c1', tid: 'tr1', uid: 'a', name: 'Jaku1307', at: dISO(-20) }, { id: 'c2', tid: 'tr1', uid: 'demo-me', name: 'AzraelType', at: dISO(-90) }, { id: 'c3', tid: 'tr2', uid: 'a', name: 'Jaku1307', at: dISO(-6) }],
+      awards: [{ id: 'aw1', name: 'Merc of the Month', desc: 'The member who went furthest for USEC this month.', icon: 'crown' }, { id: 'aw2', name: 'Lifesaver', desc: 'Kept a client or teammate alive against the odds.', icon: 'heart' }, { id: 'aw3', name: 'Sharpshooter', desc: 'Top marks at the range.', icon: 'target' }],
+      awardsGiven: [{ id: 'g1', aid: 'aw1', uid: 'a', name: 'Jaku1307', reason: 'Most patrol hours in November.', by: 'AzraelType', at: dISO(-12) }, { id: 'g2', aid: 'aw2', uid: 'c', name: 'ImMagukal', reason: '', by: 'ryancrewmaster', at: dISO(-30) }],
+      leave: [{ id: 'l1', uid: 'b', name: 'BSM2008', from: dISO(-1).slice(0, 10), to: dISO(6).slice(0, 10), reason: 'Family trip', status: 'approved' }, { id: 'l2', uid: 'c', name: 'ImMagukal', from: dISO(8).slice(0, 10), to: dISO(12).slice(0, 10), reason: 'Exams', status: 'pending', at: dISO(-1) }],
+      trash: [{ id: 't1', type: 'record', label: 'Engi4321 · Promotion to High Command', by: 'AzraelType', at: dISO(-1, 14) }],
+    });
+    const hubCan = HUB.can || {}, hubMe = HUB.me || (s.me && s.me.id) || 'demo-me';
+    const hubToday = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    const onLeaveNow = new Set((HUB.leave || []).filter((l) => l.status === 'approved' && l.from <= hubToday && l.to >= hubToday).map((l) => l.uid));
+    const uidOf = (m) => (m.discordId ? String(m.discordId) : 'm:' + String(m.roblox || m.discord || ''));
     const rslug = (r) => String(r || '').toLowerCase().replace(/[^a-z]/g, '');
     // Manage sections, grouped. Each opens with its own permission (Promotions also with Promotion settings).
     const pendingN = (s.requests || []).filter((r) => r.status === 'pending').length;
@@ -2172,7 +2451,7 @@ class Component extends DCLogic {
         rankLabel: 'Rank for ' + nameOf(m), canSetRbx: !!m.discordId || (!m.seed && !m.discordId), rbxVal: m.roblox || '', rbxLabel: 'Roblox username for ' + nameOf(m),
         rbxAvatar: av, hasRbxAvatar: !!av, noRbxAvatar: !av, hasDiscAv: !!m.discordAvatar, discAv: m.discordAvatar || '',
         rbxFound: !!(rb && rb.found) || !!m.robloxProfile, rbxMissing: !!(rb && rb.found === false) && !m.robloxProfile, rbxProfile: m.robloxProfile || (rb && rb.profile) || 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || ''),
-        rbxProfileLabel: 'View Roblox profile of ' + nameOf(m), discordShort: m.discordId ? (m.discord ? '@' + m.discord : 'On Discord') : 'Added by hand', removeLabel: 'Remove ' + nameOf(m) + ' from USEC', rbxState: rb && rb.found === false && !m.robloxProfile ? 'no' : 'yes',
+        rbxProfileLabel: 'View Roblox profile of ' + nameOf(m), discordShort: (m.discordId ? (m.discord ? '@' + m.discord : 'On Discord') : 'Added by hand') + (onLeaveNow.has(uidOf(m)) ? ' · on leave' : ''), removeLabel: 'Remove ' + nameOf(m) + ' from USEC', rbxState: rb && rb.found === false && !m.robloxProfile ? 'no' : 'yes',
         setRbx: (e) => { const v = e.target.value.trim(); if (!v || v === m.roblox) return; if (!/^[A-Za-z0-9_]{3,20}$/.test(v)) { say("That isn't a valid Roblox username"); return; }
           const o = { members: s.members.map((x) => (x === m ? { ...x, roblox: v, robloxAvatar: '', robloxProfile: '' } : x)) };
           if (m.discordId) o.rbxNames = (s.rbxNames || []).filter((x) => x[0] !== m.discordId).concat([[m.discordId, v]]);
@@ -2182,7 +2461,7 @@ class Component extends DCLogic {
           const drop = () => this.setState({ members: (this.state.members || []).filter((x) => x.id !== m.id) });
           if (!m.discordId) { drop(); say('Removed ' + nameOf(m)); return; } // added by hand: nothing in Discord to change
           if (typeof window !== 'undefined' && window.confirm && !window.confirm('Remove ' + nameOf(m) + ' from USEC?\n\nThis takes away their United Security Mercenary role, their rank role and that rank\'s extra roles in Discord. Their other roles stay.')) return;
-          if (LIVEP && window.USEC_REMOVEMEMBER) window.USEC_REMOVEMEMBER(m.discordId).then((j) => { drop(); say('Removed ' + nameOf(m) + '. ' + (j.roleNote || '')); }).catch((e) => say(e.message));
+          if (LIVEP && window.USEC_REMOVEMEMBER) window.USEC_REMOVEMEMBER(m.discordId).then((j) => { drop(); say('Removed ' + nameOf(m) + '. ' + (j.roleNote || '') + ' You can undo this under Recently removed.'); }).catch((e) => say(e.message));
           else { drop(); say('Removed ' + nameOf(m) + '. Their USEC roles in Discord were taken away.'); } } }; }),
       noMembersYet: s.members.length === 0,
       addContract: (e) => { const [o, f] = fields(e); if (!o.title || !o.roblox) return; this.setState({ bRaw: [[o.title, o.reason || '', o.roblox, '', o.assoc || '—', o.prio || 'medium', 'open', today, 'offline'], ...bRawNow] }); f.reset(); say('Contract posted'); },
@@ -2213,6 +2492,22 @@ class Component extends DCLogic {
           const filled = people.filter((p) => p.filled).length; return { title, people, groups, count: String(filled), show: people.length > 0 }; }).filter((t) => t.show); })()
     };
     Object.assign(manage, mmCompute(manage.memberRows));
+    { const q = String(s.mcQ || '').trim().toLowerCase(), f = s.mcF || 'all', rows = manage.contractRows || [];
+      const shown = rows.filter((b) => (f === 'all' || b.state === f) && (!q || (b.title + ' ' + b.roblox).toLowerCase().includes(q)));
+      const open = rows.filter((b) => b.state === 'open');
+      Object.assign(manage, { mcQ: s.mcQ || '', mcSetQ: (e) => this.setState({ mcQ: e.target.value }, true), mcF: f, mcSetF: (e) => this.setState({ mcF: e.target.value }, true),
+        mcFOpts: [{ v: 'all', label: 'All contracts' }, { v: 'open', label: 'Open (' + open.length + ')' }, { v: 'completed', label: 'Completed (' + (rows.length - open.length) + ')' }],
+        mcOpen: !!s.mcOpen, mcOpenAttr: s.mcOpen ? 'true' : 'false', mcBtn: s.mcOpen ? 'Close' : 'Post a contract', mcToggle: () => this.setState({ mcOpen: !this.state.mcOpen }, true),
+        mcStats: [{ label: 'Open', value: String(open.length), sub: 'on the board' }, { label: 'Urgent', value: String(open.filter((b) => b.prio === 'high' || b.prio === 'critical').length), sub: 'high or critical' }, { label: 'Completed', value: String(rows.length - open.length), sub: 'all time' }, { label: 'Total', value: String(rows.length), sub: 'contracts' }],
+        mcGroups: [['Open', 'open'], ['Completed', 'completed']].map(([label, st]) => ({ label, rows: shown.filter((b) => b.state === st) })).filter((g) => g.rows.length).map((g) => ({ ...g, count: String(g.rows.length) })),
+        mcNone: !shown.length, mcNoneText: rows.length ? 'No contracts match.' : 'No contracts yet. Post the first one.' }); }
+    { const q = String(s.miQ || '').trim().toLowerCase(), f = s.miF || 'all', rows = manage.groupRows || [];
+      const shown = rows.filter((g) => (f === 'all' || g.state === f) && (!q || (g.name + ' ' + (g.leaderLabel || '') + ' ' + (g.areaLabel || '')).toLowerCase().includes(q)));
+      Object.assign(manage, { miQ: s.miQ || '', miSetQ: (e) => this.setState({ miQ: e.target.value }, true), miF: f, miSetF: (e) => this.setState({ miF: e.target.value }, true),
+        miFOpts: [{ v: 'all', label: 'All activity' }].concat(['active', 'inactive', 'dormant'].map((k) => ({ v: k, label: k[0].toUpperCase() + k.slice(1) + ' (' + rows.filter((g) => g.state === k).length + ')' }))),
+        miStats: [{ label: 'On watch', value: String(rows.length), sub: 'groups' }, { label: 'Active', value: String(rows.filter((g) => g.state === 'active').length), sub: 'right now' }, { label: 'Dangerous', value: String(rows.filter((g) => g.threat === 'high' || g.threat === 'severe').length), sub: 'high or severe threat' }, { label: 'Dormant', value: String(rows.filter((g) => g.state === 'dormant').length), sub: 'gone quiet' }],
+        miGroups: [['Severe threat', 'severe'], ['High threat', 'high'], ['Medium threat', 'medium'], ['Low threat', 'low']].map(([label, t]) => ({ label, rows: shown.filter((g) => g.threat === t) })).filter((g) => g.rows.length).map((g) => ({ ...g, count: String(g.rows.length) })),
+        miNone: !shown.length, miNoneText: rows.length ? 'No groups match.' : 'No groups on the watchlist yet.' }); }
 
     policy.forEach((p) => { s.extraRules.filter((r) => r.sec === p.id).forEach((r) => p.rules.push({ n: r.n, t: r.t, b: r.b })); });
 
@@ -2681,7 +2976,7 @@ class Component extends DCLogic {
 
     // ---------- Manage → Site settings: Discord feed channels; Manage → Audit log ----------
     const LIVEF = typeof window !== 'undefined' && !!window.USEC_LIVE;
-    const FEEDS = [['priority', 'USEC Priority', 'New contract and deal requests from members. Help requests always go to the help channel', 'star'], ['transactions', 'Transactions', 'Every income and outcome logged on the Treasury page', 'treasury'], ['goi', 'GOI feed', 'New groups of interest, and changes to threat or activity', 'intel'], ['bounty', 'Bounty feed', 'New contracts, and contracts marked completed', 'bounty'], ['audit', 'Website audit', 'Every change made on the site', 'search']];
+    const FEEDS = [['announcements', 'Announcements', 'Announcements and awards posted from the Unit page, when you choose to post them', 'announce'], ['events', 'Events', 'New events, and a reminder an hour before each one starts', 'map'], ['priority', 'USEC Priority', 'New contract and deal requests from members. Help requests always go to the help channel', 'star'], ['transactions', 'Transactions', 'Every income and outcome logged on the Treasury page', 'treasury'], ['goi', 'GOI feed', 'New groups of interest, and changes to threat or activity', 'intel'], ['bounty', 'Bounty feed', 'New contracts, and contracts marked completed', 'bounty'], ['audit', 'Website audit', 'Every change made on the site', 'search']];
     if (LIVEF && s.page === 'manage' && s.mt === 'settings' && canArea('settings') && !s.feedSetup && !this._feedAsked && window.USEC_FEEDSETUP) {
       this._feedAsked = true;
       window.USEC_FEEDSETUP().then((r) => this.setState({ feedSetup: r }, true)).catch(() => this.setState({ feedSetup: { failed: true, channels: [], config: {}, errors: {} } }, true));
@@ -2770,7 +3065,8 @@ class Component extends DCLogic {
     // ---------- Manage → Permissions (admins only) ----------
     const PERM_RANKS = ['Division Leader', 'High Command', 'Inspector', 'Captain', 'Sergeant', 'Corporal', 'Private', 'Advisor']; // ranks with a Discord role
     const PGROUPS = [
-      ['Manage sections', 'Which parts of Manage they can open and change.', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly, add people'], ['records', 'Records', 'Add, edit and remove records on the Database page'], ['promotions', 'Promotions', 'Promote people below their own rank'], ['promosettings', 'Promotion settings', 'Channel, message and roles for each rank'], ['applications', 'Applications', 'Accept or deny applications and change application settings'], ['clients', 'Clients', 'Add clients and record USEC Priority payments'], ['requests', 'Requests', 'Approve or deny bounty requests and intel reports'], ['contracts', 'Contracts', 'Post, complete and remove contracts'], ['intel', 'Intel', 'Add, edit and remove groups'], ['treasury', 'Treasury', 'Remove ledger entries'], ['inventory', 'Inventory', 'Edit items, prices and stock'], ['handbook', 'Handbook', 'Edit, add and reorder handbook docs'], ['assets', 'Assets', 'See and download the site\'s images, fonts and colours'], ['settings', 'Site settings', 'Sign-in shield, Discord sync and feed channels'], ['audit', 'Audit log', 'See everything that changed on the site'], ['analytics', 'Analytics', 'See visits and which pages people open']]],
+      ['Manage sections', 'Which parts of Manage they can open and change.', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly, add people, decide leave'], ['records', 'Records', 'Add, edit and remove records on the Database page'], ['promotions', 'Promotions', 'Promote people below their own rank'], ['promosettings', 'Promotion settings', 'Channel, message and roles for each rank'], ['applications', 'Applications', 'Accept or deny applications and change application settings'], ['clients', 'Clients', 'Add clients and record USEC Priority payments'], ['requests', 'Requests', 'Approve or deny bounty requests and intel reports'], ['contracts', 'Contracts', 'Post, complete and remove contracts'], ['intel', 'Intel', 'Add, edit and remove groups'], ['treasury', 'Treasury', 'Remove ledger entries'], ['inventory', 'Inventory', 'Edit items, prices and stock'], ['handbook', 'Handbook', 'Edit, add and reorder handbook docs'], ['assets', 'Assets', 'See and download the site\'s images, fonts and colours'], ['settings', 'Site settings', 'Sign-in shield, Discord sync and feed channels'], ['audit', 'Audit log', 'See everything that changed on the site'], ['analytics', 'Analytics', 'See visits and which pages people open']]],
+      ['Unit page', 'What they can run on the Unit page. Everyone can read it, take shifts, RSVP and ask for leave.', [['announcements', 'Announcements', 'Post, pin and remove announcements'], ['events', 'Events', 'Schedule, edit and remove events'], ['activity', 'Activity', 'See who\'s been quiet, log and remove shifts'], ['trainings', 'Trainings', 'Add trainings and mark people passed'], ['awards', 'Awards', 'Create awards and give them out']]],
       ['Actions', 'Things they can do on the site\'s pages.', [['log', 'Log bank entries', 'On the Treasury page'], ['additem', 'Add inventory items', 'On the Inventory page'], ['request', 'Send requests', 'Request bounties and report groups'], ['comment', 'Comment on intel', 'On group pages']]],
       ['Pages', 'Pages they can open. Home, Roster and their profile are open to everyone.', [['view:contracts', 'Contracts', ''], ['view:intel', 'Intel', ''], ['view:clients', 'Clients', 'USEC Priority members'], ['view:treasury', 'Treasury', ''], ['view:inventory', 'Inventory', ''], ['view:handbook', 'Handbook', '']]],
     ];
@@ -2998,7 +3294,7 @@ class Component extends DCLogic {
     const F = s.front || (LIVEF ? { me: null, config: APPCFG_DEFAULT, apps: [], client: null } : s.page === 'priority' ? { ...FRONT_SAMPLE, apps: FRONT_SAMPLE.apps.filter((a) => a.type !== 'priority'), client: null } : FRONT_SAMPLE);
     const pubCfg = { ...APPCFG_DEFAULT, ...(F.config || {}), msgs: { ...APPCFG_DEFAULT.msgs, ...((F.config || {}).msgs || {}) } };
     const fMe = F.me || null, fApps = F.apps || [];
-    const FRONT_PAGES = ['front', 'apply', 'priority', 'status', 'client', 'database'];
+    const FRONT_PAGES = ['front', 'apply', 'priority', 'status', 'client', 'database', 'about'];
     const onFront = FRONT_PAGES.includes(s.page);
     const fDate = (iso) => { try { return iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'; } catch (e) { return '—'; } };
     const fMoney = (n) => '$' + Math.round(Number(n) || 0).toLocaleString('en-US');
@@ -3062,7 +3358,7 @@ class Component extends DCLogic {
     // ---- Records (Database page and Manage → Records) ----
     const REC_SAMPLE = [['2026-12-24', 'NozzlemanHH', 'REDACTED', 'Blacklist', 'High Command'], ['2026-12-13', 'Jaku1307', 'Promotion to Corporal', 'Promotion', 'Captain Ryan'], ['2026-12-13', 'ImMagukal', 'Promotion to Corporal', 'Promotion', 'Captain Ryan'], ['2026-09-23', 'ImMagukal', 'Passed Selection - Private', 'Reinstatement', 'High Command'], ['2026-08-02', 'AzraelType', 'Passed Selection - Captain', 'Reinstatement', 'High Command'], ['2026-01-06', 'USEC', 'Start of Logging', 'Misc.', 'High Command']]
       .map(([date, member, description, action, issuedBy], i) => ({ id: 'rs' + i, date, member, description, action, notes: '', issuedBy }));
-    const onFrontPage = ['front', 'apply', 'priority', 'status', 'client', 'database'].includes(s.page);
+    const onFrontPage = ['front', 'apply', 'priority', 'status', 'client', 'database', 'about'].includes(s.page);
     const RECS = (onFrontPage ? (s.front && Array.isArray(s.front.records) ? s.front.records : null) : s.records) || (s.records || (LIVEF ? [] : REC_SAMPLE));
     const recCan = onFrontPage ? !!(s.front ? s.front.me && s.front.me.canRecords : !LIVEF) : (isAdmin || (s.perms || []).includes('records'));
     const REC_ACTIONS = ['Reinstatement', 'Promotion', 'Demotion', 'Strike', 'Warning', 'Blacklist', 'Termination', 'Resignation', 'LOA', 'Misc.'];
@@ -3094,10 +3390,10 @@ class Component extends DCLogic {
       remove: () => { if (typeof window !== 'undefined' && window.confirm && !window.confirm('Remove this record on ' + r.member + '? This can\'t be undone.')) return; recSave('remove', r.id, null, 'Record removed'); } }));
     const recFilter = (q, act) => RECS.filter((r) => (act === 'all' || String(r.action).toLowerCase() === act) && (!q || (r.member + ' ' + r.description + ' ' + r.action + ' ' + (r.issuedBy || '') + ' ' + (r.notes || '')).toLowerCase().includes(q)));
     const recActs = [...new Set(RECS.map((r) => String(r.action)))];
-    const fNavList = [['front', 'Home'], ['database', 'Database'], ['apply', 'Join USEC'], ['priority', 'USEC Priority'], ['status', 'My applications']].concat(F.client && F.client.status !== 'ended' ? [['client', 'Priority portal']] : []);
+    const fNavList = [['front', 'Home'], ['about', 'About'], ['database', 'Database'], ['apply', 'Join USEC'], ['priority', 'USEC Priority'], ['status', 'My applications']].concat(F.client && F.client.status !== 'ended' ? [['client', 'Priority portal']] : []);
     const waitingN = fApps.filter((a) => a.status === 'pending' || (a.type === 'priority' && a.status === 'accepted' && !F.client)).length;
     const frontUI = {
-      onFront, fGate: !fMe && !(LIVEF && !s.front), fOpen: !!fMe, fHome: s.page === 'front', fApply: s.page === 'apply', fPriority: s.page === 'priority', fStatus: s.page === 'status', fDb: s.page === 'database',
+      onFront, fGate: !fMe && !(LIVEF && !s.front), fOpen: !!fMe, fHome: s.page === 'front', fApply: s.page === 'apply', fPriority: s.page === 'priority', fStatus: s.page === 'status', fDb: s.page === 'database', fAbout: s.page === 'about',
       ...(() => {
         const SAMPLE_TEAM = [['Afrokid2002x', 'Division Leader', '2025-06-21'], ['DisasterReigns', 'High Command', '2025-07-02'], ['Engi4321', 'High Command', '2025-07-10'], ['AzraelType', 'Captain', '2025-08-14'], ['ryancrewmaster', 'Captain', '2025-09-01'], ['JordanRP', 'Private', '2026-12-20']]
           .map(([n, r, j], i) => ({ roblox: n, discord: n.toLowerCase(), discordId: String(800000000000000000 + i), rank: r, joined: j + 'T12:00:00Z', robloxProfile: 'https://www.roblox.com/search/users?keyword=' + n, avatar: '' }));
@@ -3106,7 +3402,21 @@ class Component extends DCLogic {
         const shown = TEAM.filter((m) => !q || (m.roblox + ' ' + m.discord + ' ' + m.rank).toLowerCase().includes(q));
         const dbTab = s.fdbTab === 'records' ? 'records' : 'roster';
         const frQ = String(s.frQ || '').trim().toLowerCase(), frAct = s.frAct || 'all', frShown = recFilter(frQ, frAct);
-        return { ...recUI,
+        const abRi = (r) => 'ri ri-' + String(r || '').toLowerCase().replace(/[^a-z]/g, '');
+        const abTier = (title, blurb, ranks, people) => { const ppl = TEAM.filter((m) => ranks.includes(m.rank)).sort((a, b) => RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank));
+          return { title, blurb, count: ppl.length + (ppl.length === 1 ? ' person' : ' people'), people: people ? ppl.map((m) => ({ name: m.roblox, rank: m.rank, icon: abRi(m.rank) })) : [], showPeople: people && ppl.length > 0, noPeople: people && !ppl.length }; };
+        const mercsN = s.front && s.front.mercCount != null ? s.front.mercCount : TEAM.filter((m) => m.rank !== 'Advisor').length, capA = (s.front && s.front.mercCap) || 15;
+        const abUI = {
+          abNums: [{ value: String(mercsN), label: 'mercenaries' }, { value: String(TEAM.filter((m) => ['Division Leader', 'High Command', 'Administration', 'Inspector', 'Captain', 'Deployment Lead'].includes(m.rank)).length), label: 'in Command and officers' }, { value: String(Math.max(0, capA - mercsN)), label: 'openings right now' }, { value: String((RECS || []).length), label: 'records logged' }],
+          abChain: [abTier('Command', 'Runs USEC: sets direction, approves contracts and makes the final call on people.', ['Division Leader', 'High Command', 'Administration', 'Inspector'], true),
+            abTier('Officers', 'Lead deployments in the field and look after the people below them.', ['Captain', 'Deployment Lead'], true),
+            abTier('Enlisted', 'The mercenaries who carry out contracts, patrols and protection.', ['Sergeant', 'Corporal', 'Private First Class', 'Private'], false),
+            abTier('Advisors', 'Trusted people who advise Command. They don\'t take a mercenary spot.', ['Advisor'], true)],
+          abLadder: ['Division Leader', 'High Command', 'Captain', 'Deployment Lead', 'Sergeant', 'Corporal', 'Private First Class', 'Private'].map((r) => { const n = TEAM.filter((m) => m.rank === r).length; return { rank: r, icon: abRi(r), n: n ? String(n) : '' }; }),
+          abSteps: [{ n: '1', title: 'Apply', text: 'Fill in the Join USEC form on this site while signed in with Discord.' }, { n: '2', title: 'Get read', text: 'An HR reads your application. Most are denied, so known faces and existing relations help.' }, { n: '3', title: 'Start as a Private', text: "If you're accepted, you get your roles in the USEC Discord and a DM, and your first shift is up to you." }],
+          abApply: () => { this.setState({ page: 'apply', menu: false }, true); try { window.scrollTo(0, 0); } catch (e) {} },
+        };
+        return { ...recUI, ...abUI,
           fdbTabs: [['roster', 'Roster'], ['records', 'Records']].map(([k, label]) => ({ label, on: dbTab === k ? 'true' : 'false', style: chip(dbTab === k), go: () => this.setState({ fdbTab: k }, true) })),
           fdbRoster: dbTab === 'roster', fdbRecords: dbTab === 'records',
           fdbLede: dbTab === 'roster' ? 'Everyone in USEC right now, highest rank first: when they joined and where to find them.' : 'What HR and Command have logged: who joined, promotions, blacklists and more, newest first.',
@@ -3449,6 +3759,11 @@ class Component extends DCLogic {
       appsUI.apSpots = n != null; appsUI.apSpotsN = open == null ? '' : String(open); appsUI.apSpotsLabel = open === 1 ? 'opening for new mercenaries' : 'openings for new mercenaries';
       appsUI.apSpotsMeta = n == null ? '' : n + ' of ' + mcap.cap + ' mercenaries · ' + (() => { const w = APPS.filter((a) => a.type === 'merc' && a.status === 'pending').length; return w + (w === 1 ? ' application' : ' applications') + ' to join waiting'; })();
       appsUI.apSpotsTone = open === 0 ? 'full' : open != null && open <= 2 ? 'low' : 'ok'; }
+    { const cut = Date.now() - 30 * 864e5, recent = APPS.filter((a) => Date.parse(a.at) > cut), dec = recent.filter((a) => a.decidedAt && (a.status === 'accepted' || a.status === 'denied'));
+      const acc = dec.filter((a) => a.status === 'accepted').length, waits = dec.map((a) => (Date.parse(a.decidedAt) - Date.parse(a.at)) / 36e5).filter((h) => h >= 0).sort((x, y) => x - y);
+      const med = waits.length ? waits[Math.floor(waits.length / 2)] : null, waitTxt = med == null ? '—' : med < 1 ? '<1h' : med < 48 ? Math.round(med) + 'h' : Math.round(med / 24) + 'd';
+      appsUI.apStats = [{ label: 'Received', value: String(recent.length), sub: 'last 30 days' }, { label: 'Accepted', value: dec.length ? Math.round(acc / dec.length * 100) + '%' : '—', sub: acc + ' of ' + dec.length + ' decided' },
+        { label: 'Typical wait', value: waitTxt, sub: 'until a decision' }, { label: 'Waiting now', value: String(APPS.filter((a) => a.status === 'pending').length), sub: 'not read yet' }]; }
 
     // ---------- Manage → Guests ----------
     const GUEST_SAMPLE = [
@@ -3483,9 +3798,180 @@ class Component extends DCLogic {
           act: act ? (act.recent || []).slice(0, 30).map((v) => ({ page: pageName(v.path), when: agoG(v.ts), device: ({ desktop: 'Computer', phone: 'Phone', tablet: 'Tablet' })[v.device] || v.device, start: v.newvisit ? ' · started a visit' : '' })) : [],
           hasApps: !!(g.apps || []).length, openApps: () => this.setState({ mt: 'applications', apSt: 'all', apType: 'all' }, true) }; }),
     };
+    // ---------- Unit page: announcements, events, activity, trainings, awards, leave ----------
+    const unitUI = (() => {
+      const now = Date.now(), ut = ['announcements', 'events', 'activity', 'trainings', 'awards', 'leave'].includes(s.ut) ? s.ut : 'announcements';
+      const myNameH = (s.me && (s.me.roblox || s.me.name)) || 'AzraelType';
+      const hubSay = (msg) => { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), msg && msg.length > 60 ? 7000 : 2500); };
+      const ufields = (e) => { e.preventDefault(); const f = e.target, o = {}; Array.from(f.elements).forEach((el) => { if (!el.name) return; o[el.name] = el.type === 'checkbox' ? el.checked : el.value.trim(); }); return [o, f]; };
+      const hub = (body, msg, local, after) => {
+        if (LIVEH && window.USEC_HUB) return window.USEC_HUB(body).then((j) => { hubSay(j.note ? msg + ' ' + j.note : msg); if (after) after(); }).catch((e) => hubSay(e.message));
+        const h = JSON.parse(JSON.stringify(HUB)); if (local) local(h); this.setState({ hub: h }, true); hubSay(msg); if (after) after();
+      };
+      const nid = (p) => p + Date.now().toString(36);
+      const memOpts = (s.members || []).map((m) => ({ v: uidOf(m), label: nameOf(m) + (m.rank ? ' · ' + m.rank : '') }));
+      const memByUid = (v) => { const m = (s.members || []).find((x) => uidOf(x) === v); return m ? { uid: v, name: nameOf(m) } : null; };
+      const dShort = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
+      const ago = (iso) => { const m = Math.round((now - Date.parse(iso)) / 6e4); if (m < 60) return m <= 1 ? 'just now' : m + ' min ago'; const h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago'); const d = Math.round(h / 24); return d === 1 ? 'yesterday' : d < 30 ? d + ' days ago' : dShort(iso); };
+      const until = (iso) => { const m = Math.round((Date.parse(iso) - now) / 6e4); if (m < 0) return m > -180 ? 'happening now' : 'ended'; if (m < 60) return 'in ' + m + ' min'; const h = Math.round(m / 60); if (h < 24) return 'in ' + h + (h === 1 ? ' hour' : ' hours'); const d = Math.round(h / 24); return d === 1 ? 'tomorrow' : 'in ' + d + ' days'; };
+      const fmtH = (m) => (m < 60 ? Math.round(m) + 'm' : (m / 60).toFixed(m < 600 ? 1 : 0).replace(/\.0$/, '') + 'h');
+      const conf = (q) => typeof window === 'undefined' || !window.confirm || window.confirm(q);
+      const tabStyle = (on) => chip(on) + '; display: inline-flex; align-items: center; gap: 8px; text-transform: none';
+      const pillS = (tone) => 'display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; ' + ({ ok: 'background: rgba(22,163,74,.14); color: var(--ok, #15803d)', warn: 'background: rgba(217,119,6,.16); color: var(--warn, #b45309)', bad: 'background: rgba(220,38,38,.14); color: var(--bad, #b91c1c)', x: 'background: var(--soft); color: var(--text2, var(--muted))' })[tone || 'x'];
+      const TABS = [['announcements', 'Announcements', 'announce'], ['events', 'Events', 'map'], ['activity', 'Activity', 'target'], ['trainings', 'Trainings', 'handbook'], ['awards', 'Awards', 'star'], ['leave', 'Leave', 'ticket']];
+      const o = {
+        pUnit: s.page === 'unit', utTabs: TABS.map(([k, label, icon]) => ({ label, icon: '#ic-' + icon, on: ut === k ? 'page' : 'false', style: tabStyle(ut === k), go: () => this.setState({ ut: k }) })),
+        utAnn: ut === 'announcements', utEv: ut === 'events', utAct: ut === 'activity', utTr: ut === 'trainings', utAw: ut === 'awards', utLv: ut === 'leave',
+        memOpts, hasMemOpts: memOpts.length > 0, rankOptsH: [{ v: '', label: 'Not needed for a rank' }].concat(RANKS.filter((r) => r !== 'Advisor').map((r) => ({ v: r, label: 'Needed for ' + r }))),
+      };
+      // Announcements
+      const anns = (HUB.announcements || []).slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || Date.parse(b.at) - Date.parse(a.at));
+      const annEd = s.annEdit ? anns.find((a) => a.id === s.annEdit) : null;
+      Object.assign(o, {
+        canAnn: !!hubCan.announcements, annOpen: !!s.annOpen, annEditing: !!annEd, annF: annEd || { title: '', body: '' }, annPinChecked: annEd && annEd.pinned ? true : undefined,
+        annToggle: () => this.setState({ annOpen: !this.state.annOpen, annEdit: null }, true), annFormTitle: annEd ? 'Edit announcement' : 'New announcement',
+        annNone: !anns.length, annRows: anns.map((a) => ({ ...a, when: ago(a.at), pinnedS: pillS('warn'),
+          edit: () => this.setState({ annOpen: true, annEdit: a.id }, true), lEdit: 'Edit ' + a.title, lRemove: 'Remove ' + a.title,
+          remove: () => { if (conf('Remove the announcement "' + a.title + '"?')) hub({ op: 'ann.remove', id: a.id }, 'Announcement removed', (h) => { h.announcements = h.announcements.filter((x) => x.id !== a.id); }); } })),
+        annSave: (e) => { const [v, f] = ufields(e); if (!v.title || !v.body) { hubSay('Give it a title and some words'); return; } const id = s.annEdit || '';
+          hub({ op: 'ann.save', id, title: v.title, body: v.body, pinned: !!v.pinned, post: !!v.post, ping: !!v.ping }, id ? 'Announcement saved' : v.post ? 'Posted, and sent to Discord' : 'Posted',
+            (h) => { if (id) Object.assign(h.announcements.find((x) => x.id === id), { title: v.title, body: v.body, pinned: !!v.pinned }); else h.announcements.unshift({ id: nid('an'), title: v.title, body: v.body, pinned: !!v.pinned, by: myNameH, at: new Date().toISOString() }); },
+            () => { this.setState({ annOpen: false, annEdit: null }, true); f.reset(); }); },
+      });
+      // Events
+      const evAll = (HUB.events || []).slice().sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+      const evUp = evAll.filter((e) => Date.parse(e.start) > now - 3 * 36e5), evPast = evAll.filter((e) => Date.parse(e.start) <= now - 3 * 36e5).reverse().slice(0, 10);
+      const evEd = s.evEdit ? evAll.find((e) => e.id === s.evEdit) : null;
+      const localDT = (iso) => { const d = new Date(iso); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+      const evRow = (e) => { const rs = Object.entries(e.rsvps || {}), mine = ((e.rsvps || {})[hubMe] || {}).status || '', d = new Date(e.start);
+        const going = rs.filter(([, r]) => r.status === 'going').map(([, r]) => r.name), maybe = rs.filter(([, r]) => r.status === 'maybe').length;
+        return { ...e, mon: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(), day: String(d.getDate()), time: d.toLocaleDateString('en-US', { weekday: 'long' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), rel: until(e.start),
+          hasWhere: !!e.where, hasDesc: !!e.desc, counts: going.length + ' going' + (maybe ? ' · ' + maybe + ' maybe' : ''), goingNames: going.slice(0, 6).join(', ') + (going.length > 6 ? ' +' + (going.length - 6) : ''), hasGoing: going.length > 0,
+          rsvp: [['going', 'Going'], ['maybe', 'Maybe'], ['no', "Can't make it"]].map(([k, label]) => ({ label, on: mine === k ? 'true' : 'false', style: chip(mine === k) + '; min-height: 38px; padding: 0 14px; text-transform: none',
+            go: () => hub({ op: 'rsvp', id: e.id, status: mine === k ? '' : k }, mine === k ? 'RSVP cleared' : k === 'going' ? "You're going" : k === 'maybe' ? 'Marked as maybe' : "Marked as can't make it", (h) => { const x = h.events.find((y) => y.id === e.id); x.rsvps = x.rsvps || {}; if (mine === k) delete x.rsvps[hubMe]; else x.rsvps[hubMe] = { name: myNameH, status: k }; }) })),
+          lEdit: 'Edit ' + e.title, lRemove: 'Remove ' + e.title, edit: () => this.setState({ evOpen: true, evEdit: e.id }, true),
+          remove: () => { if (conf('Remove the event "' + e.title + '"?')) hub({ op: 'event.remove', id: e.id }, 'Event removed', (h) => { h.events = h.events.filter((x) => x.id !== e.id); }); } }; };
+      Object.assign(o, {
+        canEv: !!hubCan.events, evOpen: !!s.evOpen, evEditing: !!evEd, evF: evEd ? { ...evEd, startL: localDT(evEd.start) } : { title: '', where: '', desc: '', startL: '' }, evFormTitle: evEd ? 'Edit event' : 'Schedule an event',
+        evKinds: ['Training', 'Deployment', 'Meeting', 'Patrol', 'Event'].map((k) => ({ k, sel: evEd ? evEd.kind === k : k === 'Training' })), evPingChecked: evEd && evEd.ping ? true : undefined,
+        evToggle: () => this.setState({ evOpen: !this.state.evOpen, evEdit: null }, true),
+        evUp: evUp.map(evRow), evNone: !evUp.length, evPast: evPast.map(evRow), hasEvPast: evPast.length > 0,
+        evSave: (e) => { const [v, f] = ufields(e); const t = Date.parse(v.start || ''); if (!v.title || isNaN(t)) { hubSay('Give it a name, a date and a time'); return; } const id = s.evEdit || '';
+          const rec = { title: v.title, kind: v.kind, start: new Date(t).toISOString(), where: v.where, desc: v.desc, ping: !!v.ping };
+          hub({ op: 'event.save', id, ...rec, post: !id }, id ? 'Event saved' : 'Event scheduled and posted to Discord', (h) => { if (id) Object.assign(h.events.find((x) => x.id === id), rec); else h.events.push({ id: nid('e'), ...rec, rsvps: {} }); }, () => { this.setState({ evOpen: false, evEdit: null }, true); f.reset(); }); },
+      });
+      // Activity
+      const shifts = HUB.shifts || [], minsOf = (x) => (x.end ? x.minutes || 0 : Math.min(720, Math.max(0, (now - Date.parse(x.start)) / 6e4)));
+      const myOpen = shifts.find((x) => x.uid === hubMe && !x.end);
+      const sumSince = (uid, days) => shifts.filter((x) => x.uid === uid && Date.parse(x.start) > now - days * 864e5).reduce((n, x) => n + minsOf(x), 0);
+      const byUid = {}; shifts.filter((x) => Date.parse(x.start) > now - 7 * 864e5).forEach((x) => { const b = byUid[x.uid] || (byUid[x.uid] = { name: x.name, m: 0 }); b.m += minsOf(x); });
+      const board = Object.values(byUid).sort((a, b) => b.m - a.m).slice(0, 10), top = board.length ? board[0].m : 1;
+      const lastOf = (uid) => shifts.filter((x) => x.uid === uid).reduce((t, x) => Math.max(t, Date.parse(x.end || x.start)), 0);
+      const inactive = (s.members || []).filter((m) => m.rank !== 'Advisor' && !onLeaveNow.has(uidOf(m))).map((m) => ({ m, t: lastOf(uidOf(m)) })).filter((x) => !x.t || x.t < now - 14 * 864e5)
+        .map(({ m, t }) => ({ name: nameOf(m), rank: m.rank || '', last: t ? 'Last shift ' + ago(new Date(t).toISOString()) : 'No shifts logged yet' }));
+      Object.assign(o, {
+        onShift: !!myOpen, offShift: !myOpen, shiftFor: myOpen ? fmtH(minsOf(myOpen)) : '', shiftSince: myOpen ? 'Since ' + new Date(myOpen.start).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '',
+        myWeek: fmtH(sumSince(hubMe, 7)), myMonth: fmtH(sumSince(hubMe, 30)), myShiftsN: String(shifts.filter((x) => x.uid === hubMe && Date.parse(x.start) > now - 30 * 864e5).length),
+        startShift: () => hub({ op: 'shift.start' }, "You're on shift. Stay safe out there.", (h) => { h.shifts.unshift({ id: nid('s'), uid: hubMe, name: myNameH, start: new Date().toISOString(), end: null }); }),
+        stopShift: () => hub({ op: 'shift.stop' }, 'Shift ended' + (myOpen ? ' · ' + fmtH(minsOf(myOpen)) : ''), (h) => { const x = h.shifts.find((y) => y.uid === hubMe && !y.end); if (x) { x.minutes = Math.round(minsOf(x)); x.end = new Date().toISOString(); } }),
+        onDuty: shifts.filter((x) => !x.end).map((x) => ({ name: x.name, since: fmtH(minsOf(x)) })), hasOnDuty: shifts.some((x) => !x.end),
+        board: board.map((b, i) => ({ n: String(i + 1), name: b.name, h: fmtH(b.m), bar: 'width: ' + Math.max(4, Math.round(b.m / top * 100)) + '%' })), boardNone: !board.length,
+        canAct: !!hubCan.activity, inactive: s.inAll ? inactive : inactive.slice(0, 6), inMore: inactive.length > 6, inMoreLabel: s.inAll ? 'Show fewer' : 'Show all ' + inactive.length, inToggle: () => this.setState({ inAll: !this.state.inAll }, true), hasInactive: inactive.length > 0, noInactive: !inactive.length, inactiveN: String(inactive.length),
+        recentShifts: shifts.filter((x) => x.end).slice(0, 12).map((x) => ({ name: x.name, when: dShort(x.start), dur: fmtH(x.minutes || 0), note: x.note || '', lRemove: 'Remove shift by ' + x.name,
+          remove: () => { if (conf('Remove this ' + fmtH(x.minutes || 0) + ' shift by ' + x.name + '?')) hub({ op: 'shift.remove', id: x.id }, 'Shift removed', (h) => { h.shifts = h.shifts.filter((y) => y.id !== x.id); }); } })),
+        hasRecentShifts: shifts.some((x) => x.end), actToday: hubToday,
+        logShift: (e) => { const [v, f] = ufields(e); const w = memByUid(v.member); if (!w) { hubSay('Pick a member'); return; } const mins = Math.round(Number(v.minutes));
+          hub({ op: 'shift.add', uid: w.uid, name: w.name, date: v.date, minutes: mins, note: v.note }, 'Logged ' + fmtH(mins) + ' for ' + w.name, (h) => { h.shifts.unshift({ id: nid('s'), ...w, start: new Date(v.date + 'T12:00:00').toISOString(), end: new Date(Date.parse(v.date + 'T12:00:00') + mins * 6e4).toISOString(), minutes: mins, note: v.note }); }, () => f.reset()); },
+      });
+      // Trainings
+      const trs = HUB.trainings || [], certs = HUB.certs || [];
+      Object.assign(o, {
+        canTr: !!hubCan.trainings, trNone: !trs.length, trOpts: trs.map((t) => ({ v: t.id, label: t.name })), hasTr: trs.length > 0,
+        trRows: trs.slice().sort((a, b) => RANKS.indexOf(a.rank || 'zz') - RANKS.indexOf(b.rank || 'zz')).map((t) => { const who = certs.filter((c) => c.tid === t.id), mine = who.some((c) => c.uid === hubMe), open = s.trOpen === t.id;
+          return { ...t, hasRank: !!t.rank, rankLabel: 'Needed for ' + t.rank, hasDesc: !!t.desc, passedN: who.length + ' passed', mine, notMine: !mine, open, openAttr: open ? 'true' : 'false', toggleLabel: open ? 'Hide who passed' : 'Who passed',
+            toggle: () => this.setState({ trOpen: open ? null : t.id }, true), who: who.map((c) => ({ name: c.name, when: dShort(c.at), lRemove: 'Take back ' + c.name + "'s pass",
+              remove: () => { if (conf('Take back ' + c.name + "'s pass for " + t.name + '?')) hub({ op: 'cert.remove', id: c.id }, 'Pass taken back', (h) => { h.certs = h.certs.filter((y) => y.id !== c.id); }); } })), whoNone: !who.length,
+            lRemove: 'Remove training ' + t.name, remove: () => { if (conf('Remove the training "' + t.name + '"? Everyone\'s passes for it go too.')) hub({ op: 'training.remove', id: t.id }, 'Training removed', (h) => { h.trainings = h.trainings.filter((y) => y.id !== t.id); h.certs = h.certs.filter((y) => y.tid !== t.id); }); } }; }),
+        trAdd: (e) => { const [v, f] = ufields(e); if (!v.name) return; hub({ op: 'training.save', name: v.name, desc: v.desc, rank: v.rank }, 'Training added', (h) => { h.trainings.push({ id: nid('tr'), name: v.name, desc: v.desc, rank: v.rank }); }, () => f.reset()); },
+        trPass: (e) => { const [v, f] = ufields(e); const w = memByUid(v.member), t = trs.find((x) => x.id === v.tid); if (!w || !t) { hubSay('Pick a training and a member'); return; }
+          hub({ op: 'cert.give', tid: t.id, uid: w.uid, name: w.name }, w.name + ' passed ' + t.name, (h) => { h.certs.unshift({ id: nid('c'), tid: t.id, ...w, at: new Date().toISOString() }); }, () => f.reset()); },
+      });
+      // Awards
+      const ICON = { star: '⭐', shield: '🛡️', medal: '🎖️', target: '🎯', bolt: '⚡', heart: '❤️', crown: '👑', flag: '🚩' };
+      const aws = HUB.awards || [], given = HUB.awardsGiven || [];
+      Object.assign(o, {
+        canAw: !!hubCan.awards, awNone: !aws.length, awOpts: aws.map((a) => ({ v: a.id, label: (ICON[a.icon] || '🎖️') + ' ' + a.name })), hasAw: aws.length > 0, awIconOpts: Object.keys(ICON).map((k) => ({ v: k, label: ICON[k] + ' ' + k[0].toUpperCase() + k.slice(1) })),
+        awRows: aws.map((a) => ({ ...a, glyph: ICON[a.icon] || '🎖️', givenN: given.filter((g) => g.aid === a.id).length + ' given', hasDesc: !!a.desc, lRemove: 'Remove award ' + a.name,
+          remove: () => { if (conf('Remove the award "' + a.name + '"? It comes off everyone who has it.')) hub({ op: 'award.remove', id: a.id }, 'Award removed', (h) => { h.awards = h.awards.filter((y) => y.id !== a.id); h.awardsGiven = h.awardsGiven.filter((y) => y.aid !== a.id); }); } })),
+        givenRows: given.slice(0, 30).map((g) => { const a = aws.find((x) => x.id === g.aid) || {}; return { glyph: ICON[a.icon] || '🎖️', award: a.name || 'Award', name: g.name, reason: g.reason, hasReason: !!g.reason, when: dShort(g.at) + (g.by ? ' · from ' + g.by : ''), lRevoke: 'Take back ' + (a.name || 'award') + ' from ' + g.name,
+          revoke: () => { if (conf('Take back ' + (a.name || 'this award') + ' from ' + g.name + '?')) hub({ op: 'award.revoke', id: g.id }, 'Award taken back', (h) => { h.awardsGiven = h.awardsGiven.filter((y) => y.id !== g.id); }); } }; }), givenNone: !given.length,
+        awAdd: (e) => { const [v, f] = ufields(e); if (!v.name) return; hub({ op: 'award.save', name: v.name, desc: v.desc, icon: v.icon }, 'Award created', (h) => { h.awards.push({ id: nid('aw'), name: v.name, desc: v.desc, icon: v.icon }); }, () => f.reset()); },
+        awGive: (e) => { const [v, f] = ufields(e); const w = memByUid(v.member), a = aws.find((x) => x.id === v.aid); if (!w || !a) { hubSay('Pick an award and a member'); return; }
+          hub({ op: 'award.give', aid: a.id, uid: w.uid, name: w.name, reason: v.reason, post: !!v.post }, 'Gave ' + a.name + ' to ' + w.name + (v.post ? ', and posted it in Discord' : ''), (h) => { h.awardsGiven.unshift({ id: nid('g'), aid: a.id, ...w, reason: v.reason, by: myNameH, at: new Date().toISOString() }); }, () => f.reset()); },
+      });
+      // Leave
+      const lv = HUB.leave || [], lvTone = { approved: 'ok', denied: 'bad', pending: 'warn' }, lvLabel = { approved: 'Approved', denied: 'Not approved', pending: 'Waiting' };
+      const lvRange = (l) => dShort(l.from + 'T12:00:00') + ' – ' + dShort(l.to + 'T12:00:00');
+      const decide = (l, st) => hub({ op: 'leave.decide', id: l.id, status: st }, st === 'approved' ? 'Leave approved. They got a DM.' : 'Leave not approved. They got a DM.', (h) => { h.leave.find((y) => y.id === l.id).status = st; });
+      Object.assign(o, {
+        lvToday: hubToday, myLeave: lv.filter((l) => l.uid === hubMe).map((l) => ({ range: lvRange(l), reason: l.reason || '', status: lvLabel[l.status] || l.status, statusS: pillS(lvTone[l.status]), canCancel: l.status === 'pending' || (l.status === 'approved' && l.to >= hubToday),
+          lCancel: 'Cancel leave ' + lvRange(l), cancel: () => { if (conf('Cancel this leave?')) hub({ op: 'leave.cancel', id: l.id }, 'Leave cancelled', (h) => { h.leave = h.leave.filter((y) => y.id !== l.id); }); } })),
+        hasMyLeave: lv.some((l) => l.uid === hubMe), noMyLeave: !lv.some((l) => l.uid === hubMe), noLeaveNow: onLeaveNow.size === 0,
+        leaveNow: lv.filter((l) => l.status === 'approved' && l.from <= hubToday && l.to >= hubToday).map((l) => ({ name: l.name, back: 'Back after ' + dShort(l.to + 'T12:00:00') })), hasLeaveNow: onLeaveNow.size > 0,
+        canLv: !!hubCan.leave, lvPending: lv.filter((l) => l.status === 'pending').map((l) => ({ name: l.name, range: lvRange(l), reason: l.reason || 'No reason given', asked: l.at ? 'Asked ' + ago(l.at) : '',
+          lApprove: 'Approve leave for ' + l.name, lDeny: 'Deny leave for ' + l.name, approve: () => decide(l, 'approved'), deny: () => decide(l, 'denied') })), lvPendingNone: !lv.some((l) => l.status === 'pending'),
+        lvAsk: (e) => { const [v, f] = ufields(e); if (!v.from || !v.to) { hubSay('Pick the first and last day'); return; } if (v.to < v.from) { hubSay("The last day can't be before the first"); return; }
+          hub({ op: 'leave.request', from: v.from, to: v.to, reason: v.reason }, 'Leave requested. Command will get back to you.', (h) => { h.leave.unshift({ id: nid('l'), uid: hubMe, name: myNameH, from: v.from, to: v.to, reason: v.reason, status: 'pending', at: new Date().toISOString() }); }, () => f.reset()); },
+      });
+      // Undo bin, shown in Manage next to what it holds
+      const binRows = (types) => (HUB.trash || []).filter((t) => types.includes(t.type)).map((t) => ({ label: t.label, meta: ({ member: 'Member', handmember: 'Member (added by hand)', record: 'Record', contract: 'Contract', group: 'Group' })[t.type] + ' · removed ' + ago(t.at) + (t.by ? ' by ' + t.by : ''), lRestore: 'Restore ' + t.label,
+        restore: () => hub({ op: 'trash.restore', id: t.id }, 'Restored ' + t.label + '.', (h) => { h.trash = h.trash.filter((y) => y.id !== t.id); }) }));
+      Object.assign(o, { binMembers: binRows(['member', 'handmember']), binRecords: binRows(['record']), binContracts: binRows(['contract']), binGroups: binRows(['group']) });
+      ['binMembers', 'binRecords', 'binContracts', 'binGroups'].forEach((k) => { o['has' + k[0].toUpperCase() + k.slice(1)] = o[k].length > 0; });
+      // For the home dashboard
+      const nextEv = evUp.find((e) => Date.parse(e.start) > now - 36e5);
+      o.dash = { shiftLine: myOpen ? 'On shift for ' + fmtH(minsOf(myOpen)) : fmtH(sumSince(hubMe, 7)) + ' on shift this week', onShift: !!myOpen,
+        nextEv: nextEv ? evRow(nextEv) : null, ann: anns[0] || null, annSnip: anns[0] ? String(anns[0].body).slice(0, 140) + (anns[0].body.length > 140 ? '…' : '') : '', annWhen: anns[0] ? ago(anns[0].at) : '',
+        leavePending: lv.filter((l) => l.status === 'pending').length, inactiveN: inactive.length, onLeave: onLeaveNow.has(hubMe) };
+      o.dashTr = (rank) => { const i = RANKS.indexOf(rank), next = i >= 0 && i < 7 ? RANKS[i + 1] : ''; const need = trs.filter((t) => t.rank === next), done = need.filter((t) => certs.some((c) => c.tid === t.id && c.uid === hubMe));
+        return { next, need: need.map((t) => ({ name: t.name, done: done.includes(t), mark: done.includes(t) ? '✓' : '○' })), doneN: done.length, needN: need.length }; };
+      return o;
+    })();
+    // ---------- Home dashboard: what needs doing today ----------
+    const dashUI = (() => {
+      const D = unitUI.dash, pr = unitUI.dashTr((s.me && s.me.rank) || (LIVEH ? '' : 'Corporal'));
+      const hasP = (k) => isAdmin || (s.perms || []).includes(k);
+      const goU = (ut) => () => this.setState({ page: 'unit', ut });
+      const waitingApps = APPS.filter((a) => a.status === 'pending').length, waitingReqs = (s.requests || []).filter((r) => r.status === 'pending').length;
+      const openC = B.filter((b) => b.state === 'open').length;
+      const todo = [
+        hasP('applications') && waitingApps && { n: String(waitingApps), label: waitingApps === 1 ? 'application waiting to be read' : 'applications waiting to be read', go: () => this.setState({ page: 'manage', mt: 'applications' }) },
+        hasP('requests') && waitingReqs && { n: String(waitingReqs), label: waitingReqs === 1 ? 'request waiting for review' : 'requests waiting for review', go: () => this.setState({ page: 'manage', mt: 'requests' }) },
+        hubCan.leave && D.leavePending && { n: String(D.leavePending), label: D.leavePending === 1 ? 'leave request to decide' : 'leave requests to decide', go: goU('leave') },
+        hubCan.activity && D.inactiveN && { n: String(D.inactiveN), label: D.inactiveN === 1 ? 'member quiet for 14 days' : 'members quiet for 14 days', go: goU('activity') },
+        openC && { n: String(openC), label: openC === 1 ? 'open contract' : 'open contracts', go: () => this.setState({ page: 'contracts' }) },
+      ].filter(Boolean);
+      const recs = (RECS || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 3).map((r) => ({ member: r.member, action: r.action, description: r.description, when: (() => { try { return new Date(r.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch (e) { return ''; } })() }));
+      return {
+        dShiftLine: D.shiftLine, dOnShift: D.onShift, dOffShift: !D.onShift, dShiftGo: D.onShift ? unitUI.stopShift : unitUI.startShift, dShiftBtn: D.onShift ? 'End shift' : 'Start shift', dOnLeave: D.onLeave,
+        dEv: D.nextEv || {}, dHasEv: !!D.nextEv, dNoEv: !D.nextEv, dAnn: D.ann || {}, dHasAnn: !!D.ann, dNoAnn: !D.ann, dAnnSnip: D.annSnip, dAnnWhen: D.annWhen,
+        dPrNext: pr.next, dPrHas: !!pr.next && pr.needN > 0, dPrNone: !!pr.next && pr.needN === 0, dPrTop: !pr.next, dPrList: pr.need, dPrCount: pr.doneN + ' of ' + pr.needN + ' trainings done', dPrBar: 'width: ' + (pr.needN ? Math.round(pr.doneN / pr.needN * 100) : 0) + '%',
+        dTodo: todo, dHasTodo: todo.length > 0, dNoTodo: !todo.length, dRecs: recs, dHasRecs: recs.length > 0,
+        goAnn: goU('announcements'), goEvents: goU('events'), goActivity: goU('activity'), goTrainings: goU('trainings'), goRecords: () => this.setState({ page: 'manage', mt: 'records' }),
+        dCanRecords: hasP('records'),
+      };
+    })();
+    const invListUI = (() => { const q = String(s.mvQ || '').trim().toLowerCase(), f = s.mvF || 'all', rows = inventory.mInvRows || [];
+      const shown = rows.filter((it) => (f === 'all' || it.cat === f) && (!q || String(it.name).toLowerCase().includes(q)));
+      const cats = [...new Set(rows.map((it) => it.cat))], st = (it) => (it.stockVal === '' ? null : Number(it.stockVal));
+      return { mvQ: s.mvQ || '', mvSetQ: (e) => this.setState({ mvQ: e.target.value }, true), mvF: f, mvSetF: (e) => this.setState({ mvF: e.target.value }, true),
+        mvFOpts: [{ v: 'all', label: 'All categories' }].concat(cats.map((c) => ({ v: c, label: c + ' (' + rows.filter((it) => it.cat === c).length + ')' }))),
+        mvStats: [{ label: 'Items', value: String(rows.length), sub: cats.length + ' categories' }, { label: 'Running low', value: String(rows.filter((it) => st(it) != null && st(it) > 0 && st(it) <= 5).length), sub: '5 or fewer left' }, { label: 'Out of stock', value: String(rows.filter((it) => st(it) != null && st(it) <= 0).length), sub: 'none or below zero' }, { label: 'In stock', value: String(rows.reduce((n, it) => n + Math.max(0, st(it) || 0), 0)), sub: 'units in all' }],
+        mvGroups: cats.map((c) => ({ label: c, rows: shown.filter((it) => it.cat === c) })).filter((g) => g.rows.length).map((g) => ({ ...g, count: String(g.rows.length) })),
+        mvNone: !shown.length, mvNoneText: rows.length ? 'No items match.' : 'No items yet.' }; })();
     const shieldOn = s.shield !== false;
     return {
-      ...guestsUI, ...cpUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
+      ...unitUI, ...dashUI, ...invListUI, ...guestsUI, ...cpUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',

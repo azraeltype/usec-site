@@ -180,8 +180,16 @@ window.USEC_APPLY = (type, answers) => postJSON('/api/apply', { type, answers },
 window.USEC_APPLY_EDIT = (id, answers) => postJSON('/api/apply-edit', { id, answers }, "Couldn't save your answers");
 window.USEC_APPLY_WITHDRAW = (id) => postJSON('/api/apply-withdraw', { id }, "Couldn't withdraw it");
 window.USEC_APPDECIDE = (id, status, note) => postJSON('/api/manage/appdecide', { id, status, note }, "Couldn't save that decision");
-window.USEC_REMOVEMEMBER = (discordId) => postJSON('/api/manage/removemember', { discordId }, "Couldn't remove them");
-window.USEC_RECORDS = (op, id, record) => postJSON('/api/manage/records', { op, id, record }, "Couldn't save that record");
+window.USEC_REMOVEMEMBER = (discordId) => postJSON('/api/manage/removemember', { discordId }, "Couldn't remove them").then((j) => { refreshHub(); return j; });
+const refreshHub = () => fetch('/api/hub').then((r) => r.json()).then((j) => { if (j && j.hub) comp.setState({ hub: j.hub }, true); }).catch(() => {});
+window.USEC_HUB = (body) => postJSON('/api/hub', body, "Couldn't save that").then((j) => {
+  const o = {}; if (j.hub) o.hub = j.hub; if (Array.isArray(j.records)) o.records = j.records;
+  const r = j.restored || {}; if (r.contracts) o.bRaw = r.contracts; if (r.groups) o.gRaw = r.groups;
+  comp.setState(o, true);
+  if (r.type === 'member' || r.type === 'handmember') fetch('/api/data').then((x) => x.json()).then((d) => { const m = rosterMembers(d); if (m) comp.setState({ members: m }, true); }).catch(() => {});
+  return j;
+});
+window.USEC_RECORDS = (op, id, record) => postJSON('/api/manage/records', { op, id, record }, "Couldn't save that record").then((j) => { refreshHub(); return j; });
 window.USEC_APPBLOCK = (op, id, reason, name) => postJSON('/api/manage/appblock', { op, id, reason, name }, "Couldn't save that");
 window.USEC_APPCONFIG = (config) => postJSON('/api/manage/appconfig', { config }, "Couldn't save the settings");
 window.USEC_GUESTS = () => fetch('/api/guests').then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load guests"); return j; }));
@@ -216,7 +224,7 @@ window.USEC_SEND = (req) => fetch('/api/request', { method: 'POST', headers: { '
 function save(kind, payload) {
   if (!LIVE) return;
   fetch('/api/manage/' + kind, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-    .then((r) => { if (!r.ok) toast("Couldn't save that change"); }).catch(() => toast("Couldn't save that change"));
+    .then((r) => { if (!r.ok) toast("Couldn't save that change"); else if (['contracts', 'groups', 'members'].includes(kind)) refreshHub(); }).catch(() => toast("Couldn't save that change"));
 }
 function persist(prev, next, changed) {
   for (const k in changed) if (KMAP[k] && prev[k] !== next[k]) save(KMAP[k], { list: next[k] });
@@ -244,7 +252,7 @@ function guardPage() { // only admins can open Manage, even from a link; visitor
     if (!allowed.length) s.page = 'home';
     else if (!allowed.includes(s.mt)) s.mt = allowed[0];
   }
-  if (s.page === 'profile' && s.me && s.me.guest) s.page = 'home';
+  if ((s.page === 'profile' || s.page === 'unit') && s.me && s.me.guest) s.page = 'home';
   if (['contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook'].includes(s.page) && !s.admin && !(s.me && s.me.guest) && !(s.perms || []).includes('view:' + s.page)) s.page = 'home';
 }
 function render() {
@@ -283,12 +291,14 @@ const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US'
 // ---------- page addresses: usec-orp.com/handbook, /treasury, /manage/requests ... ----------
 window.USEC_LIVE = LIVE;
 const BOOT_AT = Date.now();
-const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage'];
-const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'database']; // the public side: '/' is its home, the portal's home is /portal
+const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage', 'unit'];
+const UNIT_TABS = ['announcements', 'events', 'activity', 'trainings', 'awards', 'leave'];
+const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'database', 'about']; // the public side: '/' is its home, the portal's home is /portal
 const MANAGE_TABS = ['members', 'records', 'promotions', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
 const TAB_AREAS = { promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
+  if (UNIT_TABS.includes(seg[0]) || seg[0] === 'unit') return { page: 'unit', ut: UNIT_TABS.includes(seg[0]) ? seg[0] : UNIT_TABS.includes(seg[1]) ? seg[1] : 'announcements' }; // /events, /announcements …
   if (seg[0] === 'client') return { page: 'client', cpOpen: seg[1] && /^[a-z0-9]{3,40}$/.test(seg[1]) ? seg[1] : null }; // /client/<request>
   if (!seg.length || FRONT_IDS.includes(seg[0]) || !(PAGE_IDS.includes(seg[0]) || seg[0] === 'portal')) return { page: FRONT_IDS.includes(seg[0]) ? seg[0] : 'front' };
   const page = seg[0] === 'portal' ? 'home' : seg[0];
@@ -311,6 +321,7 @@ function pathFromState(s) {
   if (FRONT_IDS.includes(s.page)) return s.page === 'front' ? '/' : '/' + s.page;
   if (s.page === 'clients') return '/clients' + (s.prOpen ? '/r/' + s.prOpen : '');
   if (!s.page || s.page === 'home') return '/portal';
+  if (s.page === 'unit') return '/' + (UNIT_TABS.includes(s.ut) ? s.ut : 'announcements');
   if (s.page === 'intel') return '/intel' + (s.grpSlug ? '/' + s.grpSlug : '');
   if (s.page === 'contracts') return '/contracts' + (s.bSlug ? '/' + s.bSlug : '');
   if (s.page === 'manage') return '/manage' + (s.mt && s.mt !== 'members' ? '/' + s.mt : '');
@@ -339,7 +350,7 @@ function reportView(path) {
 }
 window.USEC_ANALYTICS = (days) => fetch('/api/analytics?days=' + days + '&tz=' + (-new Date().getTimezoneOffset())).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load analytics"); return j; }));
 // keep the clock on Home current (only redraw when nothing is being typed or opened)
-setInterval(() => { const s = comp && comp.state; if (!s || !s.authed || s.page !== 'home' || s.bDraft || s.iDraft || s.logOpen) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; comp.setState({ now: Date.now() }, true); }, 15000);
+setInterval(() => { const s = comp && comp.state; if (!s || !s.authed || (s.page !== 'home' && s.page !== 'unit') || s.bDraft || s.iDraft || s.logOpen) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; comp.setState({ now: Date.now() }, true); }, 15000);
 // Hide the top bar while scrolling down, bring it back when scrolling up, near the top, or when its menu is open or focused
 (function () {
   let lastY = window.scrollY, ticking = false;
@@ -382,7 +393,7 @@ window.__boot = function (Component) {
     }
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (Array.isArray(d.appBlocks)) o.appBlocks = d.appBlocks; if (Array.isArray(d.records)) o.records = d.records; if (d.mercCap) o.mercCap = { n: d.mercCount, cap: d.mercCap }; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (Array.isArray(d.prioReqs)) o.prioReqs = d.prioReqs; if (d.monthKey) o.monthKey = d.monthKey; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
+      if (d.hub) o.hub = d.hub; if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (Array.isArray(d.appBlocks)) o.appBlocks = d.appBlocks; if (Array.isArray(d.records)) o.records = d.records; if (d.mercCap) o.mercCap = { n: d.mercCount, cap: d.mercCap }; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (Array.isArray(d.prioReqs)) o.prioReqs = d.prioReqs; if (d.monthKey) o.monthKey = d.monthKey; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
       const m2 = rosterMembers(d); if (m2) o.members = m2;
       comp.setState(o, true);
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);
