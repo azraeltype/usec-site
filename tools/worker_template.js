@@ -793,9 +793,10 @@ export default {
         if (kind === "sync") { // Site settings: re-read everyone's roles from Discord now
           const full = await syncRoster(env);
           const checked = full ? 0 : await refreshKnown(env);
-          await audit(env, user, "Synced ranks from Discord", full ? "Full sync" : "Partial: " + checked + " people checked", "settings");
+          const nicks = await syncNicknames(env).catch((e) => ({ error: String(e).slice(0, 120) }));
+          await audit(env, user, "Synced ranks from Discord", (full ? "Full sync" : "Partial: " + checked + " people checked") + (nicks.changed ? " · " + nicks.changed + " nicknames set to Roblox names" : ""), "settings");
           const data = await loadAll(env, user, await permsFor(env, user));
-          return Response.json({ full: !!full, checked, roster: data.roster, rosterFull: data.rosterFull, rosterUpdated: data.rosterUpdated, members: data.members });
+          return Response.json({ full: !!full, checked, nicks, roster: data.roster, rosterFull: data.rosterFull, rosterUpdated: data.rosterUpdated, members: data.members });
         }
         if (kind === "promoconfig") { // Promotion settings
           const cfg = cleanPromoConfig(body.config || {});
@@ -1832,6 +1833,30 @@ async function syncRoster(env) {
   const kept = si.map((x) => { const r = roster.find((m) => m.discordId === x.discordId); return r ? { ...x, rank: r.rank } : null; }).filter(Boolean);
   if (JSON.stringify(kept) !== JSON.stringify(si)) await env.USEC.put("signins", JSON.stringify(kept));
   return roster;
+}
+
+// Sync button: set each USEC member's server nickname to their Roblox username (only names confirmed on Roblox)
+async function syncNicknames(env) {
+  const roster = JSON.parse((await env.USEC.get("roster")) || "[]"), si = JSON.parse((await env.USEC.get("signins")) || "[]"), ov = await getOverrides(env);
+  const people = roster.concat(si.filter((x) => !roster.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet" && isId(m.discordId));
+  const g = await discord(env, `/guilds/${GUILD_ID}`); const owner = g.ok ? (await g.json()).owner_id : "";
+  const out = { changed: 0, same: 0, unconfirmed: 0, blocked: 0, failed: 0, names: [] };
+  for (const m of people.slice(0, 80)) {
+    const name = String(ov[m.discordId] || m.roblox || "").trim();
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(name) || (!m.robloxId && !m.robloxProfile && !ov[m.discordId])) { out.unconfirmed++; continue; } // only real Roblox names
+    if (m.discordId === owner) { out.blocked++; continue; } // Discord never lets a bot rename the server owner
+    let cur = m.nick;
+    if (cur == null || !roster.includes(m)) { const r = await discord(env, `/guilds/${GUILD_ID}/members/${m.discordId}`); if (r.status === 404) continue; if (r.ok) { const x = await r.json(); cur = x.nick || ""; } }
+    if (cur === name) { out.same++; continue; }
+    let res = await discord(env, `/guilds/${GUILD_ID}/members/${m.discordId}`, { method: "PATCH", body: JSON.stringify({ nick: name }) });
+    if (res.status === 429) { const j = await res.json().catch(() => ({})); await new Promise((ok) => setTimeout(ok, Math.min(5000, Math.ceil((j.retry_after || 1) * 1000)))); res = await discord(env, `/guilds/${GUILD_ID}/members/${m.discordId}`, { method: "PATCH", body: JSON.stringify({ nick: name }) }); }
+    if (res.ok) { out.changed++; out.names.push(name); m.nick = name; }
+    else if (res.status === 403) out.blocked++;
+    else out.failed++;
+  }
+  if (out.changed) await env.USEC.put("roster", JSON.stringify(roster));
+  out.names = out.names.slice(0, 20);
+  return out;
 }
 
 // On the roster: a rank role, plus the Mercenary role (Advisors don't need it)

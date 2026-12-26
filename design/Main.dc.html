@@ -2948,14 +2948,15 @@ class Component extends DCLogic {
     const promoUI = {
 
       canRankHere: canArea('promotions'),
-      syncLabel: s.syncing ? 'Syncing…' : 'Sync ranks from Discord', lastSyncText: s.rosterUpdated ? ', last on ' + new Date(s.rosterUpdated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '', hasSyncNote: !!s.syncNote, syncNote: s.syncNote || '',
+      syncLabel: s.syncing ? 'Syncing…' : 'Sync ranks and nicknames', lastSyncText: s.rosterUpdated ? ', last on ' + new Date(s.rosterUpdated).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '', hasSyncNote: !!s.syncNote, syncNote: s.syncNote || '',
       syncNow: () => {
         if (s.syncing) return;
         if (!(LIVEP && window.USEC_SYNC)) { say('Ranks synced from Discord'); return; }
         this.setState({ syncing: true, syncNote: '' }, true);
         window.USEC_SYNC().then((r) => {
-          const n = (r.roster || []).length;
-          this.setState({ syncing: false, syncNote: r.full ? 'Synced. Everyone\'s rank now matches their Discord roles (' + n + ' people). People without a rank role were taken off.' : 'Partly synced: the bot can\'t read the full member list, so it re-checked the ' + r.checked + ' people it knows. Turn on Server Members Intent for the bot (Discord Developer Portal → your app → Bot) so everyone syncs.' }, true);
+          const n = (r.roster || []).length, k = r.nicks || {};
+          const nickTxt = k.error ? ' Nicknames: ' + k.error : ' Nicknames: ' + [k.changed ? k.changed + ' set to their Roblox name' : 'none needed changing', k.same ? k.same + ' already right' : '', k.blocked ? k.blocked + " the bot isn't allowed to rename (the server owner, or people with a role above the bot's)" : '', k.unconfirmed ? k.unconfirmed + ' skipped because their Roblox name isn\'t confirmed yet' : '', k.failed ? k.failed + ' Discord refused' : ''].filter(Boolean).join(', ') + '.';
+          this.setState({ syncing: false, syncNote: (r.full ? 'Synced. Everyone\'s rank now matches their Discord roles (' + n + ' people). People without a rank role were taken off.' : 'Partly synced: the bot can\'t read the full member list, so it re-checked the ' + r.checked + ' people it knows. Turn on Server Members Intent for the bot (Discord Developer Portal → your app → Bot) so everyone syncs.' ) + nickTxt}, true);
         }).catch((err) => this.setState({ syncing: false, syncNote: (err && err.message) || "Couldn't reach Discord." }, true));
       },
       pWhoOpts: people.map((m) => ({ id: keyOf(m), label: nameOf(m) + ' · ' + m.rank })), pWho: who ? keyOf(who) : '', pNoMembers: !people.length,
