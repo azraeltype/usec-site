@@ -659,12 +659,12 @@ export default {
             c.msg = { text: t(m.text, 600) || DEPLOY_MSG.text, ping: m.ping !== false, join: m.join !== false, joinLabel: t(m.joinLabel, 40) || DEPLOY_MSG.joinLabel, see: m.see !== false, seeLabel: t(m.seeLabel, 40) || DEPLOY_MSG.seeLabel, vc: m.vc !== false, vcLabel: t(m.vcLabel, 40) || DEPLOY_MSG.vcLabel }; }
           if (body.unsuspend) { const sl = await hubGet(env, "deploySuspended"), x = sl.find((y) => y.uid === String(body.unsuspend)); if (!x) return Response.json({ error: "They aren't suspended." }, { status: 400 });
             await hubPut(env, "deploySuspended", sl.filter((y) => y !== x)); await audit(env, user, "Lifted a deployment suspension", x.name, "operations"); return Response.json({ ok: true, deploy: await loadDeploy(env, user, await permsFor(env, user)) }); }
-          if (body.post) { c.post = cleanPost(body.post); if (!c.post.embed.title && !c.post.embed.description && !c.post.content) return Response.json({ error: "The message needs some text: content, a title or a description." }, { status: 400 }); }
+          if (body.post) { c.post = cleanPost(body.post); if (!c.post.blocks.some((k) => k.t === "text")) return Response.json({ error: "The message needs at least one text block." }, { status: 400 }); }
           if (body.resetPost) delete c.post;
           if (body.testPost) { await env.USEC.put("deployCfg", JSON.stringify(c)); const cfg2 = await deployCfg(env); const ch = (await getFeeds(env)).deployments || (await getFeeds(env)).events;
             if (!ch) return Response.json({ error: "Pick a Deployments channel in Site settings first." }, { status: 400 });
             const sample = { id: "test", title: "Test deployment", where: "Highway 1", brief: "This is a test of the deployment post.", lead: { name: user.name || "AzraelType" }, startedAt: new Date().toISOString() };
-            const pl = deployPost(sample, cfg2, false); if (pl.components) pl.components[0].components = pl.components[0].components.filter((b) => b.style === 5); // the Join button can't work on a test
+            const pl = deployPost(sample, cfg2, false); // the Join button is left out of a test: there's no deployment to join
             const r = await hubPost(env, ch, pl); if (!r.ok) return Response.json({ error: r.error || "Discord didn't take the message." }, { status: 502 });
             return Response.json({ ok: true, deploy: await loadDeploy(env, user, await permsFor(env, user)) }); }
           if (body.fixRole) { const st = await deployRoleOnce(env, true); if (!st.done) return Response.json({ error: st.status === 403 ? "The bot can't edit that role. Give it Manage Roles and drag its role above On Deployment." : "Discord didn't rename the role (" + st.status + ")." }, { status: 502 }); }
@@ -2359,18 +2359,27 @@ async function hubAct(env, user, perms, body, ctx) {
 const DEPLOY_VC = "https://discord.com/channels/1386976941206147122/1586281929601327274"; // the deployments VC
 const DEPLOY_ROLE = "1386976941290295296"; // "On Deployment": given while someone is in a deployment
 const MAP_STYLES = { fall_postals: "Fall, with postals", fall_blank: "Fall, no postals", snow_postals: "Winter, with postals", snow_blank: "Winter, no postals" }; // official ER:LC map images (api.erlc.gg/maps)
-const DEPLOY_POST = { content: "{ping}", ping: true, embed: { color: "#b91c1c", author: "United Security", authorIcon: "", title: "🔴 Deployment live: {title}", url: "{link}", description: "**{lead}** started a deployment{where}.\n\n{brief}\n\nJoin on the site, then hop in the deployments VC.", fields: [{ name: "Lead", value: "{lead}", inline: true }, { name: "Where", value: "{whereOnly}", inline: true }], image: "", thumbnail: "", footer: "United Security · Started", timestamp: true },
-  buttons: [{ kind: "join", label: "Join deployment", emoji: "", style: "success" }, { kind: "see", label: "See deployment", emoji: "", style: "link" }, { kind: "vc", label: "Join the VC", emoji: "🔊", style: "link" }] };
-function cleanPost(b) { // a Discohook-style message: content, one embed, up to 5 buttons
+// The deployment post: Discord Components V2 blocks inside one container, edited in Manage → Deployments like Discohook
+const BTN_DEF = (kind, label, style, emoji) => ({ type: "button", kind, label, style: style || (kind === "join" ? "success" : "link"), emoji: emoji || "", url: "" });
+const DEPLOY_POST = { v: 2, ping: true, accent: "#b91c1c", spoiler: false, blocks: [
+  { t: "text", content: "## 🔴 Deployment live\n### {title}", acc: BTN_DEF("see", "See deployment") },
+  { t: "sep", size: "small", divider: true },
+  { t: "text", content: "**{lead}** started a deployment{where}.\n\n{brief}", acc: null },
+  { t: "buttons", buttons: [BTN_DEF("join", "Join deployment", "success"), BTN_DEF("vc", "Join the VC", "link", "🔊")] },
+  { t: "sep", size: "small", divider: true },
+  { t: "text", content: "-# Started {started} · {ping}", acc: null }] };
+function cleanPost(b) {
   const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").slice(0, n);
-  const url = (v) => { const s = t(v, 500).trim(); return !s || /^https:\/\/\S+$/.test(s) || /^\{(link|vc)\}$/.test(s) ? s : ""; };
-  const e = (b && b.embed) || {};
-  const out = { content: t(b && b.content, 1800), ping: !!(b && b.ping),
-    embed: { color: /^#[0-9a-fA-F]{6}$/.test(e.color || "") ? e.color : "#b91c1c", author: t(e.author, 200), authorIcon: url(e.authorIcon), title: t(e.title, 250), url: url(e.url), description: t(e.description, 3800),
-      fields: (Array.isArray(e.fields) ? e.fields : []).slice(0, 10).map((f) => ({ name: t(f && f.name, 250), value: t(f && f.value, 1000), inline: !!(f && f.inline) })).filter((f) => f.name || f.value),
-      image: url(e.image), thumbnail: url(e.thumbnail), footer: t(e.footer, 200), timestamp: e.timestamp !== false },
-    buttons: (Array.isArray(b && b.buttons) ? b.buttons : []).slice(0, 5).map((x) => ({ kind: ["join", "see", "vc", "link"].includes(x && x.kind) ? x.kind : "link", label: t(x && x.label, 80).trim(), emoji: t(x && x.emoji, 8).trim(), style: ["success", "primary", "secondary", "danger"].includes(x && x.style) ? x.style : "success", url: url(x && x.url) })).filter((x) => x.label && (x.kind !== "link" || x.url)) };
-  return out;
+  const url = (v) => { const s = t(v, 600).trim(); return /^https:\/\/\S+$/.test(s) || /^\{(link|vc)\}$/.test(s) ? s : ""; };
+  const btn = (x) => { const kind = ["join", "see", "vc", "link"].includes(x && x.kind) ? x.kind : "link"; const o = { type: "button", kind, label: t(x && x.label, 80).trim(), emoji: t(x && x.emoji, 8).trim(), style: kind === "join" && ["success", "primary", "secondary", "danger"].includes(x && x.style) ? x.style : kind === "join" ? "success" : "link", url: kind === "link" ? url(x && x.url) : "" }; return o.label && (kind !== "link" || o.url) ? o : null; };
+  const blocks = (Array.isArray(b && b.blocks) ? b.blocks : []).slice(0, 30).map((k) => {
+    if (!k) return null;
+    if (k.t === "text") { const acc = k.acc && k.acc.type === "thumb" ? (url(k.acc.url) ? { type: "thumb", url: url(k.acc.url) } : null) : k.acc && k.acc.type === "button" ? btn(k.acc) : null; const content = t(k.content, 4000); return content.trim() ? { t: "text", content, acc } : null; }
+    if (k.t === "gallery") { const items = (Array.isArray(k.items) ? k.items : []).slice(0, 10).map((u) => url(typeof u === "string" ? u : u && u.url)).filter(Boolean); return items.length ? { t: "gallery", items } : null; }
+    if (k.t === "sep") return { t: "sep", size: k.size === "large" ? "large" : "small", divider: k.divider !== false };
+    if (k.t === "buttons") { const buttons = (Array.isArray(k.buttons) ? k.buttons : []).slice(0, 5).map(btn).filter(Boolean); return buttons.length ? { t: "buttons", buttons } : null; }
+    return null; }).filter(Boolean);
+  return { v: 2, ping: !!(b && b.ping), accent: /^#[0-9a-fA-F]{6}$/.test((b && b.accent) || "") ? b.accent : "", spoiler: !!(b && b.spoiler), blocks };
 }
 const DEPLOY_MSG = { text: "**{lead}** started a deployment{where}. Join on the site, then hop in the deployments VC.", ping: true, join: true, joinLabel: "Join deployment", see: true, seeLabel: "See deployment", vc: true, vcLabel: "Join the VC" };
 const PEN_COLORS = ["#ef4444", "#3b82f6", "#facc15", "#22c55e", "#ffffff", "#111111", "#a855f7", "#f97316"];
@@ -2386,7 +2395,7 @@ async function deployCfg(env) {
   let c = {}; try { c = JSON.parse((await env.USEC.get("deployCfg")) || "{}"); } catch (e) {}
   const style = c.mapStyle === "custom" && c.mapAt ? "custom" : MAP_STYLES[c.mapStyle] ? c.mapStyle : "fall_postals";
   const m = { ...DEPLOY_MSG, ...(c.msg || {}) };
-  const post = c.post ? cleanPost(c.post) : JSON.parse(JSON.stringify(DEPLOY_POST));
+  const post = c.post && c.post.v === 2 ? cleanPost(c.post) : JSON.parse(JSON.stringify(DEPLOY_POST));
   return { vcUrl: /^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(c.vcUrl || "") ? c.vcUrl : DEPLOY_VC, mapStyle: style, hasCustom: !!c.mapAt,
     mapUrl: style === "custom" ? "/api/deploy-map?v=" + encodeURIComponent(c.mapAt) : "https://api.erlc.gg/maps/" + style + ".png",
     mapW: style === "custom" ? Number(c.mapW) || 0 : 5355, mapH: style === "custom" ? Number(c.mapH) || 0 : 5355, mapAt: c.mapAt || "",
@@ -2401,26 +2410,26 @@ async function deployRoleOnce(env, force) {
   if (!r.ok && body.icon) { delete body.icon; const r2 = await discord(env, `/guilds/${GUILD_ID}/roles/${DEPLOY_ROLE}`, { method: "PATCH", body: JSON.stringify(body) }); st.iconError = r.status; r = r2; }
   st.done = r.ok; st.status = r.status; st.at = new Date().toISOString(); await env.USEC.put("deployRole:v1", JSON.stringify(st)); return st;
 }
-function deployPost(d, cfg, ping) { // the Discord post when a deployment starts, built from the message set in Manage → Deployments
-  const P = cfg.post, pingOn = ping === undefined ? P.ping : !!ping, mins = 0;
+function deployPost(d, cfg, ping) { // the Discord post when a deployment starts, built from the blocks set in Manage → Deployments
+  const P = cfg.post, pingOn = ping === undefined ? P.ping : !!ping;
   const fill = (s) => String(s || "").replace(/\{lead\}/g, md(d.lead.name)).replace(/\{title\}/g, md(d.title)).replace(/\{whereOnly\}/g, d.where ? md(d.where) : "Not set").replace(/\{where\}/g, d.where ? " at " + md(d.where) : "")
-    .replace(/\{brief\}/g, d.brief ? md(d.brief) : "").replace(/\{link\}/g, SITE_URL + "/deployments").replace(/\{vc\}/g, cfg.vcUrl).replace(/\{started\}/g, stamp(d.startedAt)).replace(/\{ping\}/g, pingOn ? "<@&" + MERCENARY_ROLE + ">" : "").replace(/\n{3,}/g, "\n\n").trim();
-  const okUrl = (u) => (/^https:\/\/\S+$/.test(u) ? u : undefined);
-  const E = P.embed, emb = { color: parseInt(E.color.slice(1), 16) };
-  if (E.author) emb.author = { name: fill(E.author).slice(0, 256), icon_url: okUrl(fill(E.authorIcon)) };
-  if (E.title) emb.title = fill(E.title).slice(0, 256); if (okUrl(fill(E.url))) emb.url = fill(E.url);
-  if (E.description) emb.description = fill(E.description).slice(0, 4000) || undefined;
-  const fields = E.fields.map((f) => ({ name: fill(f.name).slice(0, 256) || "\u200b", value: fill(f.value).slice(0, 1024) || "\u200b", inline: f.inline })); if (fields.length) emb.fields = fields;
-  if (okUrl(fill(E.image))) emb.image = { url: fill(E.image) }; if (okUrl(fill(E.thumbnail))) emb.thumbnail = { url: fill(E.thumbnail) };
-  if (E.footer) emb.footer = { text: fill(E.footer).slice(0, 2048) }; if (E.timestamp) emb.timestamp = d.startedAt;
+    .replace(/\{brief\}/g, d.brief ? md(d.brief) : "").replace(/\{link\}/g, SITE_URL + "/deployments").replace(/\{vc\}/g, cfg.vcUrl).replace(/\{started\}/g, stamp(d.startedAt)).replace(/\{ping\}/g, pingOn ? "<@&" + MERCENARY_ROLE + ">" : "").replace(/\n{3,}/g, "\n\n").replace(/ · \s*$/gm, "").trim();
+  const okUrl = (u) => (/^https:\/\/\S+$/.test(u) ? u : null);
   const STY = { primary: 1, secondary: 2, success: 3, danger: 4 };
-  const btns = P.buttons.map((b) => { const emoji = b.emoji ? { name: b.emoji } : undefined;
-    if (b.kind === "join") return { type: 2, style: STY[b.style] || 3, label: b.label, emoji, custom_id: "dep:join:" + d.id };
-    const url = b.kind === "see" ? SITE_URL + "/deployments" : b.kind === "vc" ? cfg.vcUrl : okUrl(fill(b.url)); return url ? { type: 2, style: 5, label: b.label, emoji, url } : null; }).filter(Boolean);
-  const content = fill(P.content).slice(0, 2000);
-  const p = { content: content || undefined, embeds: [emb], allowed_mentions: { parse: [], roles: pingOn ? [MERCENARY_ROLE] : [] } };
-  if (btns.length) p.components = [{ type: 1, components: btns }];
-  return p;
+  const button = (b) => { const emoji = b.emoji ? { name: b.emoji } : undefined;
+    if (b.kind === "join") return d.id === "test" ? null : { type: 2, style: STY[b.style] || 3, label: b.label, emoji, custom_id: "dep:join:" + d.id };
+    const url = b.kind === "see" ? SITE_URL + "/deployments" : b.kind === "vc" ? cfg.vcUrl : okUrl(fill(b.url)); return url ? { type: 2, style: 5, label: b.label, emoji, url } : null; };
+  const comps = [];
+  for (const k of P.blocks) {
+    if (k.t === "text") { const txt = fill(k.content); if (!txt) continue; const acc = k.acc && k.acc.type === "button" ? button(k.acc) : k.acc && k.acc.type === "thumb" && okUrl(fill(k.acc.url)) ? { type: 11, media: { url: fill(k.acc.url) } } : null;
+      comps.push(acc ? { type: 9, components: [{ type: 10, content: txt.slice(0, 4000) }], accessory: acc } : { type: 10, content: txt.slice(0, 4000) }); }
+    else if (k.t === "gallery") { const items = k.items.map((u) => okUrl(fill(u))).filter(Boolean).map((u) => ({ media: { url: u } })); if (items.length) comps.push({ type: 12, items }); }
+    else if (k.t === "sep") comps.push({ type: 14, divider: k.divider, spacing: k.size === "large" ? 2 : 1 });
+    else if (k.t === "buttons") { const bs = k.buttons.map(button).filter(Boolean); if (bs.length) comps.push({ type: 1, components: bs }); }
+  }
+  if (!comps.length) comps.push({ type: 10, content: "Deployment live: " + md(d.title) });
+  const box2 = { type: 17, components: comps }; if (P.accent) box2.accent_color = parseInt(P.accent.slice(1), 16); if (P.spoiler) box2.spoiler = true;
+  return { flags: 1 << 15, components: [box2], allowed_mentions: { parse: [], roles: pingOn ? [MERCENARY_ROLE] : [] } };
 }
 async function loadDeploy(env, user, perms) {
   if (!user || user.guest) return null;
