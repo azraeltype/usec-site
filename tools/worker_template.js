@@ -1878,7 +1878,7 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
-const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
+const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "leave", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
 const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
 const VIEWS = ["view:contracts", "view:intel", "view:clients", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
@@ -1897,7 +1897,9 @@ async function getPermConfig(env) {
   const NEW4 = ["activity", "events", "trainings", "awards", "announcements"]; // came later: whoever manages members gets them
   if (!c.k4) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("members")) byRank[r] = [...new Set([...byRank[r], ...NEW4])]; });
   if (!c.k4) Object.values(c.byUser || {}).forEach((u) => { if (u && Array.isArray(u.areas) && u.areas.includes("members")) u.areas = [...new Set([...u.areas, ...NEW4])]; });
-  return { v: 2, k2: true, k3: true, k4: true, byRank, byUser: c.byUser || {} };
+  if (!c.k5) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("members")) byRank[r] = [...new Set([...byRank[r], "leave"])]; }); // Leave got its own switch
+  if (!c.k5) Object.values(c.byUser || {}).forEach((u) => { if (u && Array.isArray(u.areas) && u.areas.includes("members")) u.areas = [...new Set([...u.areas, "leave"])]; });
+  return { v: 2, k2: true, k3: true, k4: true, k5: true, byRank, byUser: c.byUser || {} };
 }
 async function permsFor(env, user) {
   if (!user || user.guest) return [];
@@ -2080,10 +2082,10 @@ async function loadHub(env, user, perms) {
   const cut = Date.now() - 120 * 864e5; // shifts: the last 120 days
   o.shifts = o.shifts.filter((s) => !s.end || Date.parse(s.end) > cut);
   o.events = o.events.filter((e) => Date.parse(e.start) > Date.now() - 30 * 864e5);
-  o.leave = o.leave.filter((l) => can("members") || l.uid === user.id || l.status === "approved").map((l) => (can("members") || l.uid === user.id ? l : { ...l, reason: "" }));
+  o.leave = o.leave.filter((l) => can("leave") || l.uid === user.id || l.status === "approved").map((l) => (can("leave") || l.uid === user.id ? l : { ...l, reason: "" }));
   const binOk = { member: can("members"), handmember: can("members"), record: can("records"), contract: can("contracts"), group: can("intel") };
   o.trash = o.trash.filter((t) => binOk[t.type] && Date.parse(t.at) > Date.now() - 14 * 864e5);
-  o.can = { contracts: can("contracts"), intel: can("intel"), activity: can("activity"), events: can("events"), trainings: can("trainings"), awards: can("awards"), announcements: can("announcements"), leave: can("members"), members: can("members"), records: can("records") };
+  o.can = { contracts: can("contracts"), intel: can("intel"), activity: can("activity"), events: can("events"), trainings: can("trainings"), awards: can("awards"), announcements: can("announcements"), leave: can("leave"), members: can("members"), records: can("records") };
   o.me = user.id;
   return o;
 }
@@ -2219,7 +2221,7 @@ async function hubAct(env, user, perms, body, ctx) {
   if (op === "leave.cancel" || op === "leave.decide") {
     const list = await hubGet(env, "leave"), l = list.find((x) => x.id === String(body.id || "")); if (!l) return fail("That leave is gone.", 404);
     if (op === "leave.cancel") { if (l.uid !== me.uid) return no(); await hubPut(env, "leave", list.filter((x) => x !== l)); return { ok: true }; }
-    if (!can("members")) return no();
+    if (!can("leave")) return no();
     const st = ["approved", "denied", "pending"].includes(body.status) ? body.status : ""; if (!st) return fail("Pick approve or deny.");
     l.status = st; l.decidedBy = st === "pending" ? null : me.name; l.note = hubT(body.note, 300);
     await hubPut(env, "leave", list); await audit(env, user, st === "approved" ? "Approved leave" : st === "denied" ? "Denied leave" : "Reopened leave", l.name + " · " + l.from + " to " + l.to, "people");
