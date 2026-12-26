@@ -282,6 +282,13 @@ export default {
       if (path === "/api/deploy-map" && req.method === "GET") { // the ERLC map uploaded in Manage → Deployments
         if (!user || user.guest) return new Response("sign in", { status: 401 });
         let c = {}; try { c = JSON.parse((await env.USEC.get("deployCfg")) || "{}"); } catch (e) {}
+        const style = url.searchParams.get("style");
+        if (style) { // the official ER:LC map, fetched by the server and cached at Cloudflare for a day
+          if (!MAP_STYLES[style]) return new Response("unknown map", { status: 404 });
+          const r = await fetch("https://api.erlc.gg/maps/" + style + ".png", { cf: { cacheTtl: 86400, cacheEverything: true }, headers: { "User-Agent": "usec-orp.com deployment map" } }).catch(() => null);
+          if (!r || !r.ok) return new Response("ER:LC's map server didn't answer (" + (r ? r.status : "offline") + ")", { status: 502 });
+          return new Response(r.body, { headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=86400" } });
+        }
         if (!c.mapAt) return new Response("no map", { status: 404 });
         const bin = await env.USEC.get("deployMap", "arrayBuffer"); if (!bin) return new Response("no map", { status: 404 });
         return new Response(bin, { headers: { "Content-Type": c.mapType || "image/png", "Cache-Control": "private, max-age=86400" } });
@@ -2410,7 +2417,7 @@ async function deployCfg(env) {
   const m = { ...DEPLOY_MSG, ...(c.msg || {}) };
   const post = c.post && c.post.v === 2 ? cleanPost(c.post) : JSON.parse(JSON.stringify(DEPLOY_POST));
   return { vcUrl: /^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(c.vcUrl || "") ? c.vcUrl : DEPLOY_VC, mapStyle: style, hasCustom: !!c.mapAt,
-    mapUrl: style === "custom" ? "/api/deploy-map?v=" + encodeURIComponent(c.mapAt) : "https://api.erlc.gg/maps/" + style + ".png",
+    mapUrl: style === "custom" ? "/api/deploy-map?v=" + encodeURIComponent(c.mapAt) : "/api/deploy-map?style=" + style, // served from this site, so the browser never has to load ER:LC's site itself
     mapW: style === "custom" ? Number(c.mapW) || 0 : 5355, mapH: style === "custom" ? Number(c.mapH) || 0 : 5355, mapAt: c.mapAt || "",
     post, msg: { text: String(m.text || DEPLOY_MSG.text).slice(0, 600), ping: m.ping !== false, join: m.join !== false, joinLabel: String(m.joinLabel || DEPLOY_MSG.joinLabel).slice(0, 40), see: m.see !== false, seeLabel: String(m.seeLabel || DEPLOY_MSG.seeLabel).slice(0, 40), vc: m.vc !== false, vcLabel: String(m.vcLabel || DEPLOY_MSG.vcLabel).slice(0, 40) } };
 }
