@@ -231,25 +231,24 @@ html.navhide .sitehdr{transform:translateY(-100%);box-shadow:none}
 .apspots[data-tone="low"] .apspotsn{background:rgba(234,179,8,.16);color:#a16207}
 .apspots[data-tone="full"] .apspotsn{background:rgba(185,28,28,.12);color:#b91c1c}
 
-/* Santa Tracker banner (Christmas only): red, with a green trim and drifting snow */
-.xmas{position:relative;overflow:hidden;background:linear-gradient(100deg,#7f1d1d,#b91c1c 45%,#991b1b);color:#fff;border-bottom:3px solid #166534;box-shadow:inset 0 -3px 0 #ca8a04}
-.xin{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;max-width:1200px;margin:0 auto;padding:10px 20px}
-.xsanta{font-size:26px;line-height:1}
-.xtxt{margin:0;font-size:15px}
-.xtxt b{font-family:Korataki,Michroma,sans-serif;font-weight:400;letter-spacing:.02em}
-.xbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 18px;border-radius:999px;background:#fff;color:#991b1b;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 0 0 3px rgba(22,101,52,.55)}
-.xbtn:hover{background:#fef2f2}
-.xbtn:focus-visible,.xx:focus-visible{outline:3px solid #facc15;outline-offset:2px}
-.xx{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:14px;cursor:pointer}
-.xx:hover{background:rgba(255,255,255,.28)}
-.xsnow{position:absolute;inset:0;pointer-events:none}
-.xsnow i{position:absolute;top:-14px;font-style:normal;color:rgba(255,255,255,.75);font-size:12px;animation:xfall 7s linear infinite}
-.xsnow i:nth-child(1){left:4%;animation-delay:0s}.xsnow i:nth-child(2){left:14%;animation-delay:2.4s;font-size:10px}.xsnow i:nth-child(3){left:27%;animation-delay:4.1s}
-.xsnow i:nth-child(4){left:41%;animation-delay:1.2s;font-size:9px}.xsnow i:nth-child(5){left:58%;animation-delay:3.3s}.xsnow i:nth-child(6){left:71%;animation-delay:5.2s;font-size:10px}
-.xsnow i:nth-child(7){left:84%;animation-delay:.7s}.xsnow i:nth-child(8){left:94%;animation-delay:2.9s;font-size:9px}
-@keyframes xfall{to{transform:translateY(80px) rotate(180deg)}}
-@media (prefers-reduced-motion: reduce){ .xsnow{display:none} }
-@media (max-width:640px){ .xin{padding:10px 14px;gap:8px 12px} .xtxt span{display:none} .xsanta{font-size:22px} }
+
+/* Manage → Members & ranks */
+.mm-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.mm-add{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:20px}
+.mm-group{margin-bottom:28px}
+.mm-gh{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mm-gc{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 7px;border-radius:999px;background:var(--soft);color:var(--text2);font-size:12px;letter-spacing:0}
+.mm-row{display:grid;grid-template-columns:48px minmax(0,1.3fr) minmax(170px,1fr) 180px auto;gap:12px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--border)}
+.mm-row:first-child{border-top:0}
+.mm-av{position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:var(--soft)}
+.mm-dav{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:999px;border:2px solid var(--surface)}
+.mm-rbx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mm-rbx .f,.mm-rank .f{min-height:40px;width:100%}
+.mm-rst{font-size:12px;color:var(--muted);min-height:15px}
+.mm-rst a{color:var(--text)}
+.mm-rm{min-height:40px}
+@media (max-width:1100px){ .mm-row{grid-template-columns:48px minmax(0,1fr) minmax(0,1fr)} .mm-who{grid-column:2 / -1} .mm-rbx{grid-column:2} .mm-rank{grid-column:3} .mm-rm{grid-column:2 / -1;justify-self:start} }
+@media (max-width:640px){ .mm-row{grid-template-columns:44px minmax(0,1fr)} .mm-who,.mm-rbx,.mm-rank,.mm-rm{grid-column:2} .mm-av{width:44px;height:44px} .mm-bar > *{flex:1 1 100% !important} }
 </style>
 </helmet>
 <!--ICONS--><svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden"><symbol id="ic-verified" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12.00 2.00 L14.17 3.89 L17.00 3.34 L17.94 6.06 L20.66 7.00 L20.11 9.83 L22.00 12.00 L20.11 14.17 L20.66 17.00 L17.94 17.94 L17.00 20.66 L14.17 20.11 L12.00 22.00 L9.83 20.11 L7.00 20.66 L6.06 17.94 L3.34 17.00 L3.89 14.17 L2.00 12.00 L3.89 9.83 L3.34 7.00 L6.06 6.06 L7.00 3.34 L9.83 3.89Z M7.4 12.4 9 10.8l2.1 2.1 4.6-4.6 1.6 1.6-6.2 6.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol><symbol id="ic-approve" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10a4.5 4.5 0 0 1 4.5 4.5v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5Z M7.4 12.4 9 10.8l2.1 2.1 4.6-4.6 1.6 1.6-6.2 6.2Z"/></symbol><symbol id="ic-deny" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M7 2.5h10a4.5 4.5 0 0 1 4.5 4.5v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5Z M8.3 9.9 9.9 8.3 12 10.4l2.1-2.1 1.6 1.6-2.1 2.1 2.1 2.1-1.6 1.6-2.1-2.1-2.1 2.1-1.6-1.6 2.1-2.1Z"/></symbol><symbol id="ic-help" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.2 -0.8)"><path d="M8.6 8.8a3.6 3.6 0 1 1 5.5 3.1c-1.2.7-2.1 1.4-2.1 2.9v.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="20" r="1.9"/></g></symbol><symbol id="ic-star" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 0.3)"><path d="M12.00 3.00 L14.41 9.28 L21.13 9.63 L15.90 13.87 L17.64 20.37 L12.00 16.70 L6.36 20.37 L8.10 13.87 L2.87 9.63 L9.59 9.28Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></g></symbol><symbol id="ic-territory" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 -0.16)"><path fill-rule="evenodd" d="M12 1.8a7.6 7.6 0 0 0-7.6 7.6c0 5.4 6.3 12.1 7 12.8a.8.8 0 0 0 1.2 0c.7-.7 7-7.4 7-12.8A7.6 7.6 0 0 0 12 1.8Zm0 4.6a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z"/></g></symbol><symbol id="ic-map" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 -0.3)"><path d="M2.5 5.6 8.5 3v16l-6 2.6V5.6Z"/><path opacity=".45" d="M8.5 3l7 2.4v16L8.5 19V3Z"/><path d="M15.5 5.4 21.5 3v15.4l-6 3V5.4Z"/></g></symbol><symbol id="ic-link" viewBox="0 0 24 24" fill="currentColor"><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></g></symbol><symbol id="ic-attach" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.76 0)"><path d="M16.5 7.2 9.4 14.3a1.7 1.7 0 0 0 2.4 2.4l7.3-7.3a3.6 3.6 0 0 0-5.1-5.1l-7.6 7.6a5.4 5.4 0 0 0 7.6 7.6l6.4-6.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g></symbol><symbol id="ic-settings" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0.5 0.76)"><path fill-rule="evenodd" d="M14.9 2.6a5.6 5.6 0 0 0-5.3 7.3l-6.4 6.4a2.3 2.3 0 0 0 3.2 3.2l6.4-6.4a5.6 5.6 0 0 0 7.2-6.7l-3.3 3.3-2.9-.6-.6-2.9 3.3-3.3a5.6 5.6 0 0 0-1.6-.3ZM5.2 17.7a1 1 0 1 1 1.4 1.4 1 1 0 0 1-1.4-1.4Z"/></g></symbol><symbol id="ic-threat" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 0.5)"><path fill-rule="evenodd" d="M12 2.6c-4.8 0-8.6 3.4-8.6 7.9 0 2.5 1.2 4.6 3 6v2.7c0 .7.6 1.2 1.2 1.2h8.8c.7 0 1.2-.6 1.2-1.2v-2.7c1.8-1.4 3-3.5 3-6 0-4.5-3.8-7.9-8.6-7.9ZM8.7 9.4a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Zm6.6 0a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4ZM12 13.6l1.4 2.4h-2.8L12 13.6Zm-2.4 4h1v2h-1v-2Zm1.9 0h1v2h-1v-2Zm1.9 0h1v2h-1v-2Z"/></g></symbol><symbol id="ic-intel" viewBox="0 0 24 24" fill="currentColor"><path d="M4.4 21c0-3.9 3.4-6.4 7.6-6.4s7.6 2.5 7.6 6.4H4.4Z"/><path opacity=".45" d="M8 11.9h8c0 2.6-1.8 4.2-4 4.2s-4-1.6-4-4.2Z"/><path d="M2.5 10.4c0-1.1 4.2-2.1 9.5-2.1s9.5 1 9.5 2.1-4.2 1.9-9.5 1.9-9.5-.8-9.5-1.9Z"/><path d="M6.6 9.4 8.1 4c.2-.8 1-1.2 1.8-.9l2.1.8 2.1-.8c.8-.3 1.6.1 1.8.9l1.5 5.4H6.6Z"/></symbol><symbol id="ic-search" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.34 -0.34)"><circle cx="10.2" cy="10.2" r="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="m14.6 14.6 5.6 5.6" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></g></symbol><symbol id="ic-bounty" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5.8 2.2h12.4c.9 0 1.6.7 1.6 1.6v16.4c0 .9-.7 1.6-1.6 1.6H5.8c-.9 0-1.6-.7-1.6-1.6V3.8c0-.9.7-1.6 1.6-1.6ZM7.2 4.8v2.2h9.6V4.8H7.2Zm4.8 4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Zm-4.2 9.6c0-2.3 1.9-3.8 4.2-3.8s4.2 1.5 4.2 3.8H7.8Z"/></symbol><symbol id="ic-target" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M12 1.6v5M12 17.4v5M1.6 12h5M17.4 12h5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2"/></symbol><symbol id="ic-ticket" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M4.6 5h14.8c1.1 0 2.1.9 2.1 2.1v2.6a2.4 2.4 0 0 0 0 4.6v2.6c0 1.2-1 2.1-2.1 2.1H4.6c-1.1 0-2.1-.9-2.1-2.1v-2.6a2.4 2.4 0 0 0 0-4.6V7.1C2.5 5.9 3.5 5 4.6 5Zm10 2.2v2.4h1.4V7.2h-1.4Zm0 3.6v2.4h1.4v-2.4h-1.4Zm0 3.6v2.4h1.4v-2.4h-1.4Z"/></symbol><symbol id="ic-arrow" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0.16 0.06)"><path d="M3.5 10h9.2V5.4c0-.6.7-.9 1.1-.5l7.1 6.5c.3.3.3.8 0 1.1l-7.1 6.5c-.4.4-1.1.1-1.1-.5V14H3.5c-.6 0-1-.4-1-1v-2c0-.6.4-1 1-1Z"/></g></symbol><symbol id="ic-hq" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.24 0)"><path opacity=".45" d="M15 9.5h5.3c.7 0 1.2.5 1.2 1.2V21.5H15v-12Z"/><path fill-rule="evenodd" d="M4.2 2.5h9.6c.7 0 1.2.5 1.2 1.2v17.8H3V3.7c0-.7.5-1.2 1.2-1.2ZM5.6 5.2v2.2h2.2V5.2H5.6Zm4.6 0v2.2h2.2V5.2h-2.2Zm-4.6 4.2v2.2h2.2V9.4H5.6Zm4.6 0v2.2h2.2V9.4h-2.2Zm-4.6 4.2v2.2h2.2v-2.2H5.6Zm4.6 0v2.2h2.2v-2.2h-2.2ZM7.8 17.8v3.7h2.4v-3.7H7.8Z"/></g></symbol><symbol id="ic-operator" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.24 0.5)"><circle cx="9.5" cy="6.3" r="3.8"/><path d="M2.5 20.5c0-4.1 3.1-7 7-7 1.6 0 3 .5 4.2 1.3v5.7H2.5Z"/><path opacity=".45" d="M15 13.2v-1.1c0-.6.5-1.1 1.1-1.1h2.6c.6 0 1.1.5 1.1 1.1v1.1h1.1c.6 0 1.1.5 1.1 1.1v5.1c0 .6-.5 1.1-1.1 1.1h-7.4c-.6 0-1.1-.5-1.1-1.1v-5.1c0-.6.5-1.1 1.1-1.1H15Zm1.3 0h2.2v-.9h-2.2v.9Z"/></g></symbol><symbol id="ic-treasury" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0.76 0)"><path opacity=".45" d="M5 4h15a1.5 1.5 0 0 1 1.5 1.5v9h-2.5V8H5V4Z"/><path fill-rule="evenodd" d="M2.5 8h15A1.5 1.5 0 0 1 19 9.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 1 18.5v-9A1.5 1.5 0 0 1 2.5 8ZM10 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></g></symbol><symbol id="ic-inventory" viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 7.5 12 3l9.5 4.5L12 12 2.5 7.5Z"/><path d="M2.5 9.3 11.2 13.5V21L3.3 17.2a1.4 1.4 0 0 1-.8-1.3V9.3Z"/><path opacity=".45" d="M21.5 9.3 12.8 13.5V21l7.9-3.8c.5-.2.8-.7.8-1.3V9.3Z"/></symbol><symbol id="ic-handbook" viewBox="0 0 24 24" fill="currentColor"><path opacity=".45" d="M12.8 5.2c1.8-1.4 4.6-2 8.2-1.7.3 0 .5.3.5.6V18c0 .3-.3.6-.6.6-3.1-.3-5.8.3-8.1 1.9V5.2Z"/><path d="M11.2 5.2C9.4 3.8 6.6 3.2 3 3.5c-.3 0-.5.3-.5.6V18c0 .3.3.6.6.6 3.1-.3 5.8.3 8.1 1.9V5.2Z"/></symbol><symbol id="ic-promote" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 0.4)"><path d="m4.5 12.6 7.5-6.4 7.5 6.4v-4L12 2.2 4.5 8.6v4Z"/><path opacity=".45" d="m4.5 21 7.5-6.4 7.5 6.4v-4L12 10.6 4.5 17v4Z"/></g></symbol><symbol id="ic-announce" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(-0.5 -0.76)"><path d="M3.5 9h3.8L16 4.2c.7-.4 1.5.1 1.5.9v13.8c0 .8-.8 1.3-1.5.9L7.3 15H3.5c-.6 0-1-.4-1-1v-4c0-.6.4-1 1-1Z"/><path opacity=".45" d="M7.4 15.2 9 20.4c.2.6-.3 1.1-.9 1.1H6.9c-.5 0-.9-.3-1-.7L4.3 15.2h3.1Z"/><path d="M20 9.2a3.6 3.6 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></g></symbol><symbol id="ic-shield" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M12 1.8 3.8 5v6.1c0 5.2 3.5 9.6 8.2 11.1 4.7-1.5 8.2-5.9 8.2-11.1V5L12 1.8Zm0 4.6-4.8 3.9v3.1L12 9.5l4.8 3.9v-3.1L12 6.4Z"/></symbol><symbol id="ic-comment" viewBox="0 0 24 24" fill="currentColor"><g transform="translate(0 -0.4)"><path d="M5 3.5h14c1.4 0 2.5 1.1 2.5 2.5v8.5c0 1.4-1.1 2.5-2.5 2.5h-6.8L7 21.1c-.5.4-1.2 0-1.2-.6V17H5c-1.4 0-2.5-1.1-2.5-2.5V6c0-1.4 1.1-2.5 2.5-2.5Z"/></g></symbol><symbol id="ic-image" viewBox="0 0 24 24" fill="currentColor"><path fill-rule="evenodd" d="M5 3h14a2.5 2.5 0 0 1 2.5 2.5v13A2.5 2.5 0 0 1 19 21H5a2.5 2.5 0 0 1-2.5-2.5v-13A2.5 2.5 0 0 1 5 3Zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 18.5h14l-4.6-6.3c-.4-.5-1.1-.5-1.5 0l-2.8 3.8-1.6-1.9c-.4-.5-1.1-.4-1.5 0L5 18.5Z"/></symbol></svg><!--/ICONS-->
@@ -303,11 +302,6 @@ Continue with Discord
 </main>
 </sc-if>
 <sc-if value="{{ fOpen }}" hint-placeholder-val="{{ true }}">
-<sc-if value="{{ xmasShow }}" hint-placeholder-val="{{ true }}"><div class="xmas" role="region" aria-label="Santa Tracker">
-<span class="xsnow" aria-hidden="true"><i>❄</i><i>❅</i><i>❆</i><i>❄</i><i>❅</i><i>❆</i><i>❄</i><i>❅</i></span>
-<div class="xin"><span class="xsanta" aria-hidden="true">🎅</span><p class="xtxt"><b>Santa is on his way!</b><span> Follow his sleigh around the world tonight.</span></p>
-<a class="xbtn" href="https://www.instagram.com/p/Df1bFehiYwH" target="_blank" rel="noopener">Track Santa 🛷</a></div>
-</div></sc-if>
 <header class="sitehdr" style="position: sticky; top: 0; z-index: 10; background: var(--header); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border)">
 <div class="frow" style="max-width: 1180px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px">
 <button onClick="{{ fGoHome }}" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer"><img src="/_blob/65868f515c67b40c0aa2bff1858a2b05" alt="" style="width: 36px; height: 36px; border-radius: 10px"><span style="font-family: Korataki, Michroma, sans-serif; font-size: 15px">United Security</span></button>
@@ -587,11 +581,6 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ authed }}" hint-placeholder-val="{{ false }}">
-<sc-if value="{{ xmasShow }}" hint-placeholder-val="{{ true }}"><div class="xmas" role="region" aria-label="Santa Tracker">
-<span class="xsnow" aria-hidden="true"><i>❄</i><i>❅</i><i>❆</i><i>❄</i><i>❅</i><i>❆</i><i>❄</i><i>❅</i></span>
-<div class="xin"><span class="xsanta" aria-hidden="true">🎅</span><p class="xtxt"><b>Santa is on his way!</b><span> Follow his sleigh around the world tonight.</span></p>
-<a class="xbtn" href="https://www.instagram.com/p/Df1bFehiYwH" target="_blank" rel="noopener">Track Santa 🛷</a></div>
-</div></sc-if>
 <header class="sitehdr" style="position: sticky; top: 0; z-index: 10; background: var(--header); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border)">
 <div class="hrow" style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px">
 <button onClick="{{ goHome }}" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer"><img src="/_blob/65868f515c67b40c0aa2bff1858a2b05" alt="" style="width: 36px; height: 36px; border-radius: 10px"><span class="lword" style="font-family: Korataki, Michroma, sans-serif; font-size: 15px">USEC</span></button>
@@ -1089,31 +1078,35 @@ Continue with Discord
 <div style="margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border)"><p style="margin: 0 0 6px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase">{{ mGroupLabel }}</p><h2 style="margin: 0; font-size: 28px; font-weight: 700">{{ mTitle }}</h2><p style="margin: 8px 0 0; max-width: 680px; color: var(--muted); font-size: 15px">{{ mBlurb }}</p></div>
 
 <sc-if value="{{ mMembers }}" hint-placeholder-val="{{ true }}">
-<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
-<form onSubmit="{{ addMember }}" style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
-<h2 style="margin: 0; font-size: 20px; font-weight: 700">Add a member</h2>
-<label class="lb">Roblox username<input class="f" name="roblox" required placeholder="e.g. AzraelType"></label>
-<label class="lb">Discord name<input class="f" name="discord" placeholder="Optional, the bot fills this in"></label>
-<label class="lb">Rank<select class="f" name="rank"><sc-for list="{{ rankOptions }}" as="o" hint-placeholder-count="12"><option>{{ o.r }}</option></sc-for></select></label>
-<button type="submit" class="pb">Add member</button>
-</form>
-<div style="flex: 2 1 460px; min-width: 0">
-<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px"><h2 style="margin: 0; font-size: 20px; font-weight: 700">Roster</h2><sc-if value="{{ canSync }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ syncNow }}" class="gb">{{ syncLabel }}</button></sc-if></div>
+<div class="mstats mm-stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 12px; margin-bottom: 24px"><sc-for list="{{ mmStats }}" as="t" hint-placeholder-count="4"><div class="ccard" style="padding: 18px 20px"><p style="margin: 0; color: var(--muted); font-size: 13px; font-weight: 600">{{ t.label }}</p><p style="margin: 6px 0 0; font-family: Korataki, Michroma, sans-serif; font-size: 30px">{{ t.value }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px">{{ t.sub }}</p></div></sc-for></div>
+<div class="mm-bar">
+<input class="f" type="search" aria-label="Search members" placeholder="Search by Roblox or Discord name" value="{{ mmQ }}" onInput="{{ mmSetQ }}" style="flex: 1 1 240px">
+<select class="f" aria-label="Show rank" value="{{ mmRank }}" onChange="{{ mmSetRank }}" style="flex: 0 1 190px; width: auto"><sc-for list="{{ mmRankOpts }}" as="o" hint-placeholder-count="6"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select>
+<select class="f" aria-label="Show Discord link" value="{{ mmLink }}" onChange="{{ mmSetLink }}" style="flex: 0 1 200px; width: auto"><option value="all">Everyone</option><option value="linked">Linked to Discord</option><option value="unlinked">Not linked to Discord</option><option value="norbx">Roblox name not found</option></select>
+<button type="button" onClick="{{ mmToggleAdd }}" class="pb" style="padding: 0 18px; display: inline-flex; align-items: center; gap: 8px" aria-expanded="{{ mmAddAttr }}"><svg class="ic" aria-hidden="true"><use href="#ic-operator"/></svg>{{ mmAddLabel }}</button>
+<sc-if value="{{ canSync }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ syncNow }}" class="gb">{{ syncLabel }}</button></sc-if>
+</div>
 <sc-if value="{{ hasSyncNote }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0 0 12px; padding: 12px 16px; border-radius: 14px; background: var(--soft); font-size: 14px">{{ syncNote }}</p></sc-if>
-<p style="margin: 0 0 16px; color: var(--muted); font-size: 14px">Changing a rank here swaps their Discord roles quietly. To announce a promotion and celebrate it, use the Promotions tab. Fix anyone showing the wrong Roblox profile by typing their real username and clicking out of the box. Their Discord link from the bot stays as it is, and the bot won't overwrite your fix.</p>
-<sc-if value="{{ noMembersYet }}" hint-placeholder-val="{{ true }}"><p style="margin: 0; padding: 48px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No members yet. Add one, or they'll appear after their first Discord sign-in.</p></sc-if>
-<sc-for list="{{ memberRows }}" as="m" hint-placeholder-count="0">
-<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--border)">
-<span style="position: relative; width: 52px; height: 52px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 16px; background: var(--soft)"><sc-if value="{{ m.hasRbxAvatar }}" hint-placeholder-val="{{ false }}"><img src="{{ m.rbxAvatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover; border-radius: 16px"></sc-if><sc-if value="{{ m.noRbxAvatar }}" hint-placeholder-val="{{ true }}"><span class="{{ m.rankIcon }}" aria-hidden="true"></span></sc-if><sc-if value="{{ m.hasDiscAv }}" hint-placeholder-val="{{ false }}"><img src="{{ m.discAv }}" alt="" style="position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 999px; border: 2px solid var(--bg)"></sc-if></span>
-<div style="flex: 1 1 180px; min-width: 0"><p style="margin: 0; font-weight: 600">{{ m.name }} <span style="margin-left: 4px; color: var(--muted); font-size: 13px; font-weight: 500">{{ m.rank }}</span></p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px"><sc-if value="{{ m.linked }}" hint-placeholder-val="{{ false }}"><svg class="ic" aria-hidden="true" style="width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px"><use href="#ic-verified"/></svg></sc-if>{{ m.discordLine }} · since {{ m.joined }}</p></div>
-<sc-if value="{{ m.canSetRbx }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 4px"><label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Roblox<input class="f" style="width: 170px; min-height: 44px" aria-label="{{ m.rbxLabel }}" value="{{ m.rbxVal }}" onBlur="{{ m.setRbx }}" autocomplete="off"></label>
-<span style="font-size: 12px; text-align: right"><sc-if value="{{ m.rbxFound }}" hint-placeholder-val="{{ false }}"><a href="{{ m.rbxProfile }}" target="_blank" rel="noopener" aria-label="{{ m.rbxProfileLabel }}" style="color: var(--text)">✓ Found · View profile ↗</a></sc-if><sc-if value="{{ m.rbxMissing }}" hint-placeholder-val="{{ false }}"><span style="color: var(--muted)">Not found on Roblox, check the spelling</span></sc-if></span></div></sc-if>
-<sc-if value="{{ canRankHere }}" hint-placeholder-val="{{ true }}"><label style="display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted)">Rank<select class="f" style="width: auto; min-height: 44px" value="{{ m.rank }}" onChange="{{ m.setRank }}" aria-label="{{ m.rankLabel }}"><sc-for list="{{ m.rankOpts }}" as="o" hint-placeholder-count="12"><option>{{ o.r }}</option></sc-for></select></label></sc-if>
-<button onClick="{{ m.remove }}" class="gb">Remove</button>
-</div>
-</sc-for>
-</div>
-</div>
+<sc-if value="{{ mmAddOpen }}" hint-placeholder-val="{{ false }}"><form onSubmit="{{ addMember }}" class="ccard mm-add">
+<div style="flex: 1 1 100%"><h2 style="margin: 0 0 4px; font-size: 18px; font-weight: 700">Add someone who isn't on Discord</h2><p style="margin: 0; color: var(--muted); font-size: 14px">People in the USEC server show up by themselves. Use this for anyone the bot can't see.</p></div>
+<label class="lb" style="flex: 1 1 200px">Roblox username<input class="f" name="roblox" required placeholder="e.g. AzraelType"></label>
+<label class="lb" style="flex: 1 1 200px">Discord name<input class="f" name="discord" placeholder="Optional"></label>
+<label class="lb" style="flex: 0 1 200px">Rank<select class="f" name="rank"><sc-for list="{{ rankOptions }}" as="o" hint-placeholder-count="12"><option>{{ o.r }}</option></sc-for></select></label>
+<div style="display: flex; gap: 8px; align-self: flex-end"><button type="submit" class="pb" style="padding: 0 20px">Add member</button><button type="button" onClick="{{ mmToggleAdd }}" class="gb">Cancel</button></div>
+</form></sc-if>
+<p style="margin: 0 0 20px; color: var(--muted); font-size: 14px">Changing a rank here swaps their Discord roles quietly; use Promotions to announce one. To fix the wrong Roblox profile, type their real username and click out of the box. The bot won't overwrite your fix.</p>
+<sc-if value="{{ noMembersYet }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 48px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No members yet. Add one, or they'll appear after their first Discord sign-in.</p></sc-if>
+<sc-if value="{{ mmNoMatch }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 40px 24px; border-radius: 24px; background: var(--soft); color: var(--muted); text-align: center">No one matches. Try another name or filter.</p></sc-if>
+<sc-for list="{{ mmGroups }}" as="g" hint-placeholder-count="3"><section class="mm-group" aria-label="{{ g.label }}">
+<h3 class="mm-gh"><span>{{ g.label }}</span><span class="mm-gc">{{ g.count }}</span></h3>
+<div class="ccard" style="padding: 0 20px"><sc-for list="{{ g.rows }}" as="m" hint-placeholder-count="3"><div class="mm-row">
+<span class="mm-av"><sc-if value="{{ m.hasRbxAvatar }}" hint-placeholder-val="{{ false }}"><img src="{{ m.rbxAvatar }}" alt="" style="width: 100%; height: 100%; object-fit: cover; border-radius: 14px"></sc-if><sc-if value="{{ m.noRbxAvatar }}" hint-placeholder-val="{{ true }}"><span class="{{ m.rankIcon }}" aria-hidden="true"></span></sc-if><sc-if value="{{ m.hasDiscAv }}" hint-placeholder-val="{{ false }}"><img src="{{ m.discAv }}" alt="" class="mm-dav"></sc-if></span>
+<div class="mm-who"><p style="margin: 0; font-weight: 700; overflow-wrap: anywhere">{{ m.name }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px"><sc-if value="{{ m.linked }}" hint-placeholder-val="{{ false }}"><svg class="ic" aria-hidden="true" style="width: 14px; height: 14px; margin: 0 4px 0 0; vertical-align: -2px"><use href="#ic-verified"/></svg></sc-if>{{ m.discordShort }} · since {{ m.joined }}</p></div>
+<div class="mm-rbx"><sc-if value="{{ m.canSetRbx }}" hint-placeholder-val="{{ true }}"><input class="f" aria-label="{{ m.rbxLabel }}" value="{{ m.rbxVal }}" onBlur="{{ m.setRbx }}" autocomplete="off" placeholder="Roblox username"><span class="mm-rst" data-ok="{{ m.rbxState }}"><sc-if value="{{ m.rbxFound }}" hint-placeholder-val="{{ false }}"><a href="{{ m.rbxProfile }}" target="_blank" rel="noopener" aria-label="{{ m.rbxProfileLabel }}">✓ Roblox profile ↗</a></sc-if><sc-if value="{{ m.rbxMissing }}" hint-placeholder-val="{{ false }}">Not found on Roblox</sc-if></span></sc-if></div>
+<div class="mm-rank"><sc-if value="{{ canRankHere }}" hint-placeholder-val="{{ true }}"><select class="f" value="{{ m.rank }}" onChange="{{ m.setRank }}" aria-label="{{ m.rankLabel }}"><sc-for list="{{ m.rankOpts }}" as="o" hint-placeholder-count="12"><option>{{ o.r }}</option></sc-for></select></sc-if></div>
+<button type="button" onClick="{{ m.remove }}" class="gb mm-rm" aria-label="{{ m.removeLabel }}">Remove</button>
+</div></sc-for></div>
+</section></sc-for>
 </sc-if>
 
 <sc-if value="{{ mContracts }}" hint-placeholder-val="{{ false }}">
@@ -2149,6 +2142,24 @@ class Component extends DCLogic {
     const canTab = (k) => k === 'promotions' ? canArea('promotions') || canArea('promosettings') : k === 'guests' ? canArea('applications') : k === 'priority' ? canArea('clients') : canArea(k);
     const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ analytics: 'target', audit: 'search', members: 'operator', records: 'handbook', promotions: 'promote', applications: 'verified', guests: 'search', priority: 'star', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : k === 'applications' && apWaitN ? ' (' + apWaitN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: (k === 'requests' && pendingN > 0) || (k === 'applications' && apWaitN > 0), badge: String(k === 'applications' ? apWaitN : pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
     const curTab = MGROUPS.flatMap(([g, items]) => items.map((x) => [g, ...x])).find((x) => x[1] === s.mt) || ['People', 'members', 'Members & ranks', ''];
+    const mmCompute = (rows) => {
+        const q = String(s.mmQ || '').trim().toLowerCase(), rk = s.mmRank || 'all', lk = s.mmLink || 'all';
+                const shown = rows.filter((m) => (!q || (String(m.roblox || '') + ' ' + String(m.discord || '')).toLowerCase().includes(q)) && (rk === 'all' || m.rank === rk) && (lk === 'all' || (lk === 'linked' ? m.linked : lk === 'unlinked' ? !m.linked : m.rbxMissing)));
+        const GROUPS = [['Command', ['Division Leader', 'High Command', 'Administration', 'Inspector']], ['Officers', ['Captain', 'Deployment Lead']], ['Enlisted', ['Sergeant', 'Corporal', 'Private First Class', 'Private']], ['Advisors', ['Advisor']]];
+        const order = (r) => { const i = RANKS.indexOf(r); return i < 0 ? -1 : i; };
+        const groups = GROUPS.map(([label, ranks]) => { const g = shown.filter((m) => ranks.includes(m.rank)).sort((a, b) => order(b.rank) - order(a.rank) || a.name.localeCompare(b.name)); return { label, count: String(g.length), rows: g }; }).filter((g) => g.rows.length);
+        const other = shown.filter((m) => !GROUPS.some(([, r]) => r.includes(m.rank))); if (other.length) groups.push({ label: 'Other', count: String(other.length), rows: other });
+        const linked = rows.filter((m) => m.linked).length, notFound = rows.filter((m) => m.rbxMissing).length;
+        const mc = s.mercCap || ((typeof window !== 'undefined' && window.USEC_LIVE) ? null : { n: rows.filter((m) => m.rank !== 'Advisor').length, cap: 15 });
+        return { mmQ: s.mmQ || '', mmSetQ: (e) => this.setState({ mmQ: e.target.value }, true), mmRank: rk, mmSetRank: (e) => this.setState({ mmRank: e.target.value }), mmLink: lk, mmSetLink: (e) => this.setState({ mmLink: e.target.value }),
+          mmRankOpts: [{ v: 'all', label: 'All ranks' }].concat(RANKS.slice().reverse().filter((r) => rows.some((m) => m.rank === r)).map((r) => ({ v: r, label: r + ' (' + rows.filter((m) => m.rank === r).length + ')' }))),
+          mmAddOpen: !!s.mmAdd, mmAddAttr: s.mmAdd ? 'true' : 'false', mmAddLabel: s.mmAdd ? 'Close' : 'Add member', mmToggleAdd: () => this.setState({ mmAdd: !this.state.mmAdd }, true),
+          mmGroups: groups, mmNoMatch: rows.length > 0 && !shown.length,
+          mmStats: [{ label: 'On the roster', value: String(rows.length), sub: rows.filter((m) => m.rank === 'Advisor').length + ' advisors' },
+            { label: 'Mercenary spots', value: mc && mc.n != null ? mc.n + '/' + mc.cap : '—', sub: mc && mc.n != null ? Math.max(0, mc.cap - mc.n) + ' open' : 'Counting…' },
+            { label: 'Linked to Discord', value: String(linked), sub: (rows.length - linked) + ' not linked' },
+            { label: 'Roblox not found', value: String(notFound), sub: notFound ? 'Check the spelling' : 'All found' }] };
+    };
     const manage = {
       mGroups, mSelOpts: mGroups.flatMap((g) => g.items.map((t) => ({ key: t.key, selLabel: g.label + ' · ' + t.selLabel }))), mtVal: s.mt || 'members', pickMt: (e) => this.setState({ mt: e.target.value }), mGroupLabel: curTab[0], mTitle: curTab[2], mBlurb: curTab[3],
       mSettings: s.mt === 'settings' && canArea('settings'), mAudit: s.mt === 'audit' && canArea('audit'), mAssets: s.mt === 'assets' && canArea('assets'), canSync: canArea('settings'), canPromoSettings: canArea('promosettings'),
@@ -2161,7 +2172,7 @@ class Component extends DCLogic {
         rankLabel: 'Rank for ' + nameOf(m), canSetRbx: !!m.discordId || (!m.seed && !m.discordId), rbxVal: m.roblox || '', rbxLabel: 'Roblox username for ' + nameOf(m),
         rbxAvatar: av, hasRbxAvatar: !!av, noRbxAvatar: !av, hasDiscAv: !!m.discordAvatar, discAv: m.discordAvatar || '',
         rbxFound: !!(rb && rb.found) || !!m.robloxProfile, rbxMissing: !!(rb && rb.found === false) && !m.robloxProfile, rbxProfile: m.robloxProfile || (rb && rb.profile) || 'https://www.roblox.com/user.aspx?username=' + encodeURIComponent(m.roblox || ''),
-        rbxProfileLabel: 'View Roblox profile of ' + nameOf(m),
+        rbxProfileLabel: 'View Roblox profile of ' + nameOf(m), discordShort: m.discordId ? (m.discord ? '@' + m.discord : 'On Discord') : 'Added by hand', removeLabel: 'Remove ' + nameOf(m) + ' from USEC', rbxState: rb && rb.found === false && !m.robloxProfile ? 'no' : 'yes',
         setRbx: (e) => { const v = e.target.value.trim(); if (!v || v === m.roblox) return; if (!/^[A-Za-z0-9_]{3,20}$/.test(v)) { say("That isn't a valid Roblox username"); return; }
           const o = { members: s.members.map((x) => (x === m ? { ...x, roblox: v, robloxAvatar: '', robloxProfile: '' } : x)) };
           if (m.discordId) o.rbxNames = (s.rbxNames || []).filter((x) => x[0] !== m.discordId).concat([[m.discordId, v]]);
@@ -2201,6 +2212,8 @@ class Component extends DCLogic {
         return tiers.map(([title, ranks]) => { const people = [], groups = []; let open = 0; ranks.forEach((r) => { const start = people.length; const ms = s.members.filter((m) => m.rank === r); ms.forEach((m) => people.push(card(m))); if (people.length > start) groups.push({ rank: r, people: people.slice(start) }); });
           const filled = people.filter((p) => p.filled).length; return { title, people, groups, count: String(filled), show: people.length > 0 }; }).filter((t) => t.show); })()
     };
+    Object.assign(manage, mmCompute(manage.memberRows));
+
     policy.forEach((p) => { s.extraRules.filter((r) => r.sec === p.id).forEach((r) => p.rules.push({ n: r.n, t: r.t, b: r.b })); });
 
     // ---------- requests from mercenaries, intel popups ----------
@@ -3081,12 +3094,10 @@ class Component extends DCLogic {
       remove: () => { if (typeof window !== 'undefined' && window.confirm && !window.confirm('Remove this record on ' + r.member + '? This can\'t be undone.')) return; recSave('remove', r.id, null, 'Record removed'); } }));
     const recFilter = (q, act) => RECS.filter((r) => (act === 'all' || String(r.action).toLowerCase() === act) && (!q || (r.member + ' ' + r.description + ' ' + r.action + ' ' + (r.issuedBy || '') + ' ' + (r.notes || '')).toLowerCase().includes(q)));
     const recActs = [...new Set(RECS.map((r) => String(r.action)))];
-    const xmasOn = (() => { try { const ny = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })); return ny.getMonth() === 11 && ny.getDate() >= 1 && ny.getDate() <= 26; } catch (e) { return true; } })();
     const fNavList = [['front', 'Home'], ['database', 'Database'], ['apply', 'Join USEC'], ['priority', 'USEC Priority'], ['status', 'My applications']].concat(F.client && F.client.status !== 'ended' ? [['client', 'Priority portal']] : []);
     const waitingN = fApps.filter((a) => a.status === 'pending' || (a.type === 'priority' && a.status === 'accepted' && !F.client)).length;
     const frontUI = {
       onFront, fGate: !fMe && !(LIVEF && !s.front), fOpen: !!fMe, fHome: s.page === 'front', fApply: s.page === 'apply', fPriority: s.page === 'priority', fStatus: s.page === 'status', fDb: s.page === 'database',
-      xmasShow: xmasOn, // always shown on Christmas, can't be closed
       ...(() => {
         const SAMPLE_TEAM = [['Afrokid2002x', 'Division Leader', '2025-06-21'], ['DisasterReigns', 'High Command', '2025-07-02'], ['Engi4321', 'High Command', '2025-07-10'], ['AzraelType', 'Captain', '2025-08-14'], ['ryancrewmaster', 'Captain', '2025-09-01'], ['JordanRP', 'Private', '2026-12-20']]
           .map(([n, r, j], i) => ({ roblox: n, discord: n.toLowerCase(), discordId: String(800000000000000000 + i), rank: r, joined: j + 'T12:00:00Z', robloxProfile: 'https://www.roblox.com/search/users?keyword=' + n, avatar: '' }));
