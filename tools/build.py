@@ -182,6 +182,17 @@ window.USEC_APPLY_WITHDRAW = (id) => postJSON('/api/apply-withdraw', { id }, "Co
 window.USEC_APPDECIDE = (id, status, note) => postJSON('/api/manage/appdecide', { id, status, note }, "Couldn't save that decision");
 window.USEC_REMOVEMEMBER = (discordId) => postJSON('/api/manage/removemember', { discordId }, "Couldn't remove them").then((j) => { refreshHub(); return j; });
 const refreshHub = () => fetch('/api/hub').then((r) => r.json()).then((j) => { if (j && j.hub) comp.setState({ hub: j.hub }, true); }).catch(() => {});
+window.USEC_DEPLOY = (body) => postJSON('/api/deploy', body, "Couldn't do that").then((j) => { const o = {}; if (j.deploy) { o.deploy = j.deploy; lastDeploy = JSON.stringify(j.deploy); } if (j.hub) o.hub = j.hub; comp.setState(o, true); return j; });
+window.USEC_DEPLOYCFG = (body) => postJSON('/api/manage/deploycfg', body, "Couldn't save that").then((j) => { if (j.deploy) comp.setState({ deploy: j.deploy }, true); return j; });
+// Live deployments: every 4 seconds on the control panel (the shared map), every 30 seconds elsewhere for the banner
+let lastDeploy = '', lastPoll = 0;
+setInterval(() => {
+  const s = comp && comp.state; if (!LIVE || !s || !s.authed || (s.me && s.me.guest) || window.__usecDrawing || document.hidden) return;
+  const onPanel = s.page === 'unit' && s.ut === 'deployments';
+  if (Date.now() - lastPoll < (onPanel ? 4000 : 30000)) return; lastPoll = Date.now();
+  fetch('/api/deploy').then((r) => r.json()).then((j) => { if (!j.deploy) return; const t = JSON.stringify(j.deploy); if (t === lastDeploy) return; lastDeploy = t;
+    const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.value) { comp.state.deploy = j.deploy; return; } comp.setState({ deploy: j.deploy }, true); }).catch(() => {});
+}, 1000);
 window.USEC_HUB = (body) => postJSON('/api/hub', body, "Couldn't save that").then((j) => {
   const o = {}; if (j.hub) o.hub = j.hub; if (Array.isArray(j.records)) o.records = j.records;
   const r = j.restored || {}; if (r.contracts) o.bRaw = r.contracts; if (r.groups) o.gRaw = r.groups;
@@ -256,6 +267,7 @@ function guardPage() { // only admins can open Manage, even from a link; visitor
   if (['contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook'].includes(s.page) && !s.admin && !(s.me && s.me.guest) && !(s.perms || []).includes('view:' + s.page)) s.page = 'home';
 }
 function render() {
+  if (window.__usecDrawing) { setTimeout(schedule, 250); return; } // don't redraw the page mid-stroke on the deployment map
   if (LIVE) guardPage();
   let vals;
   try { vals = comp.renderVals(); } catch (e) {
@@ -268,7 +280,9 @@ function render() {
   const ae = document.activeElement, key = ae && ae.getAttribute && (ae.getAttribute('aria-label') || ae.getAttribute('name'));
   const sel = ae && typeof ae.selectionStart === 'number' ? [ae.selectionStart, ae.selectionEnd] : null;
   const typed = {}; app.querySelectorAll('form [name]').forEach((f) => { if (f.value) typed[f.name] = f.value; });
+  const kept = {}; app.querySelectorAll('[data-keepscroll]').forEach((x) => { kept[x.getAttribute('data-keepscroll')] = [x.scrollLeft, x.scrollTop]; });
   app.replaceChildren(...out);
+  app.querySelectorAll('[data-keepscroll]').forEach((x) => { const k = kept[x.getAttribute('data-keepscroll')]; if (k) { x.scrollLeft = k[0]; x.scrollTop = k[1]; } });
   app.querySelectorAll('form [name]').forEach((f) => { if (typed[f.name] && f.tagName !== 'SELECT') f.value = typed[f.name]; });
   const s = comp.state, k = [s.authed, s.page].join('|'); // only a new page plays the entrance animation, not tabs or docs inside it
   if (k !== lastKey) { app.querySelectorAll('main').forEach((m) => m.classList.add('anim')); lastKey = k; }
@@ -292,9 +306,9 @@ const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US'
 window.USEC_LIVE = LIVE;
 const BOOT_AT = Date.now();
 const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage', 'unit'];
-const UNIT_TABS = ['announcements', 'events', 'activity', 'trainings', 'awards', 'leave'];
+const UNIT_TABS = ['deployments', 'announcements', 'events', 'activity', 'trainings', 'awards', 'leave'];
 const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'database', 'about']; // the public side: '/' is its home, the portal's home is /portal
-const MANAGE_TABS = ['members', 'records', 'promotions', 'announcements', 'events', 'activity', 'trainings', 'awards', 'leave', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
+const MANAGE_TABS = ['members', 'records', 'promotions', 'deployments', 'announcements', 'events', 'activity', 'trainings', 'awards', 'leave', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
 const TAB_AREAS = { promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
@@ -393,7 +407,7 @@ window.__boot = function (Component) {
     }
     return fetch('/api/data').then((r) => r.json()).then((d) => {
       const o = {};
-      if (d.hub) o.hub = d.hub; if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (Array.isArray(d.appBlocks)) o.appBlocks = d.appBlocks; if (Array.isArray(d.records)) o.records = d.records; if (d.mercCap) o.mercCap = { n: d.mercCount, cap: d.mercCap }; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (Array.isArray(d.prioReqs)) o.prioReqs = d.prioReqs; if (d.monthKey) o.monthKey = d.monthKey; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
+      if (d.hub) o.hub = d.hub; if (d.deploy) o.deploy = d.deploy; if (d.contracts) o.bRaw = d.contracts; if (d.groups) o.gRaw = d.groups; if (d.ledger) o.lRaw = d.ledger; if (d.rules) o.extraRules = d.rules; if (d.inventory) o.invRaw = d.inventory; if (d.rbxnames) o.rbxNames = d.rbxnames; if (d.shield === false) o.shield = false; if (d.requests) o.requests = d.requests; if (d.permissions) o.permsCfg = d.permissions; if (Array.isArray(d.promotions)) o.promos = d.promotions; if (d.comments) o.comments = d.comments; if (typeof d.openingBalance === 'number') o.openingBalance = d.openingBalance; if (Array.isArray(d.audit)) o.auditLog = d.audit; if (d.rosterUpdated) o.rosterUpdated = d.rosterUpdated; if (Array.isArray(d.handbook) && d.handbook.length) o.hbDocs = d.handbook; if (Array.isArray(d.applications)) o.apps = d.applications; if (Array.isArray(d.appBlocks)) o.appBlocks = d.appBlocks; if (Array.isArray(d.records)) o.records = d.records; if (d.mercCap) o.mercCap = { n: d.mercCount, cap: d.mercCap }; if (d.appConfig) o.appCfg = d.appConfig; if (Array.isArray(d.clients)) o.clients = d.clients; if (Array.isArray(d.prioReqs)) o.prioReqs = d.prioReqs; if (d.monthKey) o.monthKey = d.monthKey; if (d.priorityPrice != null) o.prioPrice = d.priorityPrice; if (Array.isArray(d.priorityBenefits)) o.prioBenefits = d.priorityBenefits;
       const m2 = rosterMembers(d); if (m2) o.members = m2;
       comp.setState(o, true);
       const names = [...new Set(comp.renderVals().contractRows.map((b) => b.roblox).concat((comp.state.members || []).map((m) => m.roblox).filter(Boolean)))].slice(0, 50);

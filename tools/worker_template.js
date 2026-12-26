@@ -271,6 +271,19 @@ export default {
       const guestOk = path === "/api/hit" || (!user && req.method === "GET" && (path === "/api/data" || path === "/api/roblox") && !(await shieldOn(env)));
       if (!user && !guestOk) return Response.json({ error: "sign in first" }, { status: 401 });
 
+      if (path === "/api/deploy-map" && req.method === "GET") { // the ERLC map uploaded in Manage → Deployments
+        if (!user || user.guest) return new Response("sign in", { status: 401 });
+        let c = {}; try { c = JSON.parse((await env.USEC.get("deployCfg")) || "{}"); } catch (e) {}
+        if (!c.mapAt) return new Response("no map", { status: 404 });
+        const bin = await env.USEC.get("deployMap", "arrayBuffer"); if (!bin) return new Response("no map", { status: 404 });
+        return new Response(bin, { headers: { "Content-Type": c.mapType || "image/png", "Cache-Control": "private, max-age=86400" } });
+      }
+      if (path === "/api/deploy") { // live deployments: GET to poll, POST to act
+        if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
+        const perms = await permsFor(env, user);
+        if (req.method === "POST") { const out = await deployAct(env, user, perms, await req.json().catch(() => ({})), ctx); if (out.error) return Response.json({ error: out.error }, { status: out.status || 400 }); return Response.json({ ...out, deploy: await loadDeploy(env, user, perms), hub: await loadHub(env, user, perms) }); }
+        return Response.json({ deploy: await loadDeploy(env, user, perms) });
+      }
       if (path === "/api/hub" && req.method === "GET") { if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 }); return Response.json({ hub: await loadHub(env, user, await permsFor(env, user)) }); }
       if (path === "/api/hub" && req.method === "POST") { // shifts, events, trainings, awards, leave, announcements, undo
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
@@ -637,6 +650,22 @@ export default {
           const dm = await dmBlacklist(env, id, (app && app.answers && app.answers.roblox) || name).catch(() => false); // the reason stays private
           return Response.json({ ok: true, appBlocks: next, dmNote: dm ? "Sent them the blacklist DM." : "Their DMs are closed (or they're not in the USEC server), so the blacklist DM didn't send." });
         }
+        if (kind === "deploycfg") { // { vcUrl, map: data URL of the ERLC map image, w, h }
+          let c = {}; try { c = JSON.parse((await env.USEC.get("deployCfg")) || "{}"); } catch (e) {}
+          if (body.vcUrl !== undefined) { const v = String(body.vcUrl || "").trim(); if (v && !/^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(v)) return Response.json({ error: "Paste a Discord channel link, like https://discord.com/channels/…/…" }, { status: 400 }); c.vcUrl = v; }
+          if (body.removeMap) { c.mapAt = ""; }
+          if (body.map) {
+            const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+\/=]+)$/.exec(String(body.map));
+            if (!m) return Response.json({ error: "That isn't a PNG, JPG or WebP picture." }, { status: 400 });
+            const bin = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
+            if (bin.length > 20 * 1024 * 1024) return Response.json({ error: "That picture is over 20 MB. Export it smaller (4096px works well)." }, { status: 400 });
+            await env.USEC.put("deployMap", bin);
+            c.mapAt = new Date().toISOString(); c.mapType = m[1]; c.mapW = Math.round(Number(body.w) || 0); c.mapH = Math.round(Number(body.h) || 0);
+          }
+          await env.USEC.put("deployCfg", JSON.stringify(c));
+          await audit(env, user, body.map ? "Uploaded the deployment map" : "Changed deployment settings", "", "operations");
+          return Response.json({ ok: true, deploy: await loadDeploy(env, user, await permsFor(env, user)) });
+        }
         if (kind === "records") { // { op: add | edit | remove, id, record }
           let list = await getRecords(env);
           if (body.op === "remove") {
@@ -756,7 +785,7 @@ export default {
           const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
           const channels = cr.ok ? (await cr.json()).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).map((c) => ({ id: c.id, name: c.name })) : [];
           const saved = await env.USEC.get("feeds"), cfg = await getFeeds(env);
-          const guess = { transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i, priority: /priority|client/i, events: /event|calendar|schedul|training/i, announcements: /announce|news|update/i };
+          const guess = { transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i, priority: /priority|client/i, events: /event|calendar|schedul|training/i, deployments: /deploy|operation|op-|mission/i, announcements: /announce|news|update/i };
           if (!saved) FEED_KINDS.forEach((k) => { const g = channels.find((c) => guess[k].test(c.name)); if (g) cfg[k] = g.id; });
           return Response.json({ channels, config: cfg, saved: !!saved, channelsOk: cr.ok, errors: JSON.parse((await env.USEC.get("feedErrors")) || "{}") });
         }
@@ -1368,7 +1397,7 @@ async function threadOldAppsOnce(env) {
   st.done = !st.error && st.opened.length > 0; await env.USEC.put("appThreads:v2", JSON.stringify(st));
   return st;
 }
-const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority", "events", "announcements"];
+const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority", "events", "announcements", "deployments"];
 async function getFeeds(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("feeds")) || "{}"); } catch (e) {}
@@ -1903,14 +1932,14 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
-const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "leave", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
+const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "leave", "deployments", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
 const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
 const VIEWS = ["view:contracts", "view:intel", "view:clients", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
 // Before the Permissions page saved the new kind of settings, everyone could open every page and send requests,
 // and Sergeants and above could log bank entries and add items. Those stay the defaults.
 function defaultKeys(rank) { return ["request", "comment", ...VIEWS, ...(LOG_RANKS.includes(rank) ? ["log", "additem"] : [])]; }
-const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests", appdecide: "applications", appconfig: "applications", appblock: "applications", records: "records", removemember: "members", clients: "clients" };
+const AREA_OF = { handbook: "handbook", contracts: "contracts", groups: "intel", ledger: "treasury", rules: "handbook", members: "members", promote: "promotions", promosetup: "promotions", promoconfig: "promosettings", settings: "settings", sync: "settings", feeds: "settings", opening: "treasury", feedsetup: "settings", feedtest: "settings", rbxnames: "members", inventory: "inventory", requests: "requests", appdecide: "applications", appconfig: "applications", appblock: "applications", records: "records", deploycfg: "deployments", removemember: "members", clients: "clients" };
 async function getPermConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("permissions")) || "{}"); } catch (e) {}
@@ -1924,7 +1953,9 @@ async function getPermConfig(env) {
   if (!c.k4) Object.values(c.byUser || {}).forEach((u) => { if (u && Array.isArray(u.areas) && u.areas.includes("members")) u.areas = [...new Set([...u.areas, ...NEW4])]; });
   if (!c.k5) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("members")) byRank[r] = [...new Set([...byRank[r], "leave"])]; }); // Leave got its own switch
   if (!c.k5) Object.values(c.byUser || {}).forEach((u) => { if (u && Array.isArray(u.areas) && u.areas.includes("members")) u.areas = [...new Set([...u.areas, "leave"])]; });
-  return { v: 2, k2: true, k3: true, k4: true, k5: true, byRank, byUser: c.byUser || {} };
+  const LEADS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector"]; // deployments: Sergeant and up
+  if (!c.k6) Object.keys(byRank).forEach((r) => { if (LEADS.includes(r)) byRank[r] = [...new Set([...byRank[r], "deployments"])]; });
+  return { v: 2, k2: true, k3: true, k4: true, k5: true, k6: true, byRank, byUser: c.byUser || {} };
 }
 async function permsFor(env, user) {
   if (!user || user.guest) return [];
@@ -2074,6 +2105,7 @@ async function loadAll(env, user, perms) {
     appBlocks: user && !user.guest && (user.admin || (perms || []).includes("applications")) ? await getAppBlocks(env) : undefined,
     records: user && !user.guest ? sortRecords(await getRecords(env)) : [],
     hub: await loadHub(env, user, perms),
+    deploy: await loadDeploy(env, user, perms),
     clients: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? (await get("clients")) || [] : [],
     prioReqs: user && !user.guest && (user.admin || (perms || []).includes("view:clients")) ? ((await get("prioReqs")) || []).slice(0, 300) : [],
     monthKey: monthKey(),
@@ -2303,6 +2335,115 @@ async function hubAct(env, user, perms, body, ctx) {
     await hubPut(env, "trash", list.filter((x) => x !== t));
     await audit(env, user, "Restored " + ({ member: "a member", handmember: "a member", record: "a record", contract: "a contract", group: "a group" })[t.type], t.label, t.type === "contract" ? "operations" : t.type === "group" ? "intel" : "people");
     return { ok: true, note, restored: { type: t.type, ...extra } };
+  }
+  return fail("Unknown action.");
+}
+
+// ---------- Deployments: a live operation members join (their shift runs while they're in), with a shared map, a log and Discord posts ----------
+const DEPLOY_VC = "https://discord.com/channels/1386976941206147122/1386976943450099780"; // Mercenary VC
+const PEN_COLORS = ["#ef4444", "#3b82f6", "#facc15", "#22c55e", "#ffffff", "#111111", "#a855f7", "#f97316"];
+async function liveGet(env, k, fallback) {
+  if (env.ANALYTICS) { try { const r = await env.ANALYTICS.get(env.ANALYTICS.idFromName("main")).fetch("https://analytics/live-get?k=" + encodeURIComponent(k)); if (r.ok) { const t = await r.text(); return t ? JSON.parse(t) : fallback; } } catch (e) {} }
+  try { return JSON.parse((await env.USEC.get("live:" + k)) || "null") ?? fallback; } catch (e) { return fallback; }
+}
+async function livePut(env, k, v) {
+  if (env.ANALYTICS) { try { const r = await env.ANALYTICS.get(env.ANALYTICS.idFromName("main")).fetch("https://analytics/live-put", { method: "POST", body: JSON.stringify({ k, v: JSON.stringify(v) }) }); if (r.ok) return; } catch (e) {} }
+  await env.USEC.put("live:" + k, JSON.stringify(v));
+}
+async function deployCfg(env) { let c = {}; try { c = JSON.parse((await env.USEC.get("deployCfg")) || "{}"); } catch (e) {} return { vcUrl: /^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(c.vcUrl || "") ? c.vcUrl : DEPLOY_VC, mapW: Number(c.mapW) || 0, mapH: Number(c.mapH) || 0, mapAt: c.mapAt || "" }; }
+async function loadDeploy(env, user, perms) {
+  if (!user || user.guest) return null;
+  const can = user.admin || (perms || []).includes("deployments");
+  const list = await liveGet(env, "deployments", []);
+  const cfg = await deployCfg(env);
+  return { list: list.filter((d) => d.status === "live").concat(list.filter((d) => d.status !== "live").slice(0, 15).map((d) => ({ ...d, strokes: [], pins: [] }))), can, me: String(user.id), vcUrl: cfg.vcUrl, hasMap: !!cfg.mapAt, mapW: cfg.mapW, mapH: cfg.mapH, mapAt: cfg.mapAt, colors: PEN_COLORS };
+}
+const dt = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
+const n01 = (v) => { const x = Number(v); return isFinite(x) ? Math.min(1, Math.max(0, Math.round(x * 10000) / 10000)) : null; };
+async function shiftOn(env, who, note) { // start a shift unless they're on one; returns its id (null if they were already on shift)
+  const list = await hubGet(env, "shifts"); if (list.some((s) => s.uid === who.uid && !s.end)) return null;
+  const s = { id: hubId("s"), ...who, start: new Date().toISOString(), end: null, note: dt(note, 120) }; list.unshift(s); await hubPut(env, "shifts", list.slice(0, 5000)); return s.id;
+}
+async function shiftOff(env, id) {
+  if (!id) return 0; const list = await hubGet(env, "shifts"), s = list.find((x) => x.id === id && !x.end); if (!s) return 0;
+  const mins = Math.min(12 * 60, Math.max(0, Math.round((Date.now() - Date.parse(s.start)) / 6e4)));
+  if (mins < 1) list.splice(list.indexOf(s), 1); else { s.end = new Date(Date.parse(s.start) + mins * 6e4).toISOString(); s.minutes = mins; }
+  await hubPut(env, "shifts", list); return mins;
+}
+async function deployAct(env, user, perms, body, ctx) {
+  const lead = user.admin || (perms || []).includes("deployments");
+  const op = String(body.op || ""), fail = (error, status) => ({ error, status: status || 400 }), no = () => fail("Only Sergeants and up (or people given Deployments) can do that.", 403);
+  const me = { uid: String(user.id), name: dt(user.name || "Member", 60) };
+  const later = (p) => { if (ctx && ctx.waitUntil) ctx.waitUntil(Promise.resolve(p).catch(() => {})); };
+  const list = await liveGet(env, "deployments", []);
+  const save = () => livePut(env, "deployments", list.slice(0, 60));
+  const cfg = await deployCfg(env);
+  if (op === "start") {
+    if (!lead) return no();
+    if (list.filter((d) => d.status === "live").length >= 3) return fail("Three deployments are already running. End one first.");
+    const title = dt(body.title, 80); if (!title) return fail("Give the deployment a name.");
+    const d = { id: hubId("d"), title, where: dt(body.where, 80), brief: dt(body.brief, 1500), status: "live", lead: me, startedAt: new Date().toISOString(), joined: {}, log: [], strokes: [], pins: [], v: 1 };
+    if (body.joinMe !== false) d.joined[me.uid] = { name: me.name, at: d.startedAt, shiftId: await shiftOn(env, me, "Deployment: " + title) };
+    list.unshift(d); await save();
+    await audit(env, user, "Started a deployment", title + (d.where ? " · " + d.where : ""), "operations");
+    later((async () => { const ch = (await getFeeds(env)).deployments || (await getFeeds(env)).events; if (!ch) return;
+      const p = box(0xb91c1c, [TXT("## 🔴 Deployment live: " + md(title)), TXT("Led by **" + md(me.name) + "**" + (d.where ? " · 📍 " + md(d.where) : "") + "\nStarted " + stamp(d.startedAt)), d.brief ? TXT(md(d.brief)) : null, body.ping ? TXT("<@&" + MERCENARY_ROLE + "> join on the site and hop in the Mercenary VC.") : null], ["Join on the site", SITE_URL + "/deployments"]);
+      p.components[0].components.push({ type: 1, components: [{ type: 2, style: 5, label: "Mercenary VC", url: cfg.vcUrl }] });
+      if (body.ping) p.allowed_mentions = { parse: [], roles: [MERCENARY_ROLE] };
+      await hubPost(env, ch, p); })());
+    return { ok: true, id: d.id };
+  }
+  const d = list.find((x) => x.id === String(body.id || "")); if (!d) return fail("That deployment is gone.", 404);
+  if (op === "join") {
+    if (d.status !== "live") return fail("That deployment has ended.");
+    const j = d.joined[me.uid]; if (j && !j.left) return fail("You're already in it.");
+    d.joined[me.uid] = { name: me.name, at: new Date().toISOString(), shiftId: await shiftOn(env, me, "Deployment: " + d.title), rejoined: !!j };
+    d.v++; await save(); return { ok: true, note: d.joined[me.uid].shiftId ? "Your shift started." : "You were already on shift, so it keeps running." };
+  }
+  if (op === "leave") {
+    const j = d.joined[me.uid]; if (!j || j.left) return fail("You're not in it.");
+    const mins = await shiftOff(env, j.shiftId); j.left = new Date().toISOString(); j.mins = (j.mins || 0) + mins; d.v++; await save();
+    return { ok: true, note: j.shiftId ? "Your shift ended (" + mins + " min)." : "" };
+  }
+  if (!lead) return no();
+  if (op === "end") {
+    if (d.status !== "live") return fail("It already ended.");
+    let total = 0; for (const j of Object.values(d.joined)) if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); } Object.values(d.joined).forEach((j) => { total += j.mins || 0; });
+    d.status = "ended"; d.endedAt = new Date().toISOString(); d.endedBy = me.name; d.v++; await save();
+    const net = (d.log || []).reduce((n, e) => n + (e.dir === "out" ? -e.amount : e.amount), 0), mins = Math.round((Date.parse(d.endedAt) - Date.parse(d.startedAt)) / 6e4);
+    await audit(env, user, "Ended a deployment", d.title + " · " + mins + " min · " + Object.keys(d.joined).length + " people", "operations");
+    later((async () => { const ch = (await getFeeds(env)).deployments || (await getFeeds(env)).events; if (!ch) return;
+      await hubPost(env, ch, box(0x374151, [TXT("## ⬛ Deployment over: " + md(d.title)), TXT("Ran " + (mins >= 60 ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : mins + " min") + " · " + Object.keys(d.joined).length + " joined" + ((d.log || []).length ? " · net " + (net < 0 ? "−" : "+") + money(Math.abs(net)) : "")), TXT("-# Ended by " + md(me.name))])); })());
+    return { ok: true };
+  }
+  if (d.status !== "live" && op !== "log") return fail("That deployment has ended.");
+  if (op === "brief") { d.brief = dt(body.brief, 1500); d.where = dt(body.where, 80); d.v++; await save(); return { ok: true }; }
+  if (op === "draw") {
+    const pts = (Array.isArray(body.pts) ? body.pts : []).slice(0, 600).map((p) => [n01(p && p[0]), n01(p && p[1])]).filter((p) => p[0] != null && p[1] != null);
+    if (pts.length < 2) return fail("That line was too short.");
+    if ((d.strokes || []).length >= 500) return fail("The map is full. Clear some lines first.");
+    d.strokes.push({ id: hubId("k"), c: PEN_COLORS.includes(body.c) ? body.c : PEN_COLORS[0], w: Math.min(12, Math.max(1, Number(body.w) || 3)), pts, by: me.name });
+    d.v++; await save(); return { ok: true };
+  }
+  if (op === "pin") {
+    const x = n01(body.x), y = n01(body.y); if (x == null || y == null) return fail("Tap the map to place a pin.");
+    if ((d.pins || []).length >= 60) return fail("Too many pins. Remove some first.");
+    d.pins.push({ id: hubId("p"), x, y, label: dt(body.label, 40), c: PEN_COLORS.includes(body.c) ? body.c : PEN_COLORS[0], by: me.name }); d.v++; await save(); return { ok: true };
+  }
+  if (op === "unpin") { d.pins = (d.pins || []).filter((p) => p.id !== String(body.pin || "")); d.v++; await save(); return { ok: true }; }
+  if (op === "undo") { const s = (d.strokes || []).pop(); d.v++; await save(); return { ok: true, note: s ? "" : "Nothing to undo." }; }
+  if (op === "clear") { d.strokes = []; if (body.pins) d.pins = []; d.v++; await save(); return { ok: true }; }
+  if (op === "log") { // income or outcome during the deployment, straight into the Treasury
+    const built = buildLedgerEntry({ type: "general", dir: body.dir === "out" ? "out" : "in", name: "Deployment · " + d.title + ": " + dt(body.name, 60), amount: body.amount, notes: dt(body.notes, 300) }, user);
+    if (built.error) return fail(built.error);
+    const ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger;
+    built.row[6] = Math.min(0, ...ledger.map((x) => Number(x[6]) || 0)) - 1; ledger.unshift(built.row);
+    await env.USEC.put("ledger", JSON.stringify(ledger));
+    const amount = Math.abs(Number(built.row[5]) || 0);
+    d.log = d.log || []; d.log.unshift({ id: hubId("x"), dir: body.dir === "out" ? "out" : "in", name: dt(body.name, 60), amount, by: me.name, at: new Date().toISOString() }); d.v++; await save();
+    const bal = await bankBalance(env, ledger);
+    later((async () => { await audit(env, user, body.dir === "out" ? "Logged outcome" : "Logged income", built.row[0] + " · " + money(amount), "finance"); await feedTransaction(env, built.row, bal); })());
+    return { ok: true, ledger };
   }
   return fail("Unknown action.");
 }
@@ -2637,9 +2778,12 @@ export class Analytics {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS hits (ts INTEGER, day TEXT, hour INTEGER, path TEXT, page TEXT, visitor TEXT, uid TEXT, uname TEXT, rank TEXT, device TEXT, ref TEXT, newvisit INTEGER)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS hits_ts ON hits (ts)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS hits_visitor ON hits (visitor, ts)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS live (k TEXT PRIMARY KEY, v TEXT)`); // live deployment state: always up to date, unlike KV
   }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === "/live-get") { const r = this.sql.exec(`SELECT v FROM live WHERE k = ?`, url.searchParams.get("k") || "").toArray()[0]; return new Response(r ? r.v : ""); }
+    if (url.pathname === "/live-put") { const b = await req.json(); this.sql.exec(`INSERT OR REPLACE INTO live (k, v) VALUES (?, ?)`, String(b.k), String(b.v)); return new Response("ok"); }
     if (url.pathname === "/hit") {
       const h = await req.json();
       const last = this.sql.exec(`SELECT MAX(ts) AS t FROM hits WHERE visitor = ?`, h.visitor).toArray()[0];
