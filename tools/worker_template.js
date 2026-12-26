@@ -61,7 +61,7 @@ export default {
     const path = url.pathname;
 
     // ---------- Discord bot (slash commands) ----------
-    if (path === "/interactions" && req.method === "POST") return interactions(req, env);
+    if (path === "/interactions" && req.method === "POST") return interactions(req, env, ctx);
 
     // ---------- Sign-in ----------
     if (path === "/auth/login") {
@@ -653,14 +653,20 @@ export default {
         if (kind === "deploycfg") { // { vcUrl, map: data URL of the ERLC map image, w, h }
           let c = {}; try { c = JSON.parse((await env.USEC.get("deployCfg")) || "{}"); } catch (e) {}
           if (body.vcUrl !== undefined) { const v = String(body.vcUrl || "").trim(); if (v && !/^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(v)) return Response.json({ error: "Paste a Discord channel link, like https://discord.com/channels/…/…" }, { status: 400 }); c.vcUrl = v; }
-          if (body.removeMap) { c.mapAt = ""; }
+          if (body.removeMap) { c.mapAt = ""; if (c.mapStyle === "custom") c.mapStyle = "fall_postals"; }
+          if (body.mapStyle !== undefined) { if (!(body.mapStyle === "custom" ? c.mapAt : MAP_STYLES[body.mapStyle])) return Response.json({ error: "Upload a map first." }, { status: 400 }); c.mapStyle = body.mapStyle; }
+          if (body.msg) { const m = body.msg, t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
+            c.msg = { text: t(m.text, 600) || DEPLOY_MSG.text, ping: m.ping !== false, join: m.join !== false, joinLabel: t(m.joinLabel, 40) || DEPLOY_MSG.joinLabel, see: m.see !== false, seeLabel: t(m.seeLabel, 40) || DEPLOY_MSG.seeLabel, vc: m.vc !== false, vcLabel: t(m.vcLabel, 40) || DEPLOY_MSG.vcLabel }; }
+          if (body.unsuspend) { const sl = await hubGet(env, "deploySuspended"), x = sl.find((y) => y.uid === String(body.unsuspend)); if (!x) return Response.json({ error: "They aren't suspended." }, { status: 400 });
+            await hubPut(env, "deploySuspended", sl.filter((y) => y !== x)); await audit(env, user, "Lifted a deployment suspension", x.name, "operations"); return Response.json({ ok: true, deploy: await loadDeploy(env, user, await permsFor(env, user)) }); }
+          if (body.fixRole) { const st = await deployRoleOnce(env, true); if (!st.done) return Response.json({ error: st.status === 403 ? "The bot can't edit that role. Give it Manage Roles and drag its role above On Deployment." : "Discord didn't rename the role (" + st.status + ")." }, { status: 502 }); }
           if (body.map) {
             const m = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+\/=]+)$/.exec(String(body.map));
             if (!m) return Response.json({ error: "That isn't a PNG, JPG or WebP picture." }, { status: 400 });
             const bin = Uint8Array.from(atob(m[2]), (ch) => ch.charCodeAt(0));
             if (bin.length > 20 * 1024 * 1024) return Response.json({ error: "That picture is over 20 MB. Export it smaller (4096px works well)." }, { status: 400 });
             await env.USEC.put("deployMap", bin);
-            c.mapAt = new Date().toISOString(); c.mapType = m[1]; c.mapW = Math.round(Number(body.w) || 0); c.mapH = Math.round(Number(body.h) || 0);
+            c.mapAt = new Date().toISOString(); c.mapType = m[1]; c.mapStyle = "custom"; c.mapW = Math.round(Number(body.w) || 0); c.mapH = Math.round(Number(body.h) || 0);
           }
           await env.USEC.put("deployCfg", JSON.stringify(c));
           await audit(env, user, body.map ? "Uploaded the deployment map" : "Changed deployment settings", "", "operations");
@@ -939,6 +945,7 @@ export default {
     await postGraphicsOnce(env).catch(() => {});
     await backfillAppsOnce(env).catch(() => {});
     await eventReminders(env).catch(() => {});
+    await deployRoleOnce(env).catch(() => {});
     await forumSync(env, "goi").catch(() => {});
     await forumSync(env, "bounty").catch(() => {});
     const full = await syncRoster(env);
@@ -2340,7 +2347,10 @@ async function hubAct(env, user, perms, body, ctx) {
 }
 
 // ---------- Deployments: a live operation members join (their shift runs while they're in), with a shared map, a log and Discord posts ----------
-const DEPLOY_VC = "https://discord.com/channels/1386976941206147122/1386976943450099780"; // Mercenary VC
+const DEPLOY_VC = "https://discord.com/channels/1386976941206147122/1586281929601327274"; // the deployments VC
+const DEPLOY_ROLE = "1386976941290295296"; // "On Deployment": given while someone is in a deployment
+const MAP_STYLES = { fall_postals: "Fall, with postals", fall_blank: "Fall, no postals", snow_postals: "Winter, with postals", snow_blank: "Winter, no postals" }; // official ER:LC map images (api.erlc.gg/maps)
+const DEPLOY_MSG = { text: "**{lead}** started a deployment{where}. Join on the site, then hop in the deployments VC.", ping: true, join: true, joinLabel: "Join deployment", see: true, seeLabel: "See deployment", vc: true, vcLabel: "Join the VC" };
 const PEN_COLORS = ["#ef4444", "#3b82f6", "#facc15", "#22c55e", "#ffffff", "#111111", "#a855f7", "#f97316"];
 async function liveGet(env, k, fallback) {
   if (env.ANALYTICS) { try { const r = await env.ANALYTICS.get(env.ANALYTICS.idFromName("main")).fetch("https://analytics/live-get?k=" + encodeURIComponent(k)); if (r.ok) { const t = await r.text(); return t ? JSON.parse(t) : fallback; } } catch (e) {} }
@@ -2350,13 +2360,40 @@ async function livePut(env, k, v) {
   if (env.ANALYTICS) { try { const r = await env.ANALYTICS.get(env.ANALYTICS.idFromName("main")).fetch("https://analytics/live-put", { method: "POST", body: JSON.stringify({ k, v: JSON.stringify(v) }) }); if (r.ok) return; } catch (e) {} }
   await env.USEC.put("live:" + k, JSON.stringify(v));
 }
-async function deployCfg(env) { let c = {}; try { c = JSON.parse((await env.USEC.get("deployCfg")) || "{}"); } catch (e) {} return { vcUrl: /^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(c.vcUrl || "") ? c.vcUrl : DEPLOY_VC, mapW: Number(c.mapW) || 0, mapH: Number(c.mapH) || 0, mapAt: c.mapAt || "" }; }
+async function deployCfg(env) {
+  let c = {}; try { c = JSON.parse((await env.USEC.get("deployCfg")) || "{}"); } catch (e) {}
+  const style = c.mapStyle === "custom" && c.mapAt ? "custom" : MAP_STYLES[c.mapStyle] ? c.mapStyle : "fall_postals";
+  const m = { ...DEPLOY_MSG, ...(c.msg || {}) };
+  return { vcUrl: /^https:\/\/discord\.com\/channels\/\d+\/\d+$/.test(c.vcUrl || "") ? c.vcUrl : DEPLOY_VC, mapStyle: style, hasCustom: !!c.mapAt,
+    mapUrl: style === "custom" ? "/api/deploy-map?v=" + encodeURIComponent(c.mapAt) : "https://api.erlc.gg/maps/" + style + ".png",
+    mapW: style === "custom" ? Number(c.mapW) || 0 : 5355, mapH: style === "custom" ? Number(c.mapH) || 0 : 5355, mapAt: c.mapAt || "",
+    msg: { text: String(m.text || DEPLOY_MSG.text).slice(0, 600), ping: m.ping !== false, join: m.join !== false, joinLabel: String(m.joinLabel || DEPLOY_MSG.joinLabel).slice(0, 40), see: m.see !== false, seeLabel: String(m.seeLabel || DEPLOY_MSG.seeLabel).slice(0, 40), vc: m.vc !== false, vcLabel: String(m.vcLabel || DEPLOY_MSG.vcLabel).slice(0, 40) } };
+}
+async function deployRole(env, uid, on) { if (!isId(uid)) return; await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${DEPLOY_ROLE}`, { method: on ? "PUT" : "DELETE" }).catch(() => {}); ROLE_CACHE.delete(uid); }
+// Once: rename the deployment role to "On Deployment" and give it its icon
+async function deployRoleOnce(env, force) {
+  const st = JSON.parse((await env.USEC.get("deployRole:v1")) || "{}"); if (st.done && !force) return st;
+  const body = { name: "On Deployment" }; if (ROLE_ICONS && ROLE_ICONS.deployment) body.icon = "data:image/png;base64," + ROLE_ICONS.deployment;
+  let r = await discord(env, `/guilds/${GUILD_ID}/roles/${DEPLOY_ROLE}`, { method: "PATCH", body: JSON.stringify(body) });
+  if (!r.ok && body.icon) { delete body.icon; const r2 = await discord(env, `/guilds/${GUILD_ID}/roles/${DEPLOY_ROLE}`, { method: "PATCH", body: JSON.stringify(body) }); st.iconError = r.status; r = r2; }
+  st.done = r.ok; st.status = r.status; st.at = new Date().toISOString(); await env.USEC.put("deployRole:v1", JSON.stringify(st)); return st;
+}
+function deployPost(d, cfg) { // the Discord post when a deployment starts, with the buttons set in Manage → Deployments
+  const m = cfg.msg, txt = m.text.replace(/\{lead\}/g, md(d.lead.name)).replace(/\{title\}/g, md(d.title)).replace(/\{where\}/g, d.where ? " at " + md(d.where) : "");
+  const btns = [m.join && { type: 2, style: 3, label: m.joinLabel, custom_id: "dep:join:" + d.id }, m.see && { type: 2, style: 5, label: m.seeLabel, url: SITE_URL + "/deployments" }, m.vc && { type: 2, style: 5, label: m.vcLabel, url: cfg.vcUrl }].filter(Boolean);
+  const p = box(0xb91c1c, [TXT("## 🔴 Deployment live: " + md(d.title)), TXT(txt), d.brief ? TXT(md(d.brief)) : null, TXT("-# Started " + stamp(d.startedAt)), m.ping ? TXT("<@&" + MERCENARY_ROLE + ">") : null]);
+  if (btns.length) p.components[0].components.push({ type: 1, components: btns });
+  if (m.ping) p.allowed_mentions = { parse: [], roles: [MERCENARY_ROLE] };
+  return p;
+}
 async function loadDeploy(env, user, perms) {
   if (!user || user.guest) return null;
   const can = user.admin || (perms || []).includes("deployments");
   const list = await liveGet(env, "deployments", []);
   const cfg = await deployCfg(env);
-  return { list: list.filter((d) => d.status === "live").concat(list.filter((d) => d.status !== "live").slice(0, 15).map((d) => ({ ...d, strokes: [], pins: [] }))), can, me: String(user.id), vcUrl: cfg.vcUrl, hasMap: !!cfg.mapAt, mapW: cfg.mapW, mapH: cfg.mapH, mapAt: cfg.mapAt, colors: PEN_COLORS };
+  const suspended = can ? await hubGet(env, "deploySuspended") : [];
+  const meSus = (await hubGet(env, "deploySuspended")).some((x) => x.uid === String(user.id));
+  return { suspended, meSuspended: meSus, list: list.filter((d) => d.status === "live").concat(list.filter((d) => d.status !== "live").slice(0, 15).map((d) => ({ ...d, strokes: [], pins: [] }))), can, me: String(user.id), vcUrl: cfg.vcUrl, hasMap: true, mapUrl: cfg.mapUrl, mapStyle: cfg.mapStyle, hasCustom: cfg.hasCustom, mapStyles: MAP_STYLES, msg: cfg.msg, mapW: cfg.mapW, mapH: cfg.mapH, mapAt: cfg.mapAt, colors: PEN_COLORS };
 }
 const dt = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
 const n01 = (v) => { const x = Number(v); return isFinite(x) ? Math.min(1, Math.max(0, Math.round(x * 10000) / 10000)) : null; };
@@ -2383,32 +2420,44 @@ async function deployAct(env, user, perms, body, ctx) {
     if (list.filter((d) => d.status === "live").length >= 3) return fail("Three deployments are already running. End one first.");
     const title = dt(body.title, 80); if (!title) return fail("Give the deployment a name.");
     const d = { id: hubId("d"), title, where: dt(body.where, 80), brief: dt(body.brief, 1500), status: "live", lead: me, startedAt: new Date().toISOString(), joined: {}, log: [], strokes: [], pins: [], v: 1 };
-    if (body.joinMe !== false) d.joined[me.uid] = { name: me.name, at: d.startedAt, shiftId: await shiftOn(env, me, "Deployment: " + title) };
+    if (body.joinMe !== false) { d.joined[me.uid] = { name: me.name, at: d.startedAt, shiftId: await shiftOn(env, me, "Deployment: " + title) }; later(deployRole(env, me.uid, true)); }
     list.unshift(d); await save();
     await audit(env, user, "Started a deployment", title + (d.where ? " · " + d.where : ""), "operations");
     later((async () => { const ch = (await getFeeds(env)).deployments || (await getFeeds(env)).events; if (!ch) return;
-      const p = box(0xb91c1c, [TXT("## 🔴 Deployment live: " + md(title)), TXT("Led by **" + md(me.name) + "**" + (d.where ? " · 📍 " + md(d.where) : "") + "\nStarted " + stamp(d.startedAt)), d.brief ? TXT(md(d.brief)) : null, body.ping ? TXT("<@&" + MERCENARY_ROLE + "> join on the site and hop in the Mercenary VC.") : null], ["Join on the site", SITE_URL + "/deployments"]);
-      p.components[0].components.push({ type: 1, components: [{ type: 2, style: 5, label: "Mercenary VC", url: cfg.vcUrl }] });
-      if (body.ping) p.allowed_mentions = { parse: [], roles: [MERCENARY_ROLE] };
-      await hubPost(env, ch, p); })());
+      const c2 = { ...cfg, msg: { ...cfg.msg, ping: body.ping === undefined ? cfg.msg.ping : !!body.ping } };
+      const r = await hubPost(env, ch, deployPost(d, c2)); if (r && r.id) { const l2 = await liveGet(env, "deployments", []); const x = l2.find((y) => y.id === d.id); if (x) { x.post = { ch, id: r.id }; await livePut(env, "deployments", l2); } } })());
     return { ok: true, id: d.id };
   }
   const d = list.find((x) => x.id === String(body.id || "")); if (!d) return fail("That deployment is gone.", 404);
   if (op === "join") {
     if (d.status !== "live") return fail("That deployment has ended.");
+    const sus = (await hubGet(env, "deploySuspended")).find((x) => x.uid === me.uid);
+    if (sus) return fail("You're suspended from deployments" + (sus.by ? " by " + sus.by : "") + ". Talk to Command to have it lifted.", 403);
     const j = d.joined[me.uid]; if (j && !j.left) return fail("You're already in it.");
-    d.joined[me.uid] = { name: me.name, at: new Date().toISOString(), shiftId: await shiftOn(env, me, "Deployment: " + d.title), rejoined: !!j };
-    d.v++; await save(); return { ok: true, note: d.joined[me.uid].shiftId ? "Your shift started." : "You were already on shift, so it keeps running." };
+    d.joined[me.uid] = { name: me.name, at: new Date().toISOString(), shiftId: await shiftOn(env, me, "Deployment: " + d.title), rejoined: !!j, mins: j ? j.mins || 0 : 0 };
+    d.v++; await save(); later(deployRole(env, me.uid, true)); return { ok: true, note: d.joined[me.uid].shiftId ? "Your shift started." : "You were already on shift, so it keeps running." };
   }
   if (op === "leave") {
     const j = d.joined[me.uid]; if (!j || j.left) return fail("You're not in it.");
-    const mins = await shiftOff(env, j.shiftId); j.left = new Date().toISOString(); j.mins = (j.mins || 0) + mins; d.v++; await save();
+    const mins = await shiftOff(env, j.shiftId); j.left = new Date().toISOString(); j.mins = (j.mins || 0) + mins; d.v++; await save(); later(deployRole(env, me.uid, false));
     return { ok: true, note: j.shiftId ? "Your shift ended (" + mins + " min)." : "" };
   }
-  if (!lead) return no();
+  const isLead = !!d.lead && d.lead.uid === me.uid;
+  if (["brief", "log", "logref"].includes(op) && !isLead) return fail("Only the deployment lead (" + (d.lead ? d.lead.name : "whoever started it") + ") can do that.", 403);
+  if (!lead && !isLead) return no();
+  if (op === "dismiss") { // take someone out of the deployment and stop them joining any until the suspension is lifted in Manage
+    const uid = String(body.uid || ""), j = d.joined[uid]; if (!j) return fail("They're not in this deployment.");
+    if (uid === me.uid) return fail("You can't dismiss yourself.");
+    if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); }
+    j.dismissed = true; d.v++; await save(); later(deployRole(env, uid, false));
+    const sl = await hubGet(env, "deploySuspended");
+    if (!sl.some((x) => x.uid === uid)) { sl.unshift({ uid, name: j.name, reason: dt(body.reason, 200), by: me.name, at: new Date().toISOString(), from: d.title }); await hubPut(env, "deploySuspended", sl.slice(0, 300)); }
+    await audit(env, user, "Dismissed someone from a deployment", j.name + " · " + d.title + (body.reason ? " · " + dt(body.reason, 200) : ""), "operations");
+    return { ok: true, note: j.name + " is out and suspended from deployments. Lift it in Manage → Deployments." };
+  }
   if (op === "end") {
     if (d.status !== "live") return fail("It already ended.");
-    let total = 0; for (const j of Object.values(d.joined)) if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); } Object.values(d.joined).forEach((j) => { total += j.mins || 0; });
+    let total = 0; for (const [uid, j] of Object.entries(d.joined)) if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); later(deployRole(env, uid, false)); } Object.values(d.joined).forEach((j) => { total += j.mins || 0; });
     d.status = "ended"; d.endedAt = new Date().toISOString(); d.endedBy = me.name; d.v++; await save();
     const net = (d.log || []).reduce((n, e) => n + (e.dir === "out" ? -e.amount : e.amount), 0), mins = Math.round((Date.parse(d.endedAt) - Date.parse(d.startedAt)) / 6e4);
     await audit(env, user, "Ended a deployment", d.title + " · " + mins + " min · " + Object.keys(d.joined).length + " people", "operations");
@@ -2433,6 +2482,10 @@ async function deployAct(env, user, perms, body, ctx) {
   if (op === "unpin") { d.pins = (d.pins || []).filter((p) => p.id !== String(body.pin || "")); d.v++; await save(); return { ok: true }; }
   if (op === "undo") { const s = (d.strokes || []).pop(); d.v++; await save(); return { ok: true, note: s ? "" : "Nothing to undo." }; }
   if (op === "clear") { d.strokes = []; if (body.pins) d.pins = []; d.v++; await save(); return { ok: true }; }
+  if (op === "logref") { // the lead logged an entry with the Treasury's own form: note it on the deployment too
+    const amount = Math.abs(Number(body.amount) || 0), name = dt(body.name, 80); if (!name) return fail("Missing the entry name.");
+    d.log = d.log || []; d.log.unshift({ id: hubId("x"), dir: body.dir === "out" ? "out" : "in", name, amount, by: me.name, at: new Date().toISOString() }); d.v++; await save(); return { ok: true };
+  }
   if (op === "log") { // income or outcome during the deployment, straight into the Treasury
     const built = buildLedgerEntry({ type: "general", dir: body.dir === "out" ? "out" : "in", name: "Deployment · " + d.title + ": " + dt(body.name, 60), amount: body.amount, notes: dt(body.notes, 300) }, user);
     if (built.error) return fail(built.error);
@@ -2449,13 +2502,21 @@ async function deployAct(env, user, perms, body, ctx) {
 }
 
 // ---------- Slash commands ----------
-async function interactions(req, env) {
+async function interactions(req, env, ctx) {
   const sig = req.headers.get("X-Signature-Ed25519");
   const ts = req.headers.get("X-Signature-Timestamp");
   const raw = await req.text();
   if (!sig || !ts || !(await verifyDiscord(env.DISCORD_PUBLIC_KEY, sig, ts + raw))) return new Response("bad signature", { status: 401 });
   const i = JSON.parse(raw);
   if (i.type === 1) return Response.json({ type: 1 }); // Discord's check that the bot is reachable
+  if (i.type === 3 && String((i.data || {}).custom_id || "").startsWith("dep:join:")) { // "Join deployment" button on the deployment post
+    const say = (content) => Response.json({ type: 4, data: { content, flags: 64 } });
+    const mem = i.member; if (!mem || !mem.user) return say("Use this in the USEC server.");
+    if (!onRoster(mem.roles || [])) return say("Only USEC mercenaries can join deployments.");
+    const out = await deployAct(env, { id: mem.user.id, name: mem.nick || mem.user.global_name || mem.user.username }, [], { op: "join", id: i.data.custom_id.slice(9) }, ctx);
+    if (out.error) return say(out.error);
+    return say("You're in. " + (out.note || "") + " You've got the On Deployment role. See the map and briefing at " + SITE_URL + "/deployments");
+  }
 
   const reply = (content, hidden = true) => Response.json({ type: 4, data: { content, flags: hidden ? 64 : 0 } });
   const who = i.member;

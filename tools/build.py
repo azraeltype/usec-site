@@ -188,7 +188,7 @@ window.USEC_DEPLOYCFG = (body) => postJSON('/api/manage/deploycfg', body, "Could
 let lastDeploy = '', lastPoll = 0;
 setInterval(() => {
   const s = comp && comp.state; if (!LIVE || !s || !s.authed || (s.me && s.me.guest) || window.__usecDrawing || document.hidden) return;
-  const onPanel = s.page === 'unit' && s.ut === 'deployments';
+  const onPanel = s.page === 'deploy';
   if (Date.now() - lastPoll < (onPanel ? 4000 : 30000)) return; lastPoll = Date.now();
   fetch('/api/deploy').then((r) => r.json()).then((j) => { if (!j.deploy) return; const t = JSON.stringify(j.deploy); if (t === lastDeploy) return; lastDeploy = t;
     const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.value) { comp.state.deploy = j.deploy; return; } comp.setState({ deploy: j.deploy }, true); }).catch(() => {});
@@ -263,7 +263,7 @@ function guardPage() { // only admins can open Manage, even from a link; visitor
     if (!allowed.length) s.page = 'home';
     else if (!allowed.includes(s.mt)) s.mt = allowed[0];
   }
-  if ((s.page === 'profile' || s.page === 'unit') && s.me && s.me.guest) s.page = 'home';
+  if ((s.page === 'profile' || s.page === 'unit' || s.page === 'deploy') && s.me && s.me.guest) s.page = 'home';
   if (['contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook'].includes(s.page) && !s.admin && !(s.me && s.me.guest) && !(s.perms || []).includes('view:' + s.page)) s.page = 'home';
 }
 function render() {
@@ -305,13 +305,14 @@ const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US'
 // ---------- page addresses: usec-orp.com/handbook, /treasury, /manage/requests ... ----------
 window.USEC_LIVE = LIVE;
 const BOOT_AT = Date.now();
-const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage', 'unit'];
-const UNIT_TABS = ['deployments', 'announcements', 'events', 'activity', 'trainings', 'awards', 'leave'];
+const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage', 'unit', 'deploy'];
+const UNIT_TABS = ['announcements', 'events', 'activity', 'trainings', 'awards', 'leave'];
 const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'database', 'about']; // the public side: '/' is its home, the portal's home is /portal
 const MANAGE_TABS = ['members', 'records', 'promotions', 'deployments', 'announcements', 'events', 'activity', 'trainings', 'awards', 'leave', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
 const TAB_AREAS = { promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
+  if (seg[0] === 'deployments' || seg[0] === 'deploy') return { page: 'deploy' };
   if (UNIT_TABS.includes(seg[0]) || seg[0] === 'unit') return { page: 'unit', ut: UNIT_TABS.includes(seg[0]) ? seg[0] : UNIT_TABS.includes(seg[1]) ? seg[1] : 'announcements' }; // /events, /announcements …
   if (seg[0] === 'client') return { page: 'client', cpOpen: seg[1] && /^[a-z0-9]{3,40}$/.test(seg[1]) ? seg[1] : null }; // /client/<request>
   if (!seg.length || FRONT_IDS.includes(seg[0]) || !(PAGE_IDS.includes(seg[0]) || seg[0] === 'portal')) return { page: FRONT_IDS.includes(seg[0]) ? seg[0] : 'front' };
@@ -335,6 +336,7 @@ function pathFromState(s) {
   if (FRONT_IDS.includes(s.page)) return s.page === 'front' ? '/' : '/' + s.page;
   if (s.page === 'clients') return '/clients' + (s.prOpen ? '/r/' + s.prOpen : '');
   if (!s.page || s.page === 'home') return '/portal';
+  if (s.page === 'deploy') return '/deployments';
   if (s.page === 'unit') return '/' + (UNIT_TABS.includes(s.ut) ? s.ut : 'announcements');
   if (s.page === 'intel') return '/intel' + (s.grpSlug ? '/' + s.grpSlug : '');
   if (s.page === 'contracts') return '/contracts' + (s.bSlug ? '/' + s.bSlug : '');
@@ -364,7 +366,7 @@ function reportView(path) {
 }
 window.USEC_ANALYTICS = (days) => fetch('/api/analytics?days=' + days + '&tz=' + (-new Date().getTimezoneOffset())).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load analytics"); return j; }));
 // keep the clock on Home current (only redraw when nothing is being typed or opened)
-setInterval(() => { const s = comp && comp.state; if (!s || !s.authed || (s.page !== 'home' && s.page !== 'unit') || s.bDraft || s.iDraft || s.logOpen) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; comp.setState({ now: Date.now() }, true); }, 15000);
+setInterval(() => { const s = comp && comp.state; if (!s || !s.authed || (s.page !== 'home' && s.page !== 'unit' && s.page !== 'deploy') || s.bDraft || s.iDraft || s.logOpen) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; comp.setState({ now: Date.now() }, true); }, 15000);
 // Hide the top bar while scrolling down, bring it back when scrolling up, near the top, or when its menu is open or focused
 (function () {
   let lastY = window.scrollY, ticking = false;
