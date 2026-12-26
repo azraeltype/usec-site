@@ -381,7 +381,9 @@ html.navhide .sitehdr{transform:translateY(-100%);box-shadow:none}
 .dep-col{width:26px;height:26px;border-radius:999px;border:2px solid var(--border);cursor:pointer;padding:0}
 .dep-col[aria-pressed="true"]{outline:3px solid var(--text);outline-offset:1px}
 .dep-zoom{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;font-weight:600}
-.dep-scroll{overflow:auto;max-height:72vh;border-radius:16px;background:#1f2a1f}
+.dep-scroll{overflow:auto;max-height:72vh;border-radius:16px;background:#0E0E0F;overscroll-behavior:contain}
+.dep-map[data-full="true"]{position:fixed;inset:0;z-index:35;border-radius:0;display:flex;flex-direction:column;padding:12px}
+.dep-map[data-full="true"] .dep-scroll{flex:1;max-height:none}
 .dep-svg{display:block;max-width:none;user-select:none;-webkit-user-select:none}
 .dep-net[data-dir="in"]{color:#15803d}.dep-net[data-dir="out"]{color:#b91c1c}
 .t-dark .dep-net[data-dir="in"]{color:#4ade80}.t-dark .dep-net[data-dir="out"]{color:#f87171}
@@ -1123,19 +1125,19 @@ Continue with Discord
 <div class="u-acts"><sc-if value="{{ depOut }}" hint-placeholder-val="{{ true }}"><button type="button" class="pb" style="padding: 0 22px" onClick="{{ depJoin }}">Join and start my shift</button></sc-if><sc-if value="{{ depIn }}" hint-placeholder-val="{{ false }}"><button type="button" class="gb" onClick="{{ depLeave }}">Leave</button></sc-if><a class="gb" href="{{ depVc }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; text-decoration: none">Deployment VC ↗</a><sc-if value="{{ depCanRun }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb dep-end" onClick="{{ depEnd }}">End deployment</button></sc-if></div>
 </section>
 <div class="dep-grid">
-<section class="ccard dep-map">
+<section class="ccard dep-map" data-full="{{ depFull }}">
 <div class="dep-tools"><sc-if value="{{ depCanRun }}" hint-placeholder-val="{{ true }}"><div class="u-seg" role="group" aria-label="Map tool"><sc-for list="{{ depTools }}" as="t" hint-placeholder-count="4"><button type="button" aria-pressed="{{ t.on }}" onClick="{{ t.go }}" style="{{ t.style }}"><svg class="ic" aria-hidden="true"><use href="{{ t.icon }}"/></svg>{{ t.label }}</button></sc-for></div>
 <div class="dep-cols" role="group" aria-label="Colour"><sc-for list="{{ depColors }}" as="c" hint-placeholder-count="8"><button type="button" class="dep-col" aria-pressed="{{ c.on }}" aria-label="{{ c.lab }}" onClick="{{ c.go }}" style="background: {{ c.c }}"></button></sc-for></div>
 <button type="button" class="gb u-sm" onClick="{{ depUndo }}">Undo</button><button type="button" class="gb u-sm" onClick="{{ depClear }}">Clear lines</button></sc-if>
-<span class="dep-zoom"><button type="button" class="gb u-sm" onClick="{{ depZoomOut }}" aria-label="Zoom out">−</button><span>{{ depZoomLabel }}</span><button type="button" class="gb u-sm" onClick="{{ depZoomIn }}" aria-label="Zoom in">+</button></span></div>
-<div class="dep-scroll" data-keepscroll="depmap"><svg class="dep-svg" viewBox="{{ depVB }}" preserveAspectRatio="xMidYMid meet" style="{{ depMapStyle }}" onPointerDown="{{ depDown }}" onPointerMove="{{ depMove }}" onPointerUp="{{ depUp }}" onPointerCancel="{{ depUp }}" role="img" aria-label="Deployment map">
-<rect x="0" y="0" width="1000" height="{{ depVH }}" fill="#1f2a1f"/>
-<sc-if value="{{ depHasMap }}" hint-placeholder-val="{{ false }}"><image href="{{ depMapUrl }}" x="0" y="0" width="1000" height="{{ depVH }}" preserveAspectRatio="none"/></sc-if>
-<sc-if value="{{ depNoMap }}" hint-placeholder-val="{{ true }}"><g opacity=".25" stroke="#cfe3cf" stroke-width="1"><path d="M0 100H1000M0 200H1000M0 300H1000M0 400H1000M0 500H1000M0 600H1000M0 700H1000M0 800H1000M0 900H1000M100 0V1000M200 0V1000M300 0V1000M400 0V1000M500 0V1000M600 0V1000M700 0V1000M800 0V1000M900 0V1000"/></g><text x="500" y="490" fill="#e5efe5" font-size="26" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600">No map uploaded yet</text><text x="500" y="528" fill="#cfe3cf" font-size="18" text-anchor="middle" font-family="Inter, sans-serif">Pick a map in Manage → Deployments</text></sc-if>
+<span class="dep-zoom"><button type="button" class="gb u-sm" onClick="{{ depZoomOut }}" aria-label="Zoom out">−</button><span>{{ depZoomLabel }}</span><button type="button" class="gb u-sm" onClick="{{ depZoomIn }}" aria-label="Zoom in">+</button><button type="button" class="gb u-sm" onClick="{{ depZoomFit }}">Fit</button><button type="button" class="gb u-sm" onClick="{{ depFullToggle }}">{{ depFullLabel }}</button></span></div>
+<div class="dep-scroll" data-keepscroll="depmap"><svg class="dep-svg" viewBox="{{ depVB }}" preserveAspectRatio="xMidYMid meet" style="{{ depMapStyle }}" onPointerDown="{{ depDown }}" onPointerMove="{{ depMove }}" onPointerUp="{{ depUp }}" onPointerCancel="{{ depUp }}" onWheel="{{ depWheel }}" role="img" aria-label="Deployment map">
+<rect x="0" y="0" width="1000" height="{{ depVH }}" fill="#0E0E0F"/>
+<sc-if value="{{ depMapLoading }}" hint-placeholder-val="{{ false }}"><text x="500" y="50%" fill="#a0a0a3" font-size="22" text-anchor="middle" font-family="Inter, sans-serif">Loading the map…</text></sc-if><sc-if value="{{ depHasMap }}" hint-placeholder-val="{{ false }}"><image href="{{ depMapUrl }}" x="0" y="0" width="1000" height="{{ depVH }}" preserveAspectRatio="none"/></sc-if>
+<sc-if value="{{ depNoMap }}" hint-placeholder-val="{{ true }}"><g opacity=".18" stroke="#ffffff" stroke-width="1"><path d="M0 100H1000M0 200H1000M0 300H1000M0 400H1000M0 500H1000M0 600H1000M0 700H1000M0 800H1000M0 900H1000M100 0V1000M200 0V1000M300 0V1000M400 0V1000M500 0V1000M600 0V1000M700 0V1000M800 0V1000M900 0V1000"/></g><text x="500" y="490" fill="#e5efe5" font-size="26" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600">No map uploaded yet</text><text x="500" y="528" fill="#cfe3cf" font-size="18" text-anchor="middle" font-family="Inter, sans-serif">Pick a map in Manage → Deployments</text></sc-if>
 <sc-for list="{{ depStrokes }}" as="k" hint-placeholder-count="1"><polyline points="{{ k.points }}" fill="none" stroke="{{ k.c }}" stroke-width="{{ k.w }}" stroke-linecap="round" stroke-linejoin="round"/></sc-for>
 <sc-for list="{{ depPins }}" as="p" hint-placeholder-count="2"><g onClick="{{ p.remove }}" style="cursor: pointer"><circle cx="{{ p.x }}" cy="{{ p.y }}" r="11" fill="{{ p.c }}" stroke="#fff" stroke-width="3"/><text x="{{ p.x }}" y="{{ p.ty }}" fill="#fff" stroke="#000" stroke-width="4" paint-order="stroke" font-size="20" font-weight="700" text-anchor="middle" font-family="Inter, sans-serif">{{ p.label }}</text></g></sc-for>
 </svg></div>
-<p style="margin: 10px 0 0; color: var(--muted); font-size: 13px">Everyone in the portal sees this map update every few seconds. Map: official ER:LC map images from the ER:LC API.</p>
+<p style="margin: 10px 0 0; color: var(--muted); font-size: 13px">Drag to move around, scroll (or use − and +) to zoom, and Fit to see the whole map. Everyone sees changes within a few seconds. Map: official ER:LC map images from the ER:LC API.</p>
 </section>
 <div class="dep-side">
 <section class="ccard"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><p class="u-k">Briefing</p><sc-if value="{{ depCanBrief }}" hint-placeholder-val="{{ true }}"><button type="button" class="dlink" onClick="{{ depBriefToggle }}">Edit</button></sc-if></div>
@@ -4458,7 +4460,7 @@ class Component extends DCLogic {
       };
       const conf = (q) => typeof window === 'undefined' || !window.confirm || window.confirm(q);
       const vb = DEP.mapW && DEP.mapH ? Math.round(1000 * DEP.mapH / DEP.mapW) : 1000;
-      const tool = s.depTool || 'move', color = (DEP.colors || [])[s.depColor || 0] || '#ef4444', zoom = [1, 1.5, 2, 3, 4][s.depZoom || 0];
+      const tool = s.depTool || 'move', color = (DEP.colors || [])[s.depColor || 0] || '#ef4444', zoom = Math.min(8, Math.max(1, Number(s.depZ) || 1));
       const svgPt = (e) => { const r = e.currentTarget.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
       const leaveDep = (d) => { if (!conf('Leave "' + d.title + '"? Your shift stops and you lose the On Deployment role.')) return; const j0 = (d.joined || {})[meId];
         act({ op: 'leave', id: d.id }, '', (D2, d2) => { d2.joined[meId].left = new Date().toISOString(); }, (j) => { const L = (j && j.left) || { title: d.title, inMins: j0 ? Math.round((Date.now() - Date.parse(j0.at)) / 6e4) : 0, shiftMins: j0 ? Math.round((Date.now() - Date.parse(j0.at)) / 6e4) : 0 }; this.setState({ depLeft: L }, true); }); };
@@ -4476,13 +4478,19 @@ class Component extends DCLogic {
           act({ op: 'start', title: v.title, where: v.where, brief: v.brief, ping: !!v.ping }, 'Deployment started. You\'re in, and your shift is running.', (D2) => { D2.list.unshift({ id: 'd' + Date.now(), title: v.title, where: v.where, brief: v.brief, status: 'live', lead: { uid: meId, name: myName }, startedAt: new Date().toISOString(), joined: { [meId]: { name: myName, at: new Date().toISOString() } }, log: [], strokes: [], pins: [] }); }, () => f.reset()); },
         depPast: past.map((d) => { const people = Object.values(d.joined || {}), net = (d.log || []).reduce((n, e) => n + (e.dir === 'out' ? -e.amount : e.amount), 0);
           return { title: d.title, meta: (d.lead ? 'Led by ' + d.lead.name + ' · ' : '') + new Date(d.startedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ran ' + dur(Date.parse(d.endedAt || d.startedAt) - Date.parse(d.startedAt)) + ' · ' + people.length + (people.length === 1 ? ' person' : ' people'), net: (d.log || []).length ? (net < 0 ? '−' : '+') + money0(Math.abs(net)) : '', hasNet: (d.log || []).length > 0 }; }),
-        hasDepPast: past.length > 0, pDeploy: s.page === 'deploy', depSuspended: !!DEP.meSuspended, depHasMap: !!DEP.mapUrl, depNoMap: !DEP.mapUrl, depMapUrl: DEP.mapUrl || '', depVB: '0 0 1000 ' + vb, depVH: String(vb),
+        hasDepPast: past.length > 0, pDeploy: s.page === 'deploy', depSuspended: !!DEP.meSuspended, depHasMap: !!DEP.mapUrl, depNoMap: !DEP.mapUrl, depMapUrl: (() => { const u = DEP.mapUrl || ''; if (!/style=/.test(u) || typeof window === 'undefined' || !window.USEC_MAPIMG) return u; const m = (this._mapImg || {})[u];
+          if (m) return m; this._mapImg = this._mapImg || {}; if (!this._mapAsk || !this._mapAsk[u]) { this._mapAsk = { ...(this._mapAsk || {}), [u]: 1 }; window.USEC_MAPIMG(u).then((b) => { this._mapImg[u] = b; this.forceUpdate(); }); } return ''; })(),
+        depMapLoading: !!(DEP.mapUrl && /style=/.test(DEP.mapUrl) && typeof window !== 'undefined' && window.USEC_MAPIMG && !(this._mapImg || {})[DEP.mapUrl]), depVB: '0 0 1000 ' + vb, depVH: String(vb),
       };
       if (cur) {
         const isOwnerD = !!cur.lead && cur.lead.uid === meId, amLead = isOwnerD || !!(cur.coLeads || {})[meId];
         const people = Object.entries(cur.joined || {}).map(([uid, j]) => ({ uid, ...j })), inNow = people.filter((j) => !j.left), net = (cur.log || []).reduce((n, e) => n + (e.dir === 'out' ? -e.amount : e.amount), 0);
         const P = (p) => p.map(([x, y]) => (x * 1000).toFixed(1) + ',' + (y * vb).toFixed(1)).join(' ');
-        let pts = null, line = null;
+        let pts = null, line = null, pan = null;
+        const zoomAt = (z2, e) => { z2 = Math.min(8, Math.max(1, z2)); if (Math.abs(z2 - zoom) < 0.001) return; const box = typeof document !== 'undefined' && document.querySelector('[data-keepscroll="depmap"]');
+          if (box) { const r = box.getBoundingClientRect(), px = e ? e.clientX - r.left : r.width / 2, py = e ? e.clientY - r.top : r.height / 2, k = z2 / zoom;
+            window.__usecKeep = { depmap: [(box.scrollLeft + px) * k - px, (box.scrollTop + py) * k - py] }; }
+          this.setState({ depZ: Math.round(z2 * 100) / 100 }, true); };
         Object.assign(o, {
           dep: { ...cur, since: dur(now - Date.parse(cur.startedAt)), started: new Date(cur.startedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), leadName: cur.lead ? cur.lead.name : '', hasWhere: !!cur.where, hasBrief: !!cur.brief, n: String(inNow.length) },
           depIn: inIt(cur), depOut: !inIt(cur) && !DEP.meSuspended, depIsLead: amLead, depCanLog: amLead && hasLogPerm, depLeadNoLog: amLead && !hasLogPerm, depCanRun: amLead || !!DEP.can, depLeadsText: [cur.lead ? cur.lead.name : ''].concat(Object.values(cur.coLeads || {}).map((x) => x.name)).filter(Boolean).join(', '),
@@ -4510,13 +4518,16 @@ class Component extends DCLogic {
           depColors: (DEP.colors || []).map((c, i) => ({ c, on: (s.depColor || 0) === i ? 'true' : 'false', lab: 'Colour ' + (i + 1), go: () => this.setState({ depColor: i }, true) })),
           depUndo: () => act({ op: 'undo', id: cur.id }, '', (D2, d2) => { d2.strokes.pop(); }),
           depClear: () => { if (conf('Clear every line on the map? Pins stay.')) act({ op: 'clear', id: cur.id }, 'Map cleared', (D2, d2) => { d2.strokes = []; }); },
-          depZoomIn: () => this.setState({ depZoom: Math.min(4, (s.depZoom || 0) + 1) }, true), depZoomOut: () => this.setState({ depZoom: Math.max(0, (s.depZoom || 0) - 1) }, true), depZoomLabel: Math.round(zoom * 100) + '%',
-          depMapStyle: 'width: ' + zoom * 100 + '%; touch-action: ' + (tool === 'pen' || tool === 'pin' ? 'none' : 'auto') + '; cursor: ' + (tool === 'pen' ? 'crosshair' : tool === 'pin' ? 'copy' : 'default'),
+          depZoomIn: () => zoomAt(zoom * 1.5), depZoomOut: () => zoomAt(zoom / 1.5), depZoomFit: () => zoomAt(1), depFull: !!s.depFull, depFullLabel: s.depFull ? 'Exit full screen' : 'Full screen', depFullToggle: () => this.setState({ depFull: !this.state.depFull }, true),
+          depWheel: (e) => { e.preventDefault(); const f = Math.exp(-(e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY) * 0.0015); zoomAt(zoom * f, e); },
+          depZoomLabel: Math.round(zoom * 100) + '%',
+          depMapStyle: 'width: ' + zoom * 100 + '%; touch-action: ' + (tool === 'pen' || tool === 'pin' ? 'none' : 'pan-x pan-y') + '; cursor: ' + (tool === 'pen' ? 'crosshair' : tool === 'pin' ? 'copy' : 'grab'),
           depDown: (e) => { if (tool === 'pin') { const [x, y] = svgPt(e); const label = typeof window !== 'undefined' && window.prompt ? window.prompt('Label for this pin (optional)', '') : ''; if (label === null) return; act({ op: 'pin', id: cur.id, x, y, label, c: color }, '', (D2, d2) => { d2.pins.push({ id: 'p' + Date.now(), x, y, label, c: color }); }); return; }
+            if (tool === 'move') { if (e.pointerType === 'touch') return; const box = e.currentTarget.parentElement; pan = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop, box, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {} e.currentTarget.style.cursor = 'grabbing'; window.__usecDrawing = true; return; }
             if (tool !== 'pen') return; e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {} window.__usecDrawing = true; pts = [svgPt(e)];
             line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); line.setAttribute('fill', 'none'); line.setAttribute('stroke', color); line.setAttribute('stroke-width', '4.8'); line.setAttribute('stroke-linecap', 'round'); line.setAttribute('stroke-linejoin', 'round'); line.setAttribute('points', P(pts)); e.currentTarget.appendChild(line); },
-          depMove: (e) => { if (!pts || !line) return; const p = svgPt(e), l = pts[pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 0.003) return; pts.push(p); line.setAttribute('points', P(pts)); },
-          depUp: () => { if (!pts) return; const done = pts; pts = null; line = null; window.__usecDrawing = false; if (done.length < 2) { this.forceUpdate(); return; }
+          depMove: (e) => { if (pan) { const dx = e.clientX - pan.x, dy = e.clientY - pan.y; if (Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true; pan.box.scrollLeft = pan.l - dx; pan.box.scrollTop = pan.t - dy; return; } if (!pts || !line) return; const p = svgPt(e), l = pts[pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 0.003) return; pts.push(p); line.setAttribute('points', P(pts)); },
+          depUp: (e) => { if (pan) { const b = pan.box; pan = null; window.__usecDrawing = false; if (e && e.currentTarget) e.currentTarget.style.cursor = 'grab'; window.__usecKeep = { depmap: [b.scrollLeft, b.scrollTop] }; return; } if (!pts) return; const done = pts; pts = null; line = null; window.__usecDrawing = false; if (done.length < 2) { this.forceUpdate(); return; }
             act({ op: 'draw', id: cur.id, pts: done.map(([x, y]) => [Math.round(x * 10000) / 10000, Math.round(y * 10000) / 10000]), c: color, w: 3 }, '', (D2, d2) => { d2.strokes.push({ id: 'k' + Date.now(), c: color, w: 3, pts: done }); }); },
         });
       }

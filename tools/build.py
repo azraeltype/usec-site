@@ -184,6 +184,22 @@ window.USEC_APPLY_WITHDRAW = (id) => postJSON('/api/apply-withdraw', { id }, "Co
 window.USEC_APPDECIDE = (id, status, note) => postJSON('/api/manage/appdecide', { id, status, note }, "Couldn't save that decision");
 window.USEC_REMOVEMEMBER = (discordId) => postJSON('/api/manage/removemember', { discordId }, "Couldn't remove them").then((j) => { refreshHub(); return j; });
 const refreshHub = () => fetch('/api/hub').then((r) => r.json()).then((j) => { if (j && j.hub) comp.setState({ hub: j.hub }, true); }).catch(() => {});
+// The official ER:LC map comes on a light grey background: swap that for the site's black (flood fill from the edges, so nothing inside the island changes)
+const mapCache = {};
+window.USEC_MAPIMG = (url) => { if (mapCache[url]) return mapCache[url]; mapCache[url] = new Promise((done) => {
+  const img = new Image(); img.decoding = 'async';
+  img.onload = () => { try {
+    const k = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0, w, h);
+    const id = cx.getImageData(0, 0, w, h), px = new Uint32Array(id.data.buffer), seen = new Uint8Array(w * h), st = new Int32Array(w * h); let sp = 0;
+    const bg = (v) => { const r = v & 255, g = (v >> 8) & 255, b = (v >> 16) & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mn > 165 && mx - mn < 22; };
+    const push = (i) => { if (!seen[i] && bg(px[i])) { seen[i] = 1; st[sp++] = i; } };
+    for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); } for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+    const BLACK = 0xFF0F0E0E;
+    while (sp) { const i = st[--sp]; px[i] = BLACK; const x = i % w; if (x > 0) push(i - 1); if (x < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < w * (h - 1)) push(i + w); }
+    cx.putImageData(id, 0, 0); cv.toBlob((bl) => done(bl ? URL.createObjectURL(bl) : url), 'image/png');
+  } catch (e) { done(url); } };
+  img.onerror = () => done(url); img.src = url; }); return mapCache[url]; };
 window.USEC_DEPLOY = (body) => postJSON('/api/deploy', body, "Couldn't do that").then((j) => { const o = {}; if (j.deploy) { o.deploy = j.deploy; lastDeploy = JSON.stringify(j.deploy); } if (j.hub) o.hub = j.hub; comp.setState(o, true); return j; });
 window.USEC_DEPLOYCFG = (body) => postJSON('/api/manage/deploycfg', body, "Couldn't save that").then((j) => { if (j.deploy) comp.setState({ deploy: j.deploy }, true); return j; });
 // Live deployments: every 4 seconds on the control panel (the shared map), every 30 seconds elsewhere for the banner
@@ -284,7 +300,8 @@ function render() {
   const typed = {}; app.querySelectorAll('form [name]').forEach((f) => { if (f.value) typed[f.name] = f.value; });
   const kept = {}; app.querySelectorAll('[data-keepscroll]').forEach((x) => { kept[x.getAttribute('data-keepscroll')] = [x.scrollLeft, x.scrollTop]; });
   app.replaceChildren(...out);
-  app.querySelectorAll('[data-keepscroll]').forEach((x) => { const k = kept[x.getAttribute('data-keepscroll')]; if (k) { x.scrollLeft = k[0]; x.scrollTop = k[1]; } });
+  const over = window.__usecKeep || {}; window.__usecKeep = null;
+  app.querySelectorAll('[data-keepscroll]').forEach((x) => { const k = over[x.getAttribute('data-keepscroll')] || kept[x.getAttribute('data-keepscroll')]; if (k) { x.scrollLeft = k[0]; x.scrollTop = k[1]; } });
   app.querySelectorAll('form [name]').forEach((f) => { if (typed[f.name] && f.tagName !== 'SELECT') f.value = typed[f.name]; });
   const s = comp.state, k = [s.authed, s.page].join('|'); // only a new page plays the entrance animation, not tabs or docs inside it
   if (k !== lastKey) { app.querySelectorAll('main').forEach((m) => m.classList.add('anim')); lastKey = k; }
