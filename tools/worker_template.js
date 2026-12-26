@@ -2489,7 +2489,8 @@ async function deployAct(env, user, perms, body, ctx) {
     const mins = await shiftOff(env, j.shiftId); j.left = new Date().toISOString(); j.mins = (j.mins || 0) + mins;
     if ((d.coLeads || {})[me.uid]) { delete d.coLeads[me.uid]; later(deployRole(env, me.uid, false, DEPLOY_LEAD_ROLE)); }
     d.v++; await save(); later(deployRole(env, me.uid, false));
-    return { ok: true, note: j.shiftId ? "Your shift ended (" + mins + " min)." : "" };
+    const inMins = Math.max(0, Math.round((Date.parse(j.left) - Date.parse(j.at)) / 6e4)) + ((j.mins || 0) - mins);
+    return { ok: true, left: { title: d.title, inMins, shiftMins: j.shiftId ? mins : null } };
   }
   const isLead = isDepLead(d, me.uid), isOwner = !!d.lead && d.lead.uid === me.uid;
   if (op === "colead") { // only the person who started the deployment adds or removes other leads
