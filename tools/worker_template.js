@@ -2358,6 +2358,7 @@ async function hubAct(env, user, perms, body, ctx) {
 // ---------- Deployments: a live operation members join (their shift runs while they're in), with a shared map, a log and Discord posts ----------
 const DEPLOY_VC = "https://discord.com/channels/1386976941206147122/1586281929601327274"; // the deployments VC
 const DEPLOY_ROLE = "1386976941290295296"; // "On Deployment": given while someone is in a deployment
+const DEPLOY_LEAD_ROLE = "1586290350136238121"; // given to a deployment's leads while it runs
 const MAP_STYLES = { fall_postals: "Fall, with postals", fall_blank: "Fall, no postals", snow_postals: "Winter, with postals", snow_blank: "Winter, no postals" }; // official ER:LC map images (api.erlc.gg/maps)
 // The deployment post: Discord Components V2 blocks inside one container, edited in Manage → Deployments like Discohook
 const BTN_DEF = (kind, label, style, emoji) => ({ type: "button", kind, label, style: style || (kind === "join" ? "success" : "link"), emoji: emoji || "", url: "" });
@@ -2401,7 +2402,8 @@ async function deployCfg(env) {
     mapW: style === "custom" ? Number(c.mapW) || 0 : 5355, mapH: style === "custom" ? Number(c.mapH) || 0 : 5355, mapAt: c.mapAt || "",
     post, msg: { text: String(m.text || DEPLOY_MSG.text).slice(0, 600), ping: m.ping !== false, join: m.join !== false, joinLabel: String(m.joinLabel || DEPLOY_MSG.joinLabel).slice(0, 40), see: m.see !== false, seeLabel: String(m.seeLabel || DEPLOY_MSG.seeLabel).slice(0, 40), vc: m.vc !== false, vcLabel: String(m.vcLabel || DEPLOY_MSG.vcLabel).slice(0, 40) } };
 }
-async function deployRole(env, uid, on) { if (!isId(uid)) return; await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${DEPLOY_ROLE}`, { method: on ? "PUT" : "DELETE" }).catch(() => {}); ROLE_CACHE.delete(uid); }
+async function deployRole(env, uid, on, role) { if (!isId(uid)) return; await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${role || DEPLOY_ROLE}`, { method: on ? "PUT" : "DELETE" }).catch(() => {}); ROLE_CACHE.delete(uid); }
+const isDepLead = (d, uid) => !!d && ((d.lead && d.lead.uid === uid) || !!(d.coLeads || {})[uid]);
 // Once: rename the deployment role to "On Deployment" and give it its icon
 async function deployRoleOnce(env, force) {
   const st = JSON.parse((await env.USEC.get("deployRole:v1")) || "{}"); if (st.done && !force) return st;
@@ -2466,6 +2468,7 @@ async function deployAct(env, user, perms, body, ctx) {
     const title = dt(body.title, 80); if (!title) return fail("Give the deployment a name.");
     const d = { id: hubId("d"), title, where: dt(body.where, 80), brief: dt(body.brief, 1500), status: "live", lead: me, startedAt: new Date().toISOString(), joined: {}, log: [], strokes: [], pins: [], v: 1 };
     if (body.joinMe !== false) { d.joined[me.uid] = { name: me.name, at: d.startedAt, shiftId: await shiftOn(env, me, "Deployment: " + title) }; later(deployRole(env, me.uid, true)); }
+    d.coLeads = {}; later(deployRole(env, me.uid, true, DEPLOY_LEAD_ROLE));
     list.unshift(d); await save();
     await audit(env, user, "Started a deployment", title + (d.where ? " · " + d.where : ""), "operations");
     later((async () => { const ch = (await getFeeds(env)).deployments || (await getFeeds(env)).events; if (!ch) return;
@@ -2483,17 +2486,32 @@ async function deployAct(env, user, perms, body, ctx) {
   }
   if (op === "leave") {
     const j = d.joined[me.uid]; if (!j || j.left) return fail("You're not in it.");
-    const mins = await shiftOff(env, j.shiftId); j.left = new Date().toISOString(); j.mins = (j.mins || 0) + mins; d.v++; await save(); later(deployRole(env, me.uid, false));
+    const mins = await shiftOff(env, j.shiftId); j.left = new Date().toISOString(); j.mins = (j.mins || 0) + mins;
+    if ((d.coLeads || {})[me.uid]) { delete d.coLeads[me.uid]; later(deployRole(env, me.uid, false, DEPLOY_LEAD_ROLE)); }
+    d.v++; await save(); later(deployRole(env, me.uid, false));
     return { ok: true, note: j.shiftId ? "Your shift ended (" + mins + " min)." : "" };
   }
-  const isLead = !!d.lead && d.lead.uid === me.uid;
-  if (["brief", "log", "logref"].includes(op) && !isLead) return fail("Only the deployment lead (" + (d.lead ? d.lead.name : "whoever started it") + ") can do that.", 403);
+  const isLead = isDepLead(d, me.uid), isOwner = !!d.lead && d.lead.uid === me.uid;
+  if (op === "colead") { // only the person who started the deployment adds or removes other leads
+    if (!isOwner && !user.admin) return fail("Only " + (d.lead ? d.lead.name : "the person who started it") + " can add or remove deployment leads.", 403);
+    if (d.status !== "live") return fail("That deployment has ended.");
+    const uid = String(body.uid || ""), j = d.joined[uid]; if (!j || j.left) return fail("They need to be in the deployment first.");
+    if (d.lead && uid === d.lead.uid) return fail("They already lead it.");
+    d.coLeads = d.coLeads || {};
+    if (body.on) { d.coLeads[uid] = { name: j.name, by: me.name, at: new Date().toISOString() }; later(deployRole(env, uid, true, DEPLOY_LEAD_ROLE)); }
+    else { delete d.coLeads[uid]; later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)); }
+    d.v++; await save(); await audit(env, user, body.on ? "Made someone a deployment lead" : "Removed a deployment lead", j.name + " · " + d.title, "operations");
+    return { ok: true, note: body.on ? j.name + " is now a deployment lead and has the role." : j.name + " is no longer a deployment lead." };
+  }
+  if (["brief", "log", "logref"].includes(op) && !isLead) return fail("Only this deployment's leads can do that.", 403);
   if (!lead && !isLead && !(op === "dismiss" && (perms || []).includes("deploydismiss"))) return no();
   if (op === "dismiss") { // take someone out of the deployment and stop them joining any until the suspension is lifted in Manage
     if (!isLead && !user.admin && !(perms || []).includes("deploydismiss")) return fail("You don't have permission to dismiss people from deployments.", 403);
     const uid = String(body.uid || ""), j = d.joined[uid]; if (!j) return fail("They're not in this deployment.");
     if (uid === me.uid) return fail("You can't dismiss yourself.");
     if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); }
+    if (d.lead && uid === d.lead.uid) return fail("You can't dismiss the person who started the deployment.");
+    if ((d.coLeads || {})[uid]) { if (!isOwner && !user.admin) return fail("Only " + d.lead.name + " can remove another deployment lead.", 403); delete d.coLeads[uid]; later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)); }
     j.dismissed = true; d.v++; await save(); later(deployRole(env, uid, false));
     const sl = await hubGet(env, "deploySuspended");
     if (!sl.some((x) => x.uid === uid)) { sl.unshift({ uid, name: j.name, reason: dt(body.reason, 200), by: me.name, at: new Date().toISOString(), from: d.title }); await hubPut(env, "deploySuspended", sl.slice(0, 300)); }
@@ -2504,6 +2522,7 @@ async function deployAct(env, user, perms, body, ctx) {
     if (d.status !== "live") return fail("It already ended.");
     let total = 0; for (const [uid, j] of Object.entries(d.joined)) if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); later(deployRole(env, uid, false)); } Object.values(d.joined).forEach((j) => { total += j.mins || 0; });
     d.status = "ended"; d.endedAt = new Date().toISOString(); d.endedBy = me.name; d.v++; await save();
+    [d.lead && d.lead.uid, ...Object.keys(d.coLeads || {})].filter(Boolean).forEach((uid) => later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)));
     const net = (d.log || []).reduce((n, e) => n + (e.dir === "out" ? -e.amount : e.amount), 0), mins = Math.round((Date.parse(d.endedAt) - Date.parse(d.startedAt)) / 6e4);
     await audit(env, user, "Ended a deployment", d.title + " · " + mins + " min · " + Object.keys(d.joined).length + " people", "operations");
     later((async () => { const ch = (await getFeeds(env)).deployments || (await getFeeds(env)).events; if (!ch) return;
