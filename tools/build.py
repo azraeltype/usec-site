@@ -118,6 +118,7 @@ function el(node, sc) {
     if (n === 'data-for' || n === 'data-as' || n.startsWith('hint-')) continue;
     if (n.startsWith('on')) { const m = WHOLE.exec(v); if (m) { const fn = lookup(m[1], sc); if (typeof fn === 'function') evs.push([n.slice(2), fn]); } continue; }
     if (n === 'value' && /^(select|input|textarea)$/.test(node.localName)) { value = interp(v, sc); continue; }
+    if (/^(checked|selected|disabled|open|multiple|readonly)$/.test(n) && v.includes('{{')) { const bv = interp(v, sc); if (!bv || bv === 'false') continue; }
     e.setAttribute(n, interp(v, sc));
   }
   node.childNodes.forEach((c) => { const o = []; build(c, sc, o); o.forEach((x) => e.appendChild(x)); });
@@ -309,7 +310,7 @@ const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventor
 const UNIT_TABS = ['announcements', 'events', 'activity', 'trainings', 'awards', 'leave'];
 const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'database', 'about']; // the public side: '/' is its home, the portal's home is /portal
 const MANAGE_TABS = ['members', 'records', 'promotions', 'deployments', 'announcements', 'events', 'activity', 'trainings', 'awards', 'leave', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
-const TAB_AREAS = { promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
+const TAB_AREAS = { deployments: ['deploysettings'], promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
   if (seg[0] === 'deployments' || seg[0] === 'deploy') return { page: 'deploy' };
