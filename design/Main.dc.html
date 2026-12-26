@@ -1901,6 +1901,7 @@ Continue with Discord
 <div style="display: flex; gap: 4px" aria-label="Last six months"><sc-for list="{{ c.months }}" as="m" hint-placeholder-count="6"><span class="mon" data-paid="{{ m.paid }}" title="{{ m.title }}">{{ m.label }}</span></sc-for></div>
 <span style="{{ c.pill }}">{{ c.label }}</span>
 <sc-if value="{{ c.unpaid }}" hint-placeholder-val="{{ true }}"><button onClick="{{ c.payOpen }}" class="pb" style="min-height: 40px; padding: 0 18px; font-size: 14px">Mark paid</button></sc-if><sc-if value="{{ c.paid }}" hint-placeholder-val="{{ false }}"><button onClick="{{ c.unpay }}" class="gb" style="min-height: 40px; font-size: 14px">Mark unpaid</button></sc-if>
+<button onClick="{{ c.endIt }}" class="gb" aria-label="{{ c.lEnd }}" style="min-height: 40px; font-size: 14px">End membership</button><button onClick="{{ c.remove }}" class="gb" aria-label="{{ c.lRemove }}" style="min-height: 40px; font-size: 14px">Remove</button>
 </div>
 <sc-if value="{{ c.paying }}" hint-placeholder-val="{{ false }}">
 <form onSubmit="{{ pmSave }}" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; margin-top: 16px; padding: 18px; border-radius: 18px; background: var(--soft)">
@@ -3760,7 +3761,7 @@ class Component extends DCLogic {
       cRows: cShown.map(({ c, st }) => ({ roblox: c.roblox, handleText: c.handle ? '@' + c.handle : 'Discord not linked', initial: String(c.roblox || '?')[0].toUpperCase(), avatar: c.avatar || '', hasAv: !!c.avatar, noAv: !c.avatar,
         since: fDate(c.since), openN: String(PR.filter((r) => r.clientId === c.discordId && c.discordId && !CLOSEDS.includes(r.status)).length), label: C_LABEL[st], pill: cPill(st), notes: c.notes || '', hasNotes: !!c.notes,
         edit: () => this.setState({ cDraft: { id: c.id, roblox: c.roblox, handle: c.handle || '', notes: c.notes || '', status: c.status } }, true),
-        remove: () => { if (typeof confirm === 'function' && !confirm('Remove ' + c.roblox + ' from USEC Priority? To keep their history, edit them and mark them Ended instead.')) return; clientsDo({ op: 'remove', id: c.id }, (l) => l.filter((x) => x.id !== c.id), 'Client removed'); } })),
+        remove: () => { if (typeof confirm === 'function' && !confirm('Remove ' + c.roblox + ' from USEC Priority?\n\nThis takes away their client role in Discord and deletes them from the client list. To keep their history, edit them and mark them Ended instead.')) return; clientsDo({ op: 'remove', id: c.id }, (l) => l.filter((x) => x.id !== c.id), 'Client removed'); } })),
       // Manage → USEC Priority payments
       mPriority: s.page === 'manage' && s.mt === 'priority' && canClients,
       pmMonth: mLabel(MK), pmMonthShort: mLabel(MK, true), pmSummary: cAll.filter((x) => x.st === 'active').length + ' of ' + cAll.filter((x) => x.st !== 'ended').length + ' paid · ' + fMoney(cAll.filter((x) => x.st === 'active').length * prioPrice) + ' expected so far',
@@ -3768,7 +3769,11 @@ class Component extends DCLogic {
       pmRows: cAll.filter((x) => x.st !== 'ended').map(({ c, st }) => ({ roblox: c.roblox, initial: String(c.roblox || '?')[0].toUpperCase(), handleText: (c.handle ? '@' + c.handle : 'Discord not linked') + (c.payments && c.payments[0] ? ' · last paid ' + fMoney(c.payments[0].amount) + ' on ' + fDate(c.payments[0].at) : ''),
         label: C_LABEL[st], pill: cPill(st), paid: cPaid(c), unpaid: !cPaid(c), paying: !!pay && pay.id === c.id,
         months: lastMonths(6).map((k) => ({ label: mLabel(k, true), paid: (c.months || []).includes(k) ? 'true' : 'false', title: mLabel(k) + ((c.months || []).includes(k) ? ': paid' : ': not paid') })),
-        payOpen: () => this.setState({ pmPay: { id: c.id, amount: String(prioPrice), log: true } }, true),
+        payOpen: () => this.setState({ pmPay: { id: c.id, amount: String(prioPrice), log: true } }, true), lEnd: 'End USEC Priority for ' + c.roblox, lRemove: 'Remove ' + c.roblox + ' from USEC Priority',
+        endIt: () => { if (typeof confirm === 'function' && !confirm('End ' + c.roblox + "'s USEC Priority membership?\n\nThis takes away their client role in Discord. They stay on the list as Ended, with their payment history.")) return;
+          clientsDo({ op: 'edit', id: c.id, client: { roblox: c.roblox, handle: c.handle || '', notes: c.notes || '', status: 'ended' } }, (l) => l.map((x) => (x.id === c.id ? { ...x, status: 'ended' } : x)), 'Ended ' + c.roblox + "'s membership and took their client role"); },
+        remove: () => { if (typeof confirm === 'function' && !confirm('Remove ' + c.roblox + ' from USEC Priority?\n\nThis takes away their client role in Discord and deletes them from the client list, payment history included. To keep the history, use End membership instead.')) return;
+          clientsDo({ op: 'remove', id: c.id }, (l) => l.filter((x) => x.id !== c.id), 'Removed ' + c.roblox + ' and took their client role'); },
         unpay: () => { if (typeof confirm === 'function' && !confirm('Mark ' + c.roblox + ' unpaid for ' + mLabel(MK) + '? Money already logged in the Treasury stays there.')) return; clientsDo({ op: 'unpay', id: c.id, month: MK }, (l) => l.map((x) => (x.id === c.id ? { ...x, months: (x.months || []).filter((k) => k !== MK) } : x)), 'Marked unpaid'); } })),
       pmAmount: pay ? pay.amount : '', pmSetAmount: (e) => this.setState({ pmPay: { ...this.state.pmPay, amount: e.target.value } }, true),
       pmLogAttr: pay && pay.log ? 'true' : 'false', pmToggleLog: () => this.setState({ pmPay: { ...this.state.pmPay, log: !this.state.pmPay.log } }, true), pmCancel: () => this.setState({ pmPay: null }, true),
