@@ -661,7 +661,7 @@ export default {
             await hubPut(env, "deploySuspended", sl.filter((y) => y !== x)); await audit(env, user, "Lifted a deployment suspension", x.name, "operations"); return Response.json({ ok: true, deploy: await loadDeploy(env, user, await permsFor(env, user)) }); }
           if (body.post) { c.post = cleanPost(body.post); if (!c.post.blocks.some((k) => k.t === "text")) return Response.json({ error: "The message needs at least one text block." }, { status: 400 }); }
           if (body.resetPost) delete c.post;
-          if (body.testPost) { await env.USEC.put("deployCfg", JSON.stringify(c)); const cfg2 = await deployCfg(env); const ch = (await getFeeds(env)).deployments || (await getFeeds(env)).events;
+          if (body.testPost) { await env.USEC.put("deployCfg", JSON.stringify(c)); const cfg2 = await deployCfg(env); const ch = (await getFeeds(env)).deployments || DEPLOY_CHANNEL;
             if (!ch) return Response.json({ error: "Pick a Deployments channel in Site settings first." }, { status: 400 });
             const sample = { id: "test", title: "Test deployment", where: "Highway 1", brief: "This is a test of the deployment post.", lead: { name: user.name || "AzraelType" }, startedAt: new Date().toISOString() };
             const pl = deployPost(sample, cfg2, false); // the Join button is left out of a test: there's no deployment to join
@@ -2358,6 +2358,7 @@ async function hubAct(env, user, perms, body, ctx) {
 // ---------- Deployments: a live operation members join (their shift runs while they're in), with a shared map, a log and Discord posts ----------
 const DEPLOY_VC = "https://discord.com/channels/1386976941206147122/1586281929601327274"; // the deployments VC
 const DEPLOY_ROLE = "1386976941290295296"; // "On Deployment": given while someone is in a deployment
+const DEPLOY_CHANNEL = "1386976942497992729"; // where deployment posts go unless Site settings picks another channel
 const DEPLOY_LEAD_ROLE = "1586290350136238121"; // given to a deployment's leads while it runs
 const MAP_STYLES = { fall_postals: "Fall, with postals", fall_blank: "Fall, no postals", snow_postals: "Winter, with postals", snow_blank: "Winter, no postals" }; // official ER:LC map images (api.erlc.gg/maps)
 // The deployment post: Discord Components V2 blocks inside one container, edited in Manage → Deployments like Discohook
@@ -2474,7 +2475,7 @@ async function deployAct(env, user, perms, body, ctx) {
     d.coLeads = {}; later(deployRole(env, me.uid, true, DEPLOY_LEAD_ROLE));
     list.unshift(d); await save();
     await audit(env, user, "Started a deployment", title + (d.where ? " · " + d.where : ""), "operations");
-    later((async () => { const ch = (await getFeeds(env)).deployments || (await getFeeds(env)).events; if (!ch) return;
+    later((async () => { const ch = (await getFeeds(env)).deployments || DEPLOY_CHANNEL; if (!ch) return;
       const r = await hubPost(env, ch, deployPost(d, cfg, body.ping)); if (r && r.id) { const l2 = await liveGet(env, "deployments", []); const x = l2.find((y) => y.id === d.id); if (x) { x.post = { ch, id: r.id }; await livePut(env, "deployments", l2); } } })());
     return { ok: true, id: d.id };
   }
@@ -2529,7 +2530,7 @@ async function deployAct(env, user, perms, body, ctx) {
     [d.lead && d.lead.uid, ...Object.keys(d.coLeads || {})].filter(Boolean).forEach((uid) => later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)));
     const net = (d.log || []).reduce((n, e) => n + (e.dir === "out" ? -e.amount : e.amount), 0), mins = Math.round((Date.parse(d.endedAt) - Date.parse(d.startedAt)) / 6e4);
     await audit(env, user, "Ended a deployment", d.title + " · " + mins + " min · " + Object.keys(d.joined).length + " people", "operations");
-    later((async () => { const ch = (await getFeeds(env)).deployments || (await getFeeds(env)).events; if (!ch) return;
+    later((async () => { const ch = (await getFeeds(env)).deployments || DEPLOY_CHANNEL; if (!ch) return;
       await hubPost(env, ch, box(0x374151, [TXT("## ⬛ Deployment over: " + md(d.title)), TXT("Ran " + (mins >= 60 ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : mins + " min") + " · " + Object.keys(d.joined).length + " joined" + ((d.log || []).length ? " · net " + (net < 0 ? "−" : "+") + money(Math.abs(net)) : "")), TXT("-# Ended by " + md(me.name))])); })());
     return { ok: true };
   }
