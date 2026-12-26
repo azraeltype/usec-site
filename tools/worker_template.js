@@ -2361,18 +2361,21 @@ const DEPLOY_ROLE = "1386976941290295296"; // "On Deployment": given while someo
 const DEPLOY_LEAD_ROLE = "1586290350136238121"; // given to a deployment's leads while it runs
 const MAP_STYLES = { fall_postals: "Fall, with postals", fall_blank: "Fall, no postals", snow_postals: "Winter, with postals", snow_blank: "Winter, no postals" }; // official ER:LC map images (api.erlc.gg/maps)
 // The deployment post: Discord Components V2 blocks inside one container, edited in Manage → Deployments like Discohook
-const BTN_DEF = (kind, label, style, emoji) => ({ type: "button", kind, label, style: style || (kind === "join" ? "success" : "link"), emoji: emoji || "", url: "" });
-const DEPLOY_POST = { v: 2, ping: true, accent: "#b91c1c", spoiler: false, blocks: [
-  { t: "text", content: "## 🔴 Deployment live\n### {title}", acc: BTN_DEF("see", "See deployment") },
+const BOT_KINDS = ["join", "leave"]; // buttons the bot answers (the rest are links)
+const BTN_DEF = (kind, label, style, emoji) => ({ type: "button", kind, label, style: style || (BOT_KINDS.includes(kind) ? "success" : "link"), emoji: emoji || "", url: "" });
+const DEPLOY_BANNER = "https://cdn.discordapp.com/attachments/1386976942036877331/1586292514984566815/USEC_Deployment_Banner.png?ex=6b30c587&is=6b2f7407&hm=c54860361a230bd0ba999e5695b231226d82cc0e29f3dc48f43db11947f43403&";
+const DEPLOY_POST = { v: 2, ping: true, accent: "", spoiler: false, blocks: [ // the default, as designed in Discohook (Dec 26, 2026)
+  { t: "gallery", items: [DEPLOY_BANNER] },
   { t: "sep", size: "small", divider: true },
-  { t: "text", content: "**{lead}** started a deployment{where}.\n\n{brief}", acc: null },
-  { t: "buttons", buttons: [BTN_DEF("join", "Join deployment", "success"), BTN_DEF("vc", "Join the VC", "link", "🔊")] },
+  { t: "text", content: "### Deployment", acc: BTN_DEF("see", "Open Deployment Page") },
   { t: "sep", size: "small", divider: true },
-  { t: "text", content: "-# Started {started} · {ping}", acc: null }] };
+  { t: "text", content: "{ping}s, **{lead}** started a deployment at *{whereOnly}.*", acc: null },
+  { t: "text", content: "> ## {title}\n> {brief}", acc: null },
+  { t: "buttons", buttons: [BTN_DEF("join", "Join", "success"), BTN_DEF("leave", "Leave", "danger"), BTN_DEF("vc", "Deployment VC", "link")] }] };
 function cleanPost(b) {
   const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").slice(0, n);
   const url = (v) => { const s = t(v, 600).trim(); return /^https:\/\/\S+$/.test(s) || /^\{(link|vc)\}$/.test(s) ? s : ""; };
-  const btn = (x) => { const kind = ["join", "see", "vc", "link"].includes(x && x.kind) ? x.kind : "link"; const o = { type: "button", kind, label: t(x && x.label, 80).trim(), emoji: t(x && x.emoji, 8).trim(), style: kind === "join" && ["success", "primary", "secondary", "danger"].includes(x && x.style) ? x.style : kind === "join" ? "success" : "link", url: kind === "link" ? url(x && x.url) : "" }; return o.label && (kind !== "link" || o.url) ? o : null; };
+  const btn = (x) => { const kind = ["join", "leave", "see", "vc", "link"].includes(x && x.kind) ? x.kind : "link", bot = BOT_KINDS.includes(kind); const o = { type: "button", kind, label: t(x && x.label, 80).trim(), emoji: t(x && x.emoji, 8).trim(), style: bot && ["success", "primary", "secondary", "danger"].includes(x && x.style) ? x.style : bot ? "success" : "link", url: kind === "link" ? url(x && x.url) : "" }; return o.label && (kind !== "link" || o.url) ? o : null; };
   const blocks = (Array.isArray(b && b.blocks) ? b.blocks : []).slice(0, 30).map((k) => {
     if (!k) return null;
     if (k.t === "text") { const acc = k.acc && k.acc.type === "thumb" ? (url(k.acc.url) ? { type: "thumb", url: url(k.acc.url) } : null) : k.acc && k.acc.type === "button" ? btn(k.acc) : null; const content = t(k.content, 4000); return content.trim() ? { t: "text", content, acc } : null; }
@@ -2419,7 +2422,7 @@ function deployPost(d, cfg, ping) { // the Discord post when a deployment starts
   const okUrl = (u) => (/^https:\/\/\S+$/.test(u) ? u : null);
   const STY = { primary: 1, secondary: 2, success: 3, danger: 4 };
   const button = (b) => { const emoji = b.emoji ? { name: b.emoji } : undefined;
-    if (b.kind === "join") return d.id === "test" ? null : { type: 2, style: STY[b.style] || 3, label: b.label, emoji, custom_id: "dep:join:" + d.id };
+    if (BOT_KINDS.includes(b.kind)) return d.id === "test" ? null : { type: 2, style: STY[b.style] || (b.kind === "leave" ? 4 : 3), label: b.label, emoji, custom_id: "dep:" + b.kind + ":" + d.id };
     const url = b.kind === "see" ? SITE_URL + "/deployments" : b.kind === "vc" ? cfg.vcUrl : okUrl(fill(b.url)); return url ? { type: 2, style: 5, label: b.label, emoji, url } : null; };
   const comps = [];
   for (const k of P.blocks) {
@@ -2574,6 +2577,15 @@ async function interactions(req, env, ctx) {
   if (!sig || !ts || !(await verifyDiscord(env.DISCORD_PUBLIC_KEY, sig, ts + raw))) return new Response("bad signature", { status: 401 });
   const i = JSON.parse(raw);
   if (i.type === 1) return Response.json({ type: 1 }); // Discord's check that the bot is reachable
+  if (i.type === 3 && String((i.data || {}).custom_id || "").startsWith("dep:leave:")) { // "Leave" button on the deployment post
+    const say = (content) => Response.json({ type: 4, data: { content, flags: 64 } });
+    const mem = i.member; if (!mem || !mem.user) return say("Use this in the USEC server.");
+    const out = await deployAct(env, { id: mem.user.id, name: mem.nick || mem.user.global_name || mem.user.username }, [], { op: "leave", id: i.data.custom_id.slice(10) }, ctx);
+    if (out.error) return say(out.error);
+    const f = (m) => (m < 1 ? "under a minute" : m < 60 ? m + (m === 1 ? " minute" : " minutes") : Math.floor(m / 60) + "h " + (m % 60) + "m");
+    const L = out.left || {};
+    return say("You left **" + md(L.title || "the deployment") + "**. You were in it for **" + f(L.inMins || 0) + "**." + (L.shiftMins != null ? " **" + f(L.shiftMins) + "** was added to your shift time." : " You were already on a shift, so that one keeps running."));
+  }
   if (i.type === 3 && String((i.data || {}).custom_id || "").startsWith("dep:join:")) { // "Join deployment" button on the deployment post
     const say = (content) => Response.json({ type: 4, data: { content, flags: 64 } });
     const mem = i.member; if (!mem || !mem.user) return say("Use this in the USEC server.");
