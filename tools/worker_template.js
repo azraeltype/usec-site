@@ -2363,7 +2363,7 @@ const MAP_STYLES = { fall_postals: "Fall, with postals", fall_blank: "Fall, no p
 // The deployment post: Discord Components V2 blocks inside one container, edited in Manage → Deployments like Discohook
 const BOT_KINDS = ["join", "leave"]; // buttons the bot answers (the rest are links)
 const BTN_DEF = (kind, label, style, emoji) => ({ type: "button", kind, label, style: style || (BOT_KINDS.includes(kind) ? "success" : "link"), emoji: emoji || "", url: "" });
-const DEPLOY_BANNER = "https://cdn.discordapp.com/attachments/1386976942036877331/1586292514984566815/USEC_Deployment_Banner.png?ex=6b30c587&is=6b2f7407&hm=c54860361a230bd0ba999e5695b231226d82cc0e29f3dc48f43db11947f43403&";
+const DEPLOY_BANNER = "https://usec-orp.com/assets/c3bd3c73104c51bf22783dd046f0f70e";
 const DEPLOY_POST = { v: 2, ping: true, accent: "", spoiler: false, blocks: [ // the default, as designed in Discohook (Dec 26, 2026)
   { t: "gallery", items: [DEPLOY_BANNER] },
   { t: "sep", size: "small", divider: true },

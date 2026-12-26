@@ -9,6 +9,7 @@ src = open(f"{ROOT}/design/Main.dc.html").read()
 # ---------- assets referenced by the design ----------
 ASSET_FILES = {
     "65868f515c67b40c0aa2bff1858a2b05": (f"{ROOT}/assets/logo.png", "image/png"),
+    "c3bd3c73104c51bf22783dd046f0f70e": (f"{ROOT}/assets/graphics/deployment-banner.png", "image/png"),  # deployment post banner
     "35bea3bc6df6d035bb1e225310cd54fb": (f"{ROOT}/assets/fonts/korataki.ttf", "font/ttf"),
     "cedc73c63816d7c41aee37c8130c3e69": (f"{ROOT}/assets/fonts/strategycide.otf", "font/otf"),
     "74e1869ae7faac37d0ad8e3ee02eb175": (f"{ROOT}/assets/reference/emoji-reference-sheet.png", "image/png"),
