@@ -583,7 +583,7 @@ export default {
             let extraMap = cfg.extra; if (!extraMap) { const roles = await guildRoles(env); extraMap = roles ? guessExtra(roles) : {}; } // same rank extras promotions use
             const extra = Object.values(extraMap || {}).flat();
             const usec = new Set([MERCENARY_ROLE, ...RANKS.map((r) => r.role), ...extra].map(String));
-            const keep = (m.roles || []).filter((r) => !usec.has(String(r))), took = (m.roles || []).filter((r) => usec.has(String(r)));
+            const kept0 = (m.roles || []).filter((r) => !usec.has(String(r))), keep = await withDividers(env, kept0, cfg), took = (m.roles || []).filter((r) => !keep.includes(r));
             tookRoles = took.map(String); rankWas = theirRank || "";
             if (took.length) {
               const res = await discord(env, `/guilds/${GUILD_ID}/members/${id}`, { method: "PATCH", body: JSON.stringify({ roles: keep }) });
@@ -867,7 +867,8 @@ export default {
           const full = await syncRoster(env);
           const checked = full ? 0 : await refreshKnown(env);
           const nicks = await syncNicknames(env).catch((e) => ({ error: String(e).slice(0, 120) }));
-          await audit(env, user, "Synced ranks from Discord", (full ? "Full sync" : "Partial: " + checked + " people checked") + (nicks.changed ? " · " + nicks.changed + " nicknames set to Roblox names" : ""), "settings");
+          const divs = await syncDividers(env).catch(() => ({ changed: 0 }));
+          await audit(env, user, "Synced ranks from Discord", (full ? "Full sync" : "Partial: " + checked + " people checked") + (nicks.changed ? " · " + nicks.changed + " nicknames set to Roblox names" : "") + (divs.changed ? " · dividers fixed for " + divs.changed : ""), "settings");
           const data = await loadAll(env, user, await permsFor(env, user));
           return Response.json({ full: !!full, checked, nicks, roster: data.roster, rosterFull: data.rosterFull, rosterUpdated: data.rosterUpdated, members: data.members });
         }
@@ -1111,7 +1112,7 @@ async function recruitRoles(env, app, by) {
   if (!extra) { const roles = await guildRoles(env); extra = roles ? guessExtra(roles) : {}; }
   const hasRank = !!rankOf(m.roles); // someone who already holds a rank keeps it
   const add = [MERCENARY_ROLE].concat(hasRank || !priv ? [] : [priv.role, ...(extra.Private || [])]);
-  const roles = [...new Set((m.roles || []).concat(add))];
+  const roles = await withDividers(env, [...new Set((m.roles || []).concat(add))], cfg);
   const res = await discord(env, `/guilds/${GUILD_ID}/members/${app.discordId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
   ROLE_CACHE.delete(app.discordId);
   if (res.ok && !countsAsMerc(m.roles) && countsAsMerc(roles)) { const c = await env.USEC.get("mercCount:v3"); if (c != null) await env.USEC.put("mercCount:v3", String(Number(c) + 1)); }
@@ -1936,6 +1937,21 @@ async function syncRoster(env) {
   return roster;
 }
 
+// Sync button: give everyone on the roster the divider roles for the roles they have
+async function syncDividers(env) {
+  const cfg = await getPromoConfig(env); if (cfg.dividers === false) return { changed: 0 };
+  const sorted = await guildRoles(env); if (!sorted || !sorted.some((r) => isDividerName(r.name))) return { changed: 0 };
+  const roster = JSON.parse((await env.USEC.get("roster")) || "[]"); let changed = 0;
+  for (const p of roster.slice(0, 60)) {
+    if (!isId(p.discordId)) continue;
+    const r = await discord(env, `/guilds/${GUILD_ID}/members/${p.discordId}`); if (!r.ok) continue;
+    const cur = (await r.json()).roles || [], next = await withDividers(env, cur, cfg, sorted);
+    if (next.length === cur.length && next.every((x) => cur.includes(x))) continue;
+    const res = await discord(env, `/guilds/${GUILD_ID}/members/${p.discordId}`, { method: "PATCH", body: JSON.stringify({ roles: next }) });
+    if (res.ok) { changed++; ROLE_CACHE.delete(p.discordId); }
+  }
+  return { changed };
+}
 // Sync button: set each USEC member's server nickname to their Roblox username (only names confirmed on Roblox)
 async function syncNicknames(env) {
   const roster = JSON.parse((await env.USEC.get("roster")) || "[]"), si = JSON.parse((await env.USEC.get("signins")) || "[]"), ov = await getOverrides(env);
@@ -2912,12 +2928,12 @@ const isId = (x) => /^\d{5,25}$/.test(String(x || ""));
 async function getPromoConfig(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("promoconfig")) || "{}"); } catch (e) {}
-  return { saved: !!c.message, channel: isId(c.channel) ? String(c.channel) : "", message: typeof c.message === "string" && c.message.trim() ? c.message : DEFAULT_PROMO_MSG, extra: c.extra && typeof c.extra === "object" ? c.extra : null };
+  return { saved: !!c.message, channel: isId(c.channel) ? String(c.channel) : "", message: typeof c.message === "string" && c.message.trim() ? c.message : DEFAULT_PROMO_MSG, extra: c.extra && typeof c.extra === "object" ? c.extra : null , dividers: c.dividers !== false };
 }
 function cleanPromoConfig(b) {
   const extra = {};
   RANKS.forEach((r) => { const l = b && b.extra && b.extra[r.name]; if (Array.isArray(l)) extra[r.name] = [...new Set(l.map(String).filter(isId))].slice(0, 10); });
-  return { channel: isId(b && b.channel) ? String(b.channel) : "", message: String((b && b.message) || DEFAULT_PROMO_MSG).replace(/\r/g, "").slice(0, 1500), extra };
+  return { channel: isId(b && b.channel) ? String(b.channel) : "", message: String((b && b.message) || DEFAULT_PROMO_MSG).replace(/\r/g, "").slice(0, 1500), extra, dividers: !(b && b.dividers === false) };
 }
 // Before the extra roles have been saved once, guess them from role names in the server
 function guessExtra(roles) {
@@ -2925,6 +2941,20 @@ function guessExtra(roles) {
   const out = {};
   RANKS.forEach((r) => { const g = RANK_GROUP[r.name]; const hit = g && roles.find((x) => norm(x.name) === norm(g) || norm(x.name) === norm(g) + "s"); out[r.name] = hit ? [hit.id] : []; });
   return out;
+}
+// Divider roles: a role whose name is a line (like "━━━ Ranks ━━━") or only symbols. Each role someone has sits under the
+// nearest divider above it in Discord's role list; with dividers on, people get those dividers and lose ones with nothing under them.
+const isDividerName = (n) => (String(n).match(/[─━═▬―—–\-_~⎯┄┅┈┉╌╍▃▔▁⠀=•·*]/g) || []).length >= 4 || /^[^\p{L}\p{N}]*$/u.test(String(n));
+function dividerPlan(sorted, have) { // sorted: roles top first. Returns the dividers they should have, and every divider
+  const idx = new Map(sorted.map((r, i) => [r.id, i])), all = sorted.filter((r) => isDividerName(r.name)).map((r) => r.id), want = new Set();
+  for (const id of have) { if (all.includes(id) || !idx.has(id)) continue; for (let j = idx.get(id) - 1; j >= 0; j--) if (all.includes(sorted[j].id)) { want.add(sorted[j].id); break; } }
+  return { want, all };
+}
+async function withDividers(env, roles, cfg, sorted) { // roles after a USEC change, with the right dividers
+  if (cfg && cfg.dividers === false) return roles;
+  sorted = sorted || (await guildRoles(env)); if (!sorted) return roles;
+  const { want, all } = dividerPlan(sorted, roles);
+  return [...new Set(roles.filter((id) => !all.includes(id)).concat([...want]))];
 }
 async function guildRoles(env) {
   const r = await discord(env, `/guilds/${GUILD_ID}/roles`);
@@ -2943,7 +2973,8 @@ async function promoSetup(env) {
   const rankRoles = Object.fromEntries(RANKS.map((r) => { const g = (roles || []).find((x) => x.id === r.role) || {}; return [r.name, { id: r.role, color: g.color || 0 }]; }));
   let emojis = [];
   try { const er = await discord(env, `/guilds/${GUILD_ID}/emojis`); if (er.ok) emojis = (await er.json()).filter((e) => e.id && e.available !== false).map((e) => ({ id: e.id, name: e.name, animated: !!e.animated })).slice(0, 300); } catch (e) {}
-  return { roles: roles || [], channels: channels || [], config: cfg, rolesOk: !!roles, channelsOk: !!channels, bot, rankRoles, emojis };
+  if (cfg.dividers === undefined) cfg.dividers = true;
+  return { roles: (roles || []).map((r) => ({ ...r, divider: isDividerName(r.name) })), channels: channels || [], config: cfg, rolesOk: !!roles, channelsOk: !!channels, bot, rankRoles, emojis };
 }
 function fillPromo(t, v) {
   const val = (k) => {
@@ -2973,7 +3004,7 @@ async function promote(env, { userId, rankName, by, byId, announce, limitRank, m
   if (!extra) { const roles = await guildRoles(env); extra = roles ? guessExtra(roles) : {}; }
   const allExtra = Object.values(extra).flat(), rankRoles = RANKS.map((r) => r.role);
   // giving someone a rank also makes them a mercenary (except Advisors, who don't need it), so they show on the roster
-  const roles = [...new Set(m.roles.filter((id) => !rankRoles.includes(id) && !allExtra.includes(id)).concat(to.role, extra[to.name] || [], to.name === "Advisor" ? [] : [MERCENARY_ROLE]))];
+  const roles = await withDividers(env, [...new Set(m.roles.filter((id) => !rankRoles.includes(id) && !allExtra.includes(id)).concat(to.role, extra[to.name] || [], to.name === "Advisor" ? [] : [MERCENARY_ROLE]))], cfg);
   const res = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
   if (!res.ok) return { error: "Couldn't change their Discord roles. In Server Settings → Roles, drag the bot's role above the rank roles, and give it Manage Roles." };
   // update the saved roster right away; the 15-minute sync fills in the rest

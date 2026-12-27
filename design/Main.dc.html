@@ -1994,6 +1994,10 @@ Continue with Discord
 <div style="flex: 1 1 420px; min-width: 0">
 <h3 style="margin: 0 0 4px; font-size: 17px; font-weight: 700">Roles for each rank</h3>
 <p style="margin: 0 0 12px; color: var(--muted); font-size: 14px">The rank role itself (like Sergeant) is always given. Add the extra roles that come with the rank, like Field Supervisor. When someone moves to another rank, the extra roles of their old rank are taken off.</p>
+<div style="display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; margin-bottom: 12px; border-radius: 18px; background: var(--soft)"><button type="button" role="switch" aria-checked="{{ psDivAttr }}" aria-label="Give divider roles automatically" onClick="{{ psDivToggle }}" style="{{ psDivTrack }}; border: 0; cursor: pointer; padding: 0"><span style="{{ psDivKnob }}"></span></button>
+<div style="min-width: 0"><p style="margin: 0; font-weight: 600">Give divider roles automatically</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 13px">Reads the role order in Discord. Everyone gets the divider above each role they have, and loses dividers with nothing under them. Applied on promotions, acceptances, removals and when you press Sync roles.</p>
+<sc-if value="{{ psDivNone }}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 0 0; font-size: 13px">No divider roles found. A divider is a role whose name is a line, like ━━━ Ranks ━━━, or only symbols.</p></sc-if>
+<sc-if value="{{ psDivList }}" hint-placeholder-val="{{ true }}"><p style="margin: 6px 0 0; font-size: 13px; overflow-wrap: anywhere"><b>Dividers found:</b> {{ psDivList }}</p></sc-if></div></div>
 <sc-for list="{{ psRankRows }}" as="r" hint-placeholder-count="6">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--border)">
 <span style="flex: 0 0 160px; display: inline-flex; align-items: center; gap: 10px; font-weight: 600"><span class="{{ r.icon }}" aria-hidden="true"></span>{{ r.rank }}</span>
@@ -3160,7 +3164,7 @@ class Component extends DCLogic {
     const DEFAULT_MSG = '🎖️ Congratulations [mention user] on your promotion to **[mention new rank]**!\nPromoted from [old rank] by [promoted by] on [date].';
     const LIVEP = typeof window !== 'undefined' && !!window.USEC_LIVE;
     const SAMPLE_SETUP = { rolesOk: true, channelsOk: true, channels: [{ id: '1', name: 'promotions' }, { id: '2', name: 'announcements' }, { id: '3', name: 'general' }],
-      roles: [{ id: 'r1', name: 'Command' }, { id: 'r2', name: 'High Rank' }, { id: 'r3', name: 'Field Supervisor' }, { id: 'r4', name: 'Base Rank' }, { id: 'r5', name: 'Mercenary' }],
+      roles: [{ id: 'd1', name: '━━━━ Ranks ━━━━', divider: true }, { id: 'r1', name: 'Command' }, { id: 'r2', name: 'High Rank' }, { id: 'r3', name: 'Field Supervisor' }, { id: 'r4', name: 'Base Rank' }, { id: 'r5', name: 'Mercenary' }],
       config: { saved: true, channel: '1', message: DEFAULT_MSG, extra: { Sergeant: ['r3'], Corporal: ['r4'], Private: ['r4'], Captain: ['r2'], 'High Command': ['r1'], 'Division Leader': ['r1'] } } };
     const setup = s.promoSetup || (LIVEP ? null : SAMPLE_SETUP);
     if (LIVEP && s.mt === 'promotions' && s.page === 'manage' && (canArea('promotions') || canArea('promosettings')) && !s.promoSetup && !this._psAsked && window.USEC_PROMOSETUP) {
@@ -3168,7 +3172,7 @@ class Component extends DCLogic {
       window.USEC_PROMOSETUP().then((res) => this.setState({ promoSetup: res }, true)).catch(() => this.setState({ promoSetup: { failed: true, roles: [], channels: [], config: { channel: '', message: DEFAULT_MSG, extra: {} } } }, true));
     }
     const baseCfg = setup ? setup.config || {} : { channel: '', message: DEFAULT_MSG, extra: {} };
-    const cfg = s.psDraft || { channel: baseCfg.channel || baseCfg.guessedChannel || '', message: baseCfg.message || DEFAULT_MSG, extra: baseCfg.extra || {} };
+    const cfg = s.psDraft || { channel: baseCfg.channel || baseCfg.guessedChannel || '', message: baseCfg.message || DEFAULT_MSG, extra: baseCfg.extra || {}, dividers: baseCfg.dividers !== false };
     const setCfg = (o) => this.setState({ psDraft: { ...(this.state.psDraft || cfg), ...o } }, true);
     const roleName = (id) => { const r = setup && (setup.roles || []).find((x) => x.id === id); return r ? r.name : 'Unknown role'; };
     const channels = (setup && setup.channels) || [];
@@ -3334,6 +3338,9 @@ class Component extends DCLogic {
       psVars: varChips('Promotion message', (t) => setCfg({ message: t })),
       psEmo: emoUI('psEmo', 'Promotion message', (t) => setCfg({ message: t })),
       sv: preview('Preview', cfg.message || DEFAULT_MSG, { name: 'cplguy', roblox: 'CplGuy', to: 'Sergeant', from: 'Corporal', by: (s.me && s.me.name) || 'AzraelType' }, (chanName(cfg.channel) || '').replace('#', '') || 'promotions', 'An example Corporal → Sergeant promotion. Timestamps show in each reader\'s own timezone.'),
+      psDivOn: cfg.dividers !== false, psDivAttr: cfg.dividers !== false ? 'true' : 'false', psDivTrack: track(cfg.dividers !== false), psDivKnob: knob(cfg.dividers !== false),
+      psDivToggle: () => setCfg({ dividers: cfg.dividers === false }),
+      psDivList: ((setup && setup.roles) || []).filter((x) => x.divider).map((x) => x.name).join('   ·   '), psDivNone: !((setup && setup.roles) || []).some((x) => x.divider),
       psRankRows: PROMO_RANKS.map((r) => {
         const mine = ex[r] || [];
         return { rank: r, icon: 'ri ri-' + rslug(r), baseRole: r + ' role', basePill: pill('x'), addLabel: 'Add a role for ' + r,
