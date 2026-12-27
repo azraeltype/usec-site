@@ -485,7 +485,7 @@ import sys as _s; _s.path.insert(0, f"{ROOT}/tools"); from handbook_extra import
 worker = worker.replace("/*HB_EXTRA*/null", json.dumps(_HB_EXTRA))
 worker = worker.replace("/*ASSETS*/null", json.dumps({k: [t, d] for k, (t, d) in assets.items()}))
 worker = worker.replace("/*ROLE_ICONS*/null", json.dumps({os.path.basename(f)[:-4]: base64.b64encode(open(f, "rb").read()).decode() for f in sorted(glob.glob(f"{ROOT}/assets/roleicons/*.png"))}))
-worker = worker.replace("/*EMOJIS*/null", json.dumps({os.path.basename(f)[:-4]: base64.b64encode(open(f, "rb").read()).decode() for f in sorted(glob.glob(f"{ROOT}/assets/emojis/usec_*.png"), key=lambda f: (0 if "/usec_logo" in f else 1 if "/usec_rank_" in f else 2 + ["", "_wh", "_w", "_k"].index(next((x for x in ["_wh", "_w", "_k"] if f.endswith(x + ".png")), "")), f))}))
+worker = worker.replace("/*EMOJIS*/null", json.dumps({os.path.basename(f)[:-4]: base64.b64encode(open(f, "rb").read()).decode() for f in sorted(glob.glob(f"{ROOT}/assets/emojis/usec_*.png") + glob.glob(f"{ROOT}/assets/emojis/usec_*_anim.gif"), key=lambda f: (0 if "/usec_logo" in f else 1 if "/usec_rank_" in f else 2 + ["", "_wh", "_w", "_k"].index(next((x for x in ["_wh", "_w", "_k"] if f.endswith(x + ".png")), "")), f))}))
 worker = worker.replace("/*SEED_CONTRACTS*/null", seeds["contracts"]).replace("/*SEED_GROUPS*/null", seeds["groups"]).replace("/*SEED_LEDGER*/null", seeds["ledger"]).replace("/*SEED_NAMES*/null", seeds["names"]).replace("/*SEED_INVENTORY*/null", seeds["inventory"])
 open(f"{ROOT}/src/worker.js", "w").write(worker)
 print("ok", len(html), len(worker))

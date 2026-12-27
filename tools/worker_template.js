@@ -1840,9 +1840,9 @@ async function uploadEmojis(env) {
       if (st.added.includes(n) || st.already.includes(n)) continue;
       if (have.has(n)) { st.already.push(n); continue; }
       if (tries++ >= 15) break;
-      let r = await discord(env, `/guilds/${GUILD_ID}/emojis`, { method: "POST", body: JSON.stringify({ name: n, image: "data:image/png;base64," + EMOJIS[n] }) });
+      let r = await discord(env, `/guilds/${GUILD_ID}/emojis`, { method: "POST", body: JSON.stringify({ name: n, image: "data:image/" + (n.endsWith("_anim") ? "gif" : "png") + ";base64," + EMOJIS[n] }) });
       let j = await r.json().catch(() => ({}));
-      while (r.status === 429 && waits < 3 && (Number(j.retry_after) || 99) <= 8) { waits++; await new Promise((ok) => setTimeout(ok, (Number(j.retry_after) || 1) * 1000 + 250)); r = await discord(env, `/guilds/${GUILD_ID}/emojis`, { method: "POST", body: JSON.stringify({ name: n, image: "data:image/png;base64," + EMOJIS[n] }) }); j = await r.json().catch(() => ({})); }
+      while (r.status === 429 && waits < 3 && (Number(j.retry_after) || 99) <= 8) { waits++; await new Promise((ok) => setTimeout(ok, (Number(j.retry_after) || 1) * 1000 + 250)); r = await discord(env, `/guilds/${GUILD_ID}/emojis`, { method: "POST", body: JSON.stringify({ name: n, image: "data:image/" + (n.endsWith("_anim") ? "gif" : "png") + ";base64," + EMOJIS[n] }) }); j = await r.json().catch(() => ({})); }
       if (r.ok) { st.added.push(n); st.ids[n] = j.id; continue; }
       st.last = r.status + " " + JSON.stringify(j).slice(0, 200);
       st.error = r.status === 429 ? "" : r.status === 403 ? "The bot needs the Manage Expressions permission." : j.code === 30008 ? "The server is out of emoji slots." : (j.message || "Discord said no (" + r.status + ").");
