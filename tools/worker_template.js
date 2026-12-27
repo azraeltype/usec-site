@@ -1011,7 +1011,7 @@ export default {
 
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
-    if (_event && _event.cron === "*/2 * * * *") { await voiceCheck(env).catch(() => {}); return; } // the deployment VC check only
+    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); return; } // the deployment VC check only
     await voiceCheck(env).catch(() => {});
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
@@ -2531,7 +2531,7 @@ async function dmDeploy(env, uid, payload) {
 }
 async function dmEdit(env, dm, payload) { if (dm && dm.ch && dm.msg) await discord(env, `/channels/${dm.ch}/messages/${dm.msg}`, { method: "PATCH", body: JSON.stringify(payload) }).catch(() => {}); }
 async function voiceCheck(env, force) {
-  const last = Number(await env.USEC.get("vcCheckAt")) || 0; if (!force && Date.now() - last < 55000) return; await env.USEC.put("vcCheckAt", String(Date.now()));
+  const last = Number(await env.USEC.get("vcCheckAt")) || 0; if (!force && Date.now() - last < 15000) return; await env.USEC.put("vcCheckAt", String(Date.now()));
   const list = await liveGet(env, "deployments", []), live = list.filter((d) => d.status === "live"); if (!live.length) return;
   const vcId = String((await deployCfg(env)).vcUrl || "").split("/").pop();
   let dirty = false; const leaveNow = [];

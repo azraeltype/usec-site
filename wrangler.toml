@@ -10,7 +10,7 @@ binding = "USEC"
 id = "7c86f413cdd0473cbb0d187beb6ef1bf"
 
 [triggers]
-crons = ["*/15 * * * *", "*/2 * * * *"]
+crons = ["*/15 * * * *", "* * * * *"]
 
 [[routes]]
 pattern = "usec-orp.com"
