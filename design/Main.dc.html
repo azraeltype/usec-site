@@ -2520,7 +2520,7 @@ Continue with Discord
 <label class="lb">Entry name<input class="f" aria-label="Entry name" value="{{ dName }}" onChange="{{ setDName }}" placeholder="e.g. Gun Sale"></label>
 <div style="display: flex; flex-wrap: wrap; gap: 12px"><div role="group" aria-label="Money direction" style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft)"><sc-for list="{{ dirChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div>
 <div role="group" aria-label="Entry type" style="display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--soft)"><sc-for list="{{ typeChips }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div></div>
-<label class="lb">{{ dPartyLabel }}<input class="f" aria-label="Sold to or bought from" value="{{ dParty }}" onChange="{{ setDParty }}" placeholder="Roblox names or group"></label>
+<label class="lb">{{ dPartyLabel }}<input class="f" aria-label="Sold to or bought from" value="{{ dParty }}" onChange="{{ setDParty }}" placeholder="Roblox names or group"></label><div class="lb" style="display: flex; flex-direction: column; gap: 8px"><span>Mercenaries associated</span><span style="color: var(--muted); font-size: 13px; font-weight: 400">{{ dMercHelp }}</span><sc-if value="{{ dHasMercPeople }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Mercenaries in the deployment" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ dMercPeople }}" as="p" hint-placeholder-count="3"><button type="button" aria-pressed="{{ p.on }}" onClick="{{ p.go }}" style="{{ p.style }}">{{ p.name }}</button></sc-for></div></sc-if><input class="f" aria-label="Other mercenaries associated" value="{{ dMercText }}" onChange="{{ setDMercText }}" placeholder="e.g. Jaku1307, BSM2008"></div>
 <sc-if value="{{ dIsGeneral }}" hint-placeholder-val="{{ false }}"><label class="lb">Amount<input class="f" aria-label="Amount" inputmode="decimal" value="{{ dAmount }}" onChange="{{ setDAmount }}" placeholder="$0.00"></label></sc-if>
 <sc-if value="{{ dIsItem }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; flex-direction: column; gap: 12px">
@@ -2564,7 +2564,7 @@ Continue with Discord
 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px"><div><p style="margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--muted)">Bank entry</p><h2 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">{{ entry.name }}</h2></div><button onClick="{{ closeEntry }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0"><span style="padding: 4px 12px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 600">{{ entry.dirLabel }}</span><span style="padding: 4px 12px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 600">{{ entry.typeLabel }}</span></div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 20px 0; border-top: 1px solid var(--soft)"><div><p style="margin: 0; color: var(--muted); font-size: 14px">Amount</p><p style="margin: 4px 0 0; font-size: 24px"><span style="{{ entry.amtStyle }}">{{ entry.amt }}</span></p></div><div><p style="margin: 0; color: var(--muted); font-size: 14px">Date</p><p style="margin: 4px 0 0; font-size: 18px; font-weight: 600">{{ entry.date }}</p></div></div>
-<sc-if value="{{ entry.hasParty }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">{{ entry.partyLabel }}</p><p style="margin: 4px 0 0; font-weight: 600">{{ entry.party }}</p></div></sc-if>
+<sc-if value="{{ entry.hasParty }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">{{ entry.partyLabel }}</p><p style="margin: 4px 0 0; font-weight: 600">{{ entry.party }}</p></div></sc-if><sc-if value="{{ entry.hasMercs }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">Mercenaries associated</p><p style="margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere">{{ entry.mercs }}</p></div></sc-if>
 <sc-if value="{{ entry.hasLines }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)">
 <p style="margin: 0 0 8px; color: var(--muted); font-size: 14px">Itemized lines</p>
 <sc-for list="{{ entry.lines }}" as="ln" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--soft)">
@@ -2806,7 +2806,7 @@ class Component extends DCLogic {
 
     // the entry builder (Manage → Treasury)
     const blankLine = () => ({ k: Date.now() + Math.random(), item: '', name: '', qty: '1', unit: '', atts: [] });
-    const d = s.draft || { name: '', dir: 'in', type: 'item', stock: 'auto', party: '', notes: '', amount: '', lines: [{ ...blankLine(), k: 'first' }] }; // a fixed key, so the item picker stays open on an untouched form
+    const d = s.draft || { name: '', dir: 'in', type: 'item', stock: 'auto', party: '', notes: '', amount: '', mercs: [], mercText: '', lines: [{ ...blankLine(), k: 'first' }] }; // a fixed key, so the item picker stays open on an untouched form
     const setD = (o) => this.setState({ draft: { ...(this.state.draft || d), ...o } });
     const curD = () => this.state.draft || d;
     const attItems = inv.filter((i) => i.cat === 'Attachment');
@@ -2816,6 +2816,11 @@ class Component extends DCLogic {
     const total = d.type === 'general' ? (parseFloat(String(d.amount).replace(/[$,]/g, '')) || 0) : d.lines.reduce((t, ln) => t + lineCalc(ln).total, 0);
     const stockMode = d.stock === 'auto' ? (d.dir === 'in' ? 'remove' : 'add') : d.stock;
     const builder = {
+      ...(() => { const dep = s.logDep ? ((((s.deploy || {}).list) || []).find((x) => x.id === s.logDep)) : null;
+        const people = dep ? Object.values(dep.joined || {}).filter((j) => !j.left).map((j) => j.name) : [], picked = d.mercs || [];
+        return { dMercPeople: people.map((n) => ({ name: n, on: picked.includes(n) ? 'true' : 'false', style: 'min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; ' + (picked.includes(n) ? 'background: var(--text); color: var(--bg)' : 'background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--border)'),
+            go: () => setD({ mercs: picked.includes(n) ? picked.filter((x) => x !== n) : picked.concat(n) }) })), dHasMercPeople: people.length > 0, dMercText: d.mercText || '',
+          setDMercText: (e) => setD({ mercText: e.target.value }), dMercHelp: people.length ? 'Tap the people from the deployment, and type anyone else below.' : 'Type their Roblox names, separated by commas.' }; })(),
       dName: d.name, dParty: d.party, dNotes: d.notes, dAmount: d.amount, dIsItem: d.type === 'item', dIsGeneral: d.type === 'general',
       dPartyLabel: d.dir === 'in' ? 'Sold to' : 'Bought from', dTotal: money0(total), dSign: d.dir === 'in' ? '+' : '−',
       setDName: (e) => setD({ name: e.target.value }), setDParty: (e) => setD({ party: e.target.value }), setDNotes: (e) => setD({ notes: e.target.value }), setDAmount: (e) => setD({ amount: e.target.value }),
@@ -2856,7 +2861,7 @@ class Component extends DCLogic {
         if (d.type === 'item' && !lines.length) { say('Add at least one item'); return; }
         const minI = Math.min(0, ...lRawNow.map((x) => x[6]));
         const row = [d.name.trim(), d.type === 'item' ? lines.length + (lines.length === 1 ? ' itemized line' : ' itemized lines') : 'General report', d.type, today, d.dir === 'out' ? -1 : 1, Math.round(total * 100) / 100, minI - 1,
-          { party: d.party.trim(), partyLabel: d.dir === 'in' ? 'Sold to' : 'Bought from', notes: d.notes.trim(), lines, by: (s.me && s.me.name) || '' }];
+          { party: d.party.trim(), partyLabel: d.dir === 'in' ? 'Sold to' : 'Bought from', notes: d.notes.trim(), lines, by: (s.me && s.me.name) || '', mercs: [...(d.mercs || []), ...String(d.mercText || '').split(',').map((x) => x.trim()).filter(Boolean)] }];
         const o = { lRaw: [row, ...lRawNow], draft: null };
         if (d.type === 'item' && stockMode !== 'none') {
           const delta = {}; const sign = stockMode === 'remove' ? -1 : 1;
@@ -2866,7 +2871,7 @@ class Component extends DCLogic {
         if (typeof window !== 'undefined' && window.USEC_LOG) {
           if (this.state.logging) return;
           this.setState({ logging: true });
-          window.USEC_LOG({ name: d.name.trim(), dir: d.dir, type: d.type, party: d.party.trim(), notes: d.notes.trim(), amount: d.type === 'general' ? total : 0, stock: d.type === 'item' ? stockMode : 'none', lines, dep: this.state.logDep || undefined })
+          window.USEC_LOG({ name: d.name.trim(), dir: d.dir, type: d.type, party: d.party.trim(), notes: d.notes.trim(), amount: d.type === 'general' ? total : 0, stock: d.type === 'item' ? stockMode : 'none', lines, dep: this.state.logDep || undefined, mercs: [...(d.mercs || []), ...String(d.mercText || '').split(',').map((x) => x.trim()).filter(Boolean)] })
             .then((res) => { const dep = this.state.logDep; this.setState({ lRaw: res.ledger, invRaw: res.inventory, draft: null, logOpen: false, logging: false, logDep: null }, true); say('Entry logged' + (d.type === 'item' && stockMode !== 'none' ? ' and stock updated' : '') + (dep ? ' and added to the deployment' : ''));
               if (dep && window.USEC_DEPLOY) window.USEC_DEPLOY({ op: 'logref', id: dep, dir: d.dir, name: d.name.trim(), amount: Math.round(total * 100) / 100 }).catch(() => {}); })
             .catch((err) => { this.setState({ logging: false }); say((err && err.message) || "Couldn't log that entry"); });
@@ -2885,7 +2890,7 @@ class Component extends DCLogic {
     const oe = s.openEntry == null ? null : L.find((l) => l.i === s.openEntry);
     const entryView = oe ? (() => { const x = oe.x || {}; const lines = (x.lines || []).map((ln) => { const a = (ln.atts || []).reduce((t, at) => t + (at.p || 0), 0);
         return { name: ln.item, cat: ln.cat || '', qty: String(ln.qty), unitTxt: money0(ln.unit), lineTxt: money0(ln.qty * (ln.unit + a)), atts: (ln.atts || []).map((at) => ({ label: at.n + ' · ' + money0(at.p) })), hasAtts: (ln.atts || []).length > 0 }; });
-      return { name: oe.name, amt: oe.amt, amtStyle: oe.amtBig, date: oe.date, dirLabel: oe.sign > 0 ? 'Money in' : 'Money out', typeLabel: oe.typeLabel, party: x.party || '', hasParty: !!x.party, partyLabel: x.partyLabel || (oe.sign > 0 ? 'Sold to' : 'Bought from'),
+      return { name: oe.name, amt: oe.amt, amtStyle: oe.amtBig, date: oe.date, dirLabel: oe.sign > 0 ? 'Money in' : 'Money out', typeLabel: oe.typeLabel, party: x.party || '', hasParty: !!x.party, mercs: (x.mercs || []).join(', '), hasMercs: (x.mercs || []).length > 0, partyLabel: x.partyLabel || (oe.sign > 0 ? 'Sold to' : 'Bought from'),
         notes: x.notes || '', hasNotes: !!x.notes, by: x.by || '', hasBy: !!x.by, lines, hasLines: lines.length > 0, total: money0(lines.reduce((t, ln, k) => t + (x.lines[k].qty * (x.lines[k].unit + (x.lines[k].atts || []).reduce((q, at) => q + (at.p || 0), 0))), 0)),
         noDetail: !lines.length && oe.type === 'item' }; })() : {};
 

@@ -2151,7 +2151,7 @@ function buildLedgerEntry(b, user) {
   }
   const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
   const row = [name, type === "item" ? lines.length + (lines.length === 1 ? " itemized line" : " itemized lines") : "General report", type, today, dir === "out" ? -1 : 1, Math.round(total * 100) / 100, 0,
-    { party: t(b.party, 80), partyLabel: dir === "in" ? "Sold to" : "Bought from", notes: t(b.notes, 500), lines, by: user.name || "" }];
+    { party: t(b.party, 80), partyLabel: dir === "in" ? "Sold to" : "Bought from", notes: t(b.notes, 500), lines, by: user.name || "", mercs: [...new Set((Array.isArray(b.mercs) ? b.mercs : String(b.mercs || "").split(/[,\n]+/)).map((x) => t(x, 40)).filter(Boolean))].slice(0, 25) }];
   return { row, delta };
 }
 
