@@ -60,8 +60,27 @@ const SEED = { contracts: [
 const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 const COMMAND_RANKS = ["Division Leader", "High Command"]; // may use the commands that change things
 
+// Cloudflare's free plan allows 1,000 KV writes a day. Past that, every write fails and pages that write break (that's what
+// stopped sign-ins on Dec 27, 2026). So: a write that wouldn't change anything is skipped, and timers that change every
+// minute live in the Durable Object instead of KV.
+function lessWrites(env) {
+  if (!env || !env.USEC || env.USEC.__lw) return env;
+  const kv = env.USEC, cache = new Map();
+  const wrapped = { __lw: true,
+    get: (k, t) => kv.get(k, t), list: (o) => kv.list(o), delete: (k) => { cache.delete(k); return kv.delete(k); },
+    getWithMetadata: (k, t) => kv.getWithMetadata(k, t),
+    put: async (k, v, o) => {
+      if (typeof v === "string") {
+        if (cache.get(k) === v) return; // this worker just wrote the same thing
+        const cur = await kv.get(k).catch(() => null); if (cur === v) { cache.set(k, v); return; }
+      }
+      await kv.put(k, v, o); if (typeof v === "string") cache.set(k, v);
+    } };
+  return { ...env, USEC: wrapped };
+}
 export default {
   async fetch(req, env, ctx) {
+    env = lessWrites(env);
     await clearBoardsOnce(env);
     try { await addHandbookDocsOnce(env); } catch (e) {}
     const url = new URL(req.url);
@@ -260,8 +279,7 @@ export default {
       if (user) {
         const signins = JSON.parse((await env.USEC.get("signins")) || "[]");
         // every 10 minutes at most, look the rest of the roster up in the server too
-        const lastLink = Number(await env.USEC.get("linkedAt")) || 0;
-        if (Date.now() - lastLink > 600000 && ctx && ctx.waitUntil) { await env.USEC.put("linkedAt", String(Date.now())); ctx.waitUntil(linkByName(env).catch(() => {})); }
+        if (ctx && ctx.waitUntil) ctx.waitUntil((async () => { if (await liveLock(env, "linkByName", 600000)) await linkByName(env); })().catch(() => {}));
         if (!signins.some((m) => m.discordId === user.id && m.discord)) {
           try {
             const r = await discord(env, `/guilds/${GUILD_ID}/members/${user.id}`);
@@ -1086,6 +1104,7 @@ export default {
 
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
+    env = lessWrites(env);
     if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
     await clearBoardsOnce(env);
@@ -2116,7 +2135,7 @@ async function syncRoster(env) {
   });
   await env.USEC.put("roster", JSON.stringify(roster));
   await env.USEC.put("mercCount:v3", String(members.filter((m) => !m.user.bot && countsAsMerc(m.roles)).length));
-  await env.USEC.put("rosterUpdated", new Date().toISOString());
+  await livePut(env, "rosterUpdated", new Date().toISOString());
   await env.USEC.put("rosterSource", "full");
   // saved sign-ins follow Discord too: new rank, or gone once they lose their roles
   const si = JSON.parse((await env.USEC.get("signins")) || "[]");
@@ -2403,7 +2422,7 @@ async function loadAll(env, user, perms) {
     shield: await shieldOn(env),
     roster: synced.concat(signins.filter((x) => !synced.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet").map(fix),
     rosterFull: await (async () => { const src = await env.USEC.get("rosterSource"); return src ? src === "full" : synced.length > 0; })(),
-    rosterUpdated: await env.USEC.get("rosterUpdated"),
+    rosterUpdated: (await liveGet(env, "rosterUpdated", null)) || (await env.USEC.get("rosterUpdated")),
     // pages someone may not open come back empty (visitors with the shield off may read everything)
     contracts: can("view:contracts") ? await get("contracts") : [], groups: can("view:intel") ? await get("groups") : [],
     comments: can("view:intel") ? (await get("comments")) || {} : {},
@@ -2683,7 +2702,7 @@ async function dmDeploy(env, uid, payload) {
 }
 async function dmEdit(env, dm, payload) { if (dm && dm.ch && dm.msg) await discord(env, `/channels/${dm.ch}/messages/${dm.msg}`, { method: "PATCH", body: JSON.stringify(payload) }).catch(() => {}); }
 async function voiceCheck(env, force) {
-  const last = Number(await env.USEC.get("vcCheckAt")) || 0; if (!force && Date.now() - last < 15000) return; await env.USEC.put("vcCheckAt", String(Date.now()));
+  if (!force && !(await liveLock(env, "vcCheck", 14000))) return;
   const list = await liveGet(env, "deployments", []), live = list.filter((d) => d.status === "live"); if (!live.length) return;
   const vcId = String((await deployCfg(env)).vcUrl || "").split("/").pop();
   let dirty = false; const leaveNow = [];
