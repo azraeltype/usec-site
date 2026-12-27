@@ -266,6 +266,13 @@ export default {
       return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user), promotion: await unseenPromotion(env, user.id) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
+    if (path.startsWith("/r/") && req.method === "GET") { // a monthly report, by its link: the page, its PNG and its PDF
+      const m = path.match(/^\/r\/([a-z0-9]{16})(\.png|\.pdf)?$/); if (!m) return new Response("Not found", { status: 404 });
+      if (m[2]) { const bin = await env.USEC.get("reportFile:" + m[1] + m[2], "arrayBuffer"); if (!bin) return new Response("Not found", { status: 404 });
+        return new Response(bin, { headers: { "Content-Type": m[2] === ".png" ? "image/png" : "application/pdf", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", ...(url.searchParams.get("dl") ? { "Content-Disposition": 'attachment; filename="usec-report' + m[2] + '"' } : {}) } }); }
+      const d = JSON.parse((await env.USEC.get("reportPub:" + m[1])) || "null"); if (!d) return new Response("This report link doesn't work any more.", { status: 404 });
+      return new Response(reportPage(d), { headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex", "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'" } });
+    }
     if (path.startsWith("/ev/") && req.method === "GET") { // a deployment log's evidence, by its link: open to anyone who has it, so ORP staff can see it
       const id = path.slice(4).split(/[/.]/)[0];
       if (!/^e[a-z0-9]{15}$/.test(id)) return new Response("Not found", { status: 404 });
@@ -315,6 +322,32 @@ export default {
         const h = { "Content-Type": f.type || "application/octet-stream", "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" };
         if (url.searchParams.get("dl")) h["Content-Disposition"] = 'attachment; filename="' + (f.name || id).replace(/[^\w.\- ]/g, "_") + '"';
         return new Response(bin, { headers: h });
+      }
+      if (path === "/api/reports" || path === "/api/reports/preview") { // Manage → Reports
+        if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
+        if (!user.admin && !(await permsFor(env, user)).includes("reports")) return Response.json({ error: "You don't have permission to see reports." }, { status: 403 });
+        if (path === "/api/reports/preview") return reportCall(env, { op: "preview", month: url.searchParams.get("month"), who: url.searchParams.get("who") || "usec" }).then(async (r) => new Response(r.body, { status: r.status, headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=60" } }));
+        if (req.method === "GET") {
+          const stats = await (await reportCall(env, { op: "stats", month: url.searchParams.get("month") })).json();
+          const runs = JSON.parse((await env.USEC.get("reportRuns")) || "[]"), qid = await env.USEC.get("reportQueue");
+          const latest = runs[0] ? JSON.parse((await env.USEC.get("reportRun:" + runs[0].id)) || "null") : null;
+          const now = mkOf(Date.now()), months = [0, 1, 2, 3].map((n) => { const k = mkShift(now, -n); return { v: k, label: mkName(k) + (n === 0 ? " (so far)" : "") }; });
+          let cfg = await reportCfg(env); if (!cfg.gdocKey) { cfg = cleanReportCfg({}, cfg).cfg; await env.USEC.put("reportCfg", JSON.stringify(cfg)); }
+          return Response.json({ cfg, stats, runs, latest, sending: !!qid, months, script: GDOC_SCRIPT });
+        }
+        const b = await req.json().catch(() => ({}));
+        if (b.op === "cfg") { const out = cleanReportCfg(b.cfg || {}, await reportCfg(env)); if (out.error) return Response.json({ error: out.error }, { status: 400 }); await env.USEC.put("reportCfg", JSON.stringify(out.cfg)); await audit(env, user, "Changed the report settings", "", "settings"); return Response.json({ ok: true, cfg: out.cfg }); }
+        if (b.op === "newkey") { const c = await reportCfg(env); c.gdocKey = ""; const out = cleanReportCfg({}, c); await env.USEC.put("reportCfg", JSON.stringify(out.cfg)); return Response.json({ ok: true, cfg: out.cfg }); }
+        if (b.op === "send") {
+          const to = ["me", "test-channel", "all"].includes(b.to) ? b.to : "me";
+          if (to === "all" && (await env.USEC.get("reportQueue"))) return Response.json({ error: "A report is still being sent. Wait for the DMs to finish." }, { status: 409 });
+          const r = await reportCall(env, { op: "send", to, month: b.month, uid: user.id, by: user.name || "", doc: b.doc === true });
+          const j = await r.json().catch(() => ({ error: "The report couldn't be made." }));
+          if (r.ok && to !== "me") await audit(env, user, to === "all" ? "Sent the monthly report" : "Sent a test report to the channel", mkName(b.month || mkOf(Date.now())), "people");
+          return Response.json(j, { status: r.status });
+        }
+        if (b.op === "status") { const runs = JSON.parse((await env.USEC.get("reportRuns")) || "[]"); return Response.json({ latest: runs[0] ? JSON.parse((await env.USEC.get("reportRun:" + runs[0].id)) || "null") : null, sending: !!(await env.USEC.get("reportQueue")) }); }
+        return Response.json({ error: "Unknown request" }, { status: 400 });
       }
       if (path === "/api/deploy") { // live deployments: GET to poll, POST to act
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
@@ -1013,7 +1046,7 @@ export default {
 
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
-    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); return; } // the deployment VC check only
+    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
@@ -1023,6 +1056,7 @@ export default {
     await postGraphicsOnce(env).catch(() => {});
     await backfillAppsOnce(env).catch(() => {});
     await eventReminders(env).catch(() => {});
+    await reportReminder(env).catch(() => {});
     await deployRoleOnce(env).catch(() => {});
     await forumSync(env, "goi").catch(() => {});
     await forumSync(env, "bounty").catch(() => {});
@@ -2058,7 +2092,7 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
-const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "leave", "deployments", "deploydismiss", "deploysettings", "deploylogs", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
+const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "leave", "deployments", "deploydismiss", "deploysettings", "deploylogs", "reports", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
 const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
 const VIEWS = ["view:contracts", "view:intel", "view:clients", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
@@ -2151,7 +2185,7 @@ function buildLedgerEntry(b, user) {
   }
   const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
   const row = [name, type === "item" ? lines.length + (lines.length === 1 ? " itemized line" : " itemized lines") : "General report", type, today, dir === "out" ? -1 : 1, Math.round(total * 100) / 100, 0,
-    { party: t(b.party, 80), partyLabel: dir === "in" ? "Sold to" : "Bought from", notes: t(b.notes, 500), lines, by: user.name || "", mercs: [...new Set((Array.isArray(b.mercs) ? b.mercs : String(b.mercs || "").split(/[,\n]+/)).map((x) => t(x, 40)).filter(Boolean))].slice(0, 25) }];
+    { at: new Date().toISOString(), party: t(b.party, 80), partyLabel: dir === "in" ? "Sold to" : "Bought from", notes: t(b.notes, 500), lines, by: user.name || "", mercs: [...new Set((Array.isArray(b.mercs) ? b.mercs : String(b.mercs || "").split(/[,\n]+/)).map((x) => t(x, 40)).filter(Boolean))].slice(0, 25) }];
   return { row, delta };
 }
 
@@ -2690,7 +2724,7 @@ async function deployAct(env, user, perms, body, ctx) {
   const me = { uid: String(user.id), name: dt(user.name || "Member", 60) };
   const later = (p) => { if (ctx && ctx.waitUntil) ctx.waitUntil(Promise.resolve(p).catch(() => {})); };
   const list = await liveGet(env, "deployments", []);
-  const save = () => livePut(env, "deployments", list.slice(0, 60));
+  const save = () => livePut(env, "deployments", list.slice(0, 200));
   const cfg = await deployCfg(env);
   if (op.startsWith("flog")) return factionLogAct(env, user, perms, body, list, me);
   if (op === "start") {
@@ -3323,7 +3357,8 @@ async function verify(secret, token) {
 // ---------- Analytics: page views kept in a small SQLite database (a Durable Object), 120 days ----------
 // One row per page view. A "visit" starts when someone opens a page after 30 minutes away.
 export class Analytics {
-  constructor(state) {
+  constructor(state, env) {
+    this.env = env;
     this.sql = state.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS hits (ts INTEGER, day TEXT, hour INTEGER, path TEXT, page TEXT, visitor TEXT, uid TEXT, uname TEXT, rank TEXT, device TEXT, ref TEXT, newvisit INTEGER)`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS hits_ts ON hits (ts)`);
@@ -3332,6 +3367,11 @@ export class Analytics {
   }
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === "/report") { // monthly reports: drawn here, where there's CPU time for it
+      const b = await req.json().catch(() => ({})), row = this.sql.exec(`SELECT v FROM live WHERE k = 'deployments'`).toArray()[0];
+      let deploys = []; try { deploys = row ? JSON.parse(row.v) : []; } catch (e) {}
+      try { return await reportJob(this.env, this.sql, deploys, b); } catch (e) { return Response.json({ error: "The report couldn't be made: " + String(e && e.message || e).slice(0, 200) }, { status: 500 }); }
+    }
     if (url.pathname === "/live-get") { const r = this.sql.exec(`SELECT v FROM live WHERE k = ?`, url.searchParams.get("k") || "").toArray()[0]; return new Response(r ? r.v : ""); }
     if (url.pathname === "/live-put") { const b = await req.json(); this.sql.exec(`INSERT OR REPLACE INTO live (k, v) VALUES (?, ?)`, String(b.k), String(b.v)); return new Response("ok"); }
     if (url.pathname === "/hit") {

@@ -205,6 +205,8 @@ window.USEC_MAPIMG = (url) => { if (mapCache[url]) return mapCache[url]; mapCach
 window.USEC_DEPLOY = (body) => postJSON('/api/deploy', body, "Couldn't do that").then((j) => { const o = {}; if (j.deploy) { o.deploy = j.deploy; lastDeploy = JSON.stringify(j.deploy); } if (j.hub) o.hub = j.hub; comp.setState(o, true); return j; });
 window.USEC_EVUP = (dep, file) => fetch('/api/deploy-ev?dep=' + encodeURIComponent(dep) + '&name=' + encodeURIComponent(file.name || 'file'), { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || (r.status === 413 ? 'That file is too big (24 MB at most).' : "Couldn't upload it")); return j.file; }));
+window.USEC_REPORTS = (month) => fetch('/api/reports?month=' + encodeURIComponent(month || '')).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load the report"); return j; }));
+window.USEC_REPORTPOST = (body) => postJSON('/api/reports', body, "That didn't work");
 window.USEC_DEPLOYCFG = (body) => postJSON('/api/manage/deploycfg', body, "Couldn't save that").then((j) => { if (j.deploy) comp.setState({ deploy: j.deploy }, true); return j; });
 // Live deployments: every 4 seconds on the control panel (the shared map), every 30 seconds elsewhere for the banner
 let lastDeploy = '', lastPoll = 0;
@@ -331,7 +333,7 @@ const BOOT_AT = Date.now();
 const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage', 'unit', 'deploy'];
 const UNIT_TABS = ['announcements', 'events', 'activity', 'trainings', 'awards', 'leave'];
 const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'database', 'about']; // the public side: '/' is its home, the portal's home is /portal
-const MANAGE_TABS = ['members', 'records', 'promotions', 'deployments', 'announcements', 'events', 'activity', 'trainings', 'awards', 'leave', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
+const MANAGE_TABS = ['members', 'records', 'promotions', 'deployments', 'announcements', 'events', 'activity', 'reports', 'trainings', 'awards', 'leave', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
 const TAB_AREAS = { deployments: ['deploysettings'], promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
@@ -481,7 +483,8 @@ window.__boot(Component);
 open(f"{ROOT}/tools/site_test.html", "w").write(site(True))
 html = site(False)
 
-worker = open(f"{ROOT}/tools/worker_template.js").read()
+worker = open(f"{ROOT}/tools/worker_template.js").read() + open(f"{ROOT}/tools/report_template.js").read()
+worker = worker.replace("/*REPORT_ASSETS*/null", open(f"{ROOT}/tools/report_assets.json").read())
 worker = worker.replace("/*SITE_HTML*/null", json.dumps(html))
 import sys as _s; _s.path.insert(0, f"{ROOT}/tools"); from handbook_extra import EXTRA as _HB_EXTRA
 worker = worker.replace("/*HB_EXTRA*/null", json.dumps(_HB_EXTRA))
