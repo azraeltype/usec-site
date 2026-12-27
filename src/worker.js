@@ -274,6 +274,7 @@ export default {
       return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user), promotion: await unseenPromotion(env, user.id) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
+    if (path === "/forum-status" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("forumMove:v1")) || "{}"); return Response.json({ done: !!st.done, deleted: st.deleted || {}, cleared: st.cleared || {}, posts: st.posts || {}, error: st.error || "", postError: st.postError || "", at: st.at || null }, { headers: { "Cache-Control": "no-store" } }); }
     if (path.startsWith("/r/") && req.method === "GET") { // a monthly report, by its link: the page, its PNG and its PDF
       const m = path.match(/^\/r\/([a-z0-9]{16})(\.png|\.pdf)?$/); if (!m) return new Response("Not found", { status: 404 });
       if (m[2]) { const bin = await env.USEC.get("reportFile:" + m[1] + m[2], "arrayBuffer"); if (!bin) return new Response("Not found", { status: 404 });
@@ -1054,7 +1055,7 @@ export default {
 
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
-    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
+    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
@@ -1896,6 +1897,41 @@ async function forumSync(env, kind, budget) {
   st.done = list.every((it) => { const k = kind === "goi" ? groupKeyOf(it) : bountyKeyOf(it); const rec = st.items[k]; return rec && rec.hash === JSON.stringify(it) + (kind === "bounty" ? SITE_URL + "/contracts/" + contractSlugs(list)[list.indexOf(it)] : "") + "v2" && (kind !== "goi" || (comments[k] || []).every((c) => (st.comments[k] || {})[c.id])); }) && Object.keys(st.items).every((k) => keys.has(k));
   await save();
   return { posts: Object.keys(st.items).length, done: st.done, error: st.error || "" };
+}
+// One-time move (asked for on Dec 27, 2026): contracts go to forum 1572468720549498880 and intel groups to forum
+// 1571751796324700160. Every thread already in those two forums is deleted first, then everything is posted fresh.
+// Works in steps from the every-minute cron (Workers can only make ~45 requests at a time). Status: /forum-status
+const FORUM_MOVE = { bounty: "1572468720549498880", goi: "1571751796324700160" };
+async function forumMoveOnce(env) {
+  const st = JSON.parse((await env.USEC.get("forumMove:v1")) || "{}"); if (st.done || st.stuck) return st;
+  const lock = Number(await env.USEC.get("forumMoveLock")) || 0; if (Date.now() - lock < 50000) return st; await env.USEC.put("forumMoveLock", String(Date.now()));
+  if (!st.set) { const f = JSON.parse((await env.USEC.get("feeds")) || "{}"); Object.assign(f, FORUM_MOVE); await env.USEC.put("feeds", JSON.stringify(f)); Object.assign(st, { set: true, deleted: { bounty: 0, goi: 0 }, cleared: {}, started: new Date().toISOString() }); }
+  let calls = 0;
+  for (const kind of ["bounty", "goi"]) {
+    if (st.cleared[kind]) continue;
+    const ch = FORUM_MOVE[kind], ids = new Set();
+    const a = await discord(env, `/guilds/${GUILD_ID}/threads/active`); calls++;
+    if (a.ok) ((await a.json()).threads || []).filter((t) => t.parent_id === ch).forEach((t) => ids.add(t.id));
+    const b = await discord(env, `/channels/${ch}/threads/archived/public?limit=100`); calls++;
+    if (b.ok) ((await b.json()).threads || []).forEach((t) => ids.add(t.id));
+    else if (b.status !== 429) { st.error = "The bot can't read the threads in " + ch + " (" + b.status + "). It needs View Channel, Read Message History and Manage Threads there."; st.stuck = true; break; }
+    if (!ids.size && a.ok && b.ok) { st.cleared[kind] = true; await env.USEC.put("forum:" + kind, JSON.stringify({ items: {}, comments: {} })); continue; }
+    for (const id of ids) {
+      if (calls >= 38) break;
+      const r = await discord(env, `/channels/${id}`, { method: "DELETE" }); calls++;
+      if (r.ok || r.status === 404) st.deleted[kind]++;
+      else if (r.status === 429) break;
+      else { st.error = "The bot couldn't delete a thread in " + ch + " (" + r.status + "). Give it Manage Threads there."; st.stuck = true; break; }
+    }
+    break; // one forum per run
+  }
+  if (!st.stuck && st.cleared.bounty && st.cleared.goi) {
+    const x = await forumSync(env, "bounty", 6), y = await forumSync(env, "goi", 6);
+    st.posts = { bounty: x.posts || 0, goi: y.posts || 0 }; st.postError = [x.error, y.error].filter(Boolean).join(" · ");
+    if (x.done && y.done) { st.done = true; st.finished = new Date().toISOString(); }
+  }
+  st.at = new Date().toISOString(); await env.USEC.put("forumMove:v1", JSON.stringify(st)); await env.USEC.put("forumMoveLock", "0");
+  return st;
 }
 // Is this feed a forum? Then forumSync handles it instead of plain messages.
 async function isForum(env, kind) { const st = JSON.parse((await env.USEC.get("forum:" + kind)) || "{}"); const ch = (await getFeeds(env))[kind]; return !!ch && st.channel === ch && (st.type === 15 || st.type === 16); }
