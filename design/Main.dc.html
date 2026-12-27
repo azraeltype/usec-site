@@ -1047,7 +1047,7 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ utEv }}" hint-placeholder-val="{{ false }}">
-<sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><div class="u-bar"><button type="button" class="pb" style="padding: 0 20px" onClick="{{ evToggle }}"><svg class="ic" aria-hidden="true"><use href="#ic-map"/></svg>Schedule an event</button></div></sc-if>
+<sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><div class="u-bar"><button type="button" class="pb" style="padding: 0 20px" onClick="{{ evToggle }}"><svg class="ic" aria-hidden="true"><use href="#ic-events"/></svg>Schedule an event</button></div></sc-if>
 <sc-if value="{{ evOpen }}" hint-placeholder-val="{{ false }}"><form class="ccard u-form" onSubmit="{{ evSave }}">
 <h2 class="u-fh">{{ evFormTitle }}</h2>
 <label class="lb" style="flex: 2 1 260px">Name<input class="f" name="title" required maxlength="80" value="{{ evF.title }}" placeholder="e.g. Convoy escort training"></label>
@@ -1058,7 +1058,7 @@ Continue with Discord
 <label class="u-check"><input type="checkbox" name="ping" checked="{{ evPingChecked }}"> Ping @United Security Mercenary in Discord (and an hour before it starts)</label>
 <div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Save</button><button type="button" class="gb" onClick="{{ evToggle }}">Cancel</button></div>
 </form></sc-if>
-<sc-if value="{{ evNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-map"/></svg><p>Nothing scheduled yet.</p><sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb" onClick="{{ evToggle }}">Schedule one</button></sc-if></div></sc-if>
+<sc-if value="{{ evNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-events"/></svg><p>Nothing scheduled yet.</p><sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb" onClick="{{ evToggle }}">Schedule one</button></sc-if></div></sc-if>
 <div class="u-list"><sc-for list="{{ evUp }}" as="e" hint-placeholder-count="3"><article class="ccard u-ev">
 <div class="u-date" aria-hidden="true"><span>{{ e.mon }}</span><b>{{ e.day }}</b></div>
 <div style="min-width: 0; flex: 1 1 260px">
@@ -1084,7 +1084,7 @@ Continue with Discord
 <sc-if value="{{ hasOnDuty }}" hint-placeholder-val="{{ true }}"><p class="u-k" style="margin-top: 18px">On shift now</p><div class="u-chips"><sc-for list="{{ onDuty }}" as="d" hint-placeholder-count="2"><span class="u-chip"><i class="u-dot"></i>{{ d.name }} · {{ d.since }}</span></sc-for></div></sc-if></section>
 </div>
 <h2 class="u-h2">Top this week</h2>
-<sc-if value="{{ boardNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-target"/></svg><p>No shifts in the last 7 days. Be the first.</p></div></sc-if>
+<sc-if value="{{ boardNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-activity"/></svg><p>No shifts in the last 7 days. Be the first.</p></div></sc-if>
 <div class="ccard" style="padding: 8px 22px"><sc-for list="{{ board }}" as="b" hint-placeholder-count="4"><div class="u-row"><span class="u-n">{{ b.n }}</span><span style="flex: 0 1 180px; min-width: 0; font-weight: 600; overflow-wrap: anywhere">{{ b.name }}</span><span class="u-barw"><span class="u-barf" style="{{ b.bar }}"></span></span><b style="flex: none; width: 52px; text-align: right">{{ b.h }}</b></div></sc-for></div>
 <sc-if value="{{ canAct }}" hint-placeholder-val="{{ true }}">
 <div class="u-grid2" style="margin-top: 32px">
@@ -1105,7 +1105,7 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ utTr }}" hint-placeholder-val="{{ false }}">
-<sc-if value="{{ trNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-handbook"/></svg><p>No trainings set up yet.</p></div></sc-if>
+<sc-if value="{{ trNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-training"/></svg><p>No trainings set up yet.</p></div></sc-if>
 <div class="u-cards"><sc-for list="{{ trRows }}" as="t" hint-placeholder-count="3"><article class="ccard u-tr" data-mine="{{ t.mine }}">
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><sc-if value="{{ t.hasRank }}" hint-placeholder-val="{{ true }}"><span class="u-kind">{{ t.rankLabel }}</span></sc-if><sc-if value="{{ t.mine }}" hint-placeholder-val="{{ false }}"><span class="u-pass">✓ You passed</span></sc-if></div>
 <h2 style="margin: 0; font-size: 19px; font-weight: 700">{{ t.name }}</h2>
@@ -1127,7 +1127,7 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ utAw }}" hint-placeholder-val="{{ false }}">
-<sc-if value="{{ awNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-star"/></svg><p>No awards created yet.</p></div></sc-if>
+<sc-if value="{{ awNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-award"/></svg><p>No awards created yet.</p></div></sc-if>
 <div class="u-cards"><sc-for list="{{ awRows }}" as="a" hint-placeholder-count="3"><article class="ccard u-aw"><span class="u-glyph" aria-hidden="true">{{ a.glyph }}</span><div style="min-width: 0; flex: 1"><h2 style="margin: 0; font-size: 18px; font-weight: 700">{{ a.name }}</h2><sc-if value="{{ a.hasDesc }}" hint-placeholder-val="{{ true }}"><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">{{ a.desc }}</p></sc-if><p style="margin: 8px 0 0; font-size: 13px; font-weight: 600">{{ a.givenN }}</p></div><sc-if value="{{ canAw }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb u-sm" onClick="{{ a.remove }}" aria-label="{{ a.lRemove }}">Remove</button></sc-if></article></sc-for></div>
 <h2 class="u-h2">Recently awarded</h2>
 <sc-if value="{{ givenNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><p>No one has been awarded yet.</p></div></sc-if>
@@ -1172,11 +1172,11 @@ Continue with Discord
 <sc-if value="{{ pDeploy }}" hint-placeholder-val="{{ false }}">
 <h1 style="margin: 0 0 12px; font-family: Korataki, Michroma, sans-serif; font-weight: 400; font-size: clamp(32px, 4.5vw, 48px); line-height: 1.2">Deployments</h1>
 <p style="margin: 0 0 28px; max-width: 600px; color: var(--muted); font-size: 18px">Join a live deployment to start your shift and get the On Deployment role. Its leads run the briefing, the map and the money.</p>
-<sc-if value="{{ depLogsTab }}" hint-placeholder-val="{{ true }}"><div class="u-seg" style="margin: -8px 0 28px" role="group" aria-label="Deployments section"><sc-for list="{{ depViews }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div></sc-if>
+<sc-if value="{{ depLogsTab }}" hint-placeholder-val="{{ true }}"><div class="u-seg" style="margin: -8px 0 28px" role="group" aria-label="Deployments section"><sc-for list="{{ depViews }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ t.go }}" style="{{ t.style }}; display: inline-flex; align-items: center; gap: 8px"><svg class="ic" aria-hidden="true" style="width: 18px; height: 18px"><use href="{{ t.icon }}"/></svg>{{ t.label }}</button></sc-for></div></sc-if>
 <sc-if value="{{ depViewLogs }}" hint-placeholder-val="{{ false }}">
 <p style="margin: -12px 0 20px; max-width: 640px; color: var(--muted)">Arrest, attack and deal logs from every deployment, private to deployment leads and people with the Deployment logs permission. Open a deployment to get its text, paste it into /log in #faction-logs, and mark each one as submitted.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px"><div class="u-seg" role="group" aria-label="Show"><sc-for list="{{ dlFilters }}" as="x" hint-placeholder-count="3"><button type="button" onClick="{{ x.go }}" style="{{ x.style }}">{{ x.label }}</button></sc-for></div><div class="u-seg" role="group" aria-label="Kind"><sc-for list="{{ dlKinds }}" as="x" hint-placeholder-count="4"><button type="button" onClick="{{ x.go }}" style="{{ x.style }}">{{ x.label }}</button></sc-for></div></div>
-<sc-if value="{{ dlNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-attach"/></svg><p>{{ dlNoneText }}</p></div></sc-if>
+<sc-if value="{{ dlNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-logs"/></svg><p>{{ dlNoneText }}</p></div></sc-if>
 <sc-for list="{{ dlGroups }}" as="g" hint-placeholder-count="2"><section class="ccard" style="margin-bottom: 14px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px"><span style="flex: 1; min-width: 0"><b style="font-size: 18px; overflow-wrap: anywhere">{{ g.title }}</b><span style="display: block; color: var(--muted); font-size: 13px">{{ g.meta }}</span></span><button type="button" class="pb u-sm" onClick="{{ g.open }}" aria-label="{{ g.lOpen }}">Get the text</button></div>
 <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="2"><div class="u-row"><span style="flex: 1; min-width: 0"><span class="u-kind">{{ r.kind }}</span> <span style="overflow-wrap: anywhere">{{ r.summary }}</span><span style="display: block; color: var(--muted); font-size: 12px">{{ r.meta }}</span></span><span class="flog-st" data-done="{{ r.doneAttr }}">{{ r.status }}</span><button type="button" class="gb u-sm" onClick="{{ r.edit }}" aria-label="{{ r.lEdit }}">Edit</button></div></sc-for></section></sc-for>
 </sc-if>
@@ -1184,7 +1184,7 @@ Continue with Discord
 <sc-if value="{{ depSuspended }}" hint-placeholder-val="{{ false }}"><div role="alert" class="ccard" style="margin-bottom: 16px; border-color: rgba(220,38,38,.45)"><b>You're suspended from deployments.</b> <span style="color: var(--muted)">Talk to Command to have it lifted.</span></div></sc-if>
 <sc-if value="{{ depMulti }}" hint-placeholder-val="{{ false }}"><div class="u-seg" style="margin-bottom: 16px" role="group" aria-label="Live deployments"><sc-for list="{{ depTabs }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ t.go }}" style="{{ t.style }}">{{ t.label }}</button></sc-for></div></sc-if>
 <sc-if value="{{ depNone }}" hint-placeholder-val="{{ true }}">
-<div class="u-empty" style="margin-bottom: 24px"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg><p>No deployment is running right now.</p><a class="gb" href="{{ depVc }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; text-decoration: none">Deployment VC ↗</a></div>
+<div class="u-empty" style="margin-bottom: 24px"><svg class="ic" aria-hidden="true"><use href="#ic-deployment"/></svg><p>No deployment is running right now.</p><a class="gb" href="{{ depVc }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; text-decoration: none">Deployment VC ↗</a></div>
 <sc-if value="{{ canDep }}" hint-placeholder-val="{{ true }}"><form class="ccard u-form" onSubmit="{{ depStart }}"><h2 class="u-fh">Start a deployment</h2><p style="flex: 1 1 100%; margin: -6px 0 0; color: var(--muted); font-size: 14px">A banner goes up on every page of the portal so people can join. Joining starts their shift, and leaving or ending the deployment stops it.</p>
 <label class="lb" style="flex: 2 1 260px">Name<input class="f" name="title" required maxlength="80" placeholder="e.g. Convoy escort to Springfield"></label>
 <label class="lb" style="flex: 1 1 200px">Where<input class="f" name="where" maxlength="80" placeholder="Optional"></label>
@@ -1682,7 +1682,7 @@ Continue with Discord
 </article></sc-for></div>
 </sc-if>
 <sc-if value="{{ mUEv }}" hint-placeholder-val="{{ false }}">
-<sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><div class="u-bar"><button type="button" class="pb" style="padding: 0 20px" onClick="{{ evToggle }}"><svg class="ic" aria-hidden="true"><use href="#ic-map"/></svg>Schedule an event</button></div></sc-if>
+<sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><div class="u-bar"><button type="button" class="pb" style="padding: 0 20px" onClick="{{ evToggle }}"><svg class="ic" aria-hidden="true"><use href="#ic-events"/></svg>Schedule an event</button></div></sc-if>
 <sc-if value="{{ evOpen }}" hint-placeholder-val="{{ false }}"><form class="ccard u-form" onSubmit="{{ evSave }}">
 <h2 class="u-fh">{{ evFormTitle }}</h2>
 <label class="lb" style="flex: 2 1 260px">Name<input class="f" name="title" required maxlength="80" value="{{ evF.title }}" placeholder="e.g. Convoy escort training"></label>
@@ -1693,7 +1693,7 @@ Continue with Discord
 <label class="u-check"><input type="checkbox" name="ping" checked="{{ evPingChecked }}"> Ping @United Security Mercenary in Discord (and an hour before it starts)</label>
 <div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Save</button><button type="button" class="gb" onClick="{{ evToggle }}">Cancel</button></div>
 </form></sc-if>
-<sc-if value="{{ evNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-map"/></svg><p>Nothing scheduled yet.</p><sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb" onClick="{{ evToggle }}">Schedule one</button></sc-if></div></sc-if>
+<sc-if value="{{ evNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-events"/></svg><p>Nothing scheduled yet.</p><sc-if value="{{ canEv }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb" onClick="{{ evToggle }}">Schedule one</button></sc-if></div></sc-if>
 <div class="u-list"><sc-for list="{{ evUp }}" as="e" hint-placeholder-count="3"><article class="ccard u-ev">
 <div class="u-date" aria-hidden="true"><span>{{ e.mon }}</span><b>{{ e.day }}</b></div>
 <div style="min-width: 0; flex: 1 1 260px">
@@ -1718,7 +1718,7 @@ Continue with Discord
 <sc-if value="{{ hasOnDuty }}" hint-placeholder-val="{{ true }}"><p class="u-k" style="margin-top: 18px">On shift now</p><div class="u-chips"><sc-for list="{{ onDuty }}" as="d" hint-placeholder-count="2"><span class="u-chip"><i class="u-dot"></i>{{ d.name }} · {{ d.since }}</span></sc-for></div></sc-if></section>
 </div>
 <h2 class="u-h2">Top this week</h2>
-<sc-if value="{{ boardNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-target"/></svg><p>No shifts in the last 7 days. Be the first.</p></div></sc-if>
+<sc-if value="{{ boardNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-activity"/></svg><p>No shifts in the last 7 days. Be the first.</p></div></sc-if>
 <div class="ccard" style="padding: 8px 22px"><sc-for list="{{ board }}" as="b" hint-placeholder-count="4"><div class="u-row"><span class="u-n">{{ b.n }}</span><span style="flex: 0 1 180px; min-width: 0; font-weight: 600; overflow-wrap: anywhere">{{ b.name }}</span><span class="u-barw"><span class="u-barf" style="{{ b.bar }}"></span></span><b style="flex: none; width: 52px; text-align: right">{{ b.h }}</b></div></sc-for></div>
 <sc-if value="{{ canAct }}" hint-placeholder-val="{{ true }}">
 <div class="u-grid2" style="margin-top: 32px">
@@ -1738,7 +1738,7 @@ Continue with Discord
 </sc-if>
 </sc-if>
 <sc-if value="{{ mUTr }}" hint-placeholder-val="{{ false }}">
-<sc-if value="{{ trNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-handbook"/></svg><p>No trainings set up yet.</p></div></sc-if>
+<sc-if value="{{ trNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-training"/></svg><p>No trainings set up yet.</p></div></sc-if>
 <div class="u-cards"><sc-for list="{{ trRows }}" as="t" hint-placeholder-count="3"><article class="ccard u-tr" data-mine="{{ t.mine }}">
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><sc-if value="{{ t.hasRank }}" hint-placeholder-val="{{ true }}"><span class="u-kind">{{ t.rankLabel }}</span></sc-if><sc-if value="{{ t.mine }}" hint-placeholder-val="{{ false }}"><span class="u-pass">✓ You passed</span></sc-if></div>
 <h2 style="margin: 0; font-size: 19px; font-weight: 700">{{ t.name }}</h2>
@@ -1759,7 +1759,7 @@ Continue with Discord
 </div></sc-if>
 </sc-if>
 <sc-if value="{{ mUAw }}" hint-placeholder-val="{{ false }}">
-<sc-if value="{{ awNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-star"/></svg><p>No awards created yet.</p></div></sc-if>
+<sc-if value="{{ awNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><svg class="ic" aria-hidden="true"><use href="#ic-award"/></svg><p>No awards created yet.</p></div></sc-if>
 <div class="u-cards"><sc-for list="{{ awRows }}" as="a" hint-placeholder-count="3"><article class="ccard u-aw"><span class="u-glyph" aria-hidden="true">{{ a.glyph }}</span><div style="min-width: 0; flex: 1"><h2 style="margin: 0; font-size: 18px; font-weight: 700">{{ a.name }}</h2><sc-if value="{{ a.hasDesc }}" hint-placeholder-val="{{ true }}"><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">{{ a.desc }}</p></sc-if><p style="margin: 8px 0 0; font-size: 13px; font-weight: 600">{{ a.givenN }}</p></div><sc-if value="{{ canAw }}" hint-placeholder-val="{{ true }}"><button type="button" class="gb u-sm" onClick="{{ a.remove }}" aria-label="{{ a.lRemove }}">Remove</button></sc-if></article></sc-for></div>
 <h2 class="u-h2">Recently awarded</h2>
 <sc-if value="{{ givenNone }}" hint-placeholder-val="{{ false }}"><div class="u-empty"><p>No one has been awarded yet.</p></div></sc-if>
@@ -2620,7 +2620,7 @@ class Component extends DCLogic {
     const anyManage = isAdmin || MANAGE_AREAS.some((a) => (s.perms || []).includes(a));
     const canPage = (id) => (id === 'unit' || id === 'deploy' ? !(s.me && s.me.guest) : id === 'manage' ? anyManage : ['contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook'].includes(id) ? has('view:' + id) : true);
     const pages = [['home', 'Home'], ['deploy', 'Deployments'], ['unit', 'Unit'], ['contracts', 'Contracts'], ['intel', 'Intel'], ['clients', 'USEC Priority'], ['treasury', 'Treasury'], ['inventory', 'Inventory'], ['handbook', 'Handbook'], ['roster', 'Roster'], ['manage', 'Manage']];
-    const nav = pages.filter(([id]) => canPage(id)).map(([id, label]) => ({ label, icon: '#ic-' + ({ home: 'hq', deploy: 'shield', unit: 'announce', contracts: 'bounty', intel: 'intel', clients: 'star', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', roster: 'operator', manage: 'settings' })[id], current: s.page === id ? 'page' : 'false', go: set({ page: id, menu: false, grpSlug: null, bSlug: null }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
+    const nav = pages.filter(([id]) => canPage(id)).map(([id, label]) => ({ label, icon: '#ic-' + ({ home: 'hq', deploy: 'deployment', unit: 'announce', contracts: 'bounty', intel: 'intel', clients: 'star', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', roster: 'operator', manage: 'settings' })[id], current: s.page === id ? 'page' : 'false', go: set({ page: id, menu: false, grpSlug: null, bSlug: null }), style: 'min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; font: 500 15px Inter, sans-serif; cursor: pointer; white-space: nowrap; ' + (s.page === id ? 'background: var(--soft); color: var(--text); font-weight: 600' : 'background: transparent; color: var(--muted)') }));
 
     const RID = {'Trips410': 1968140994,'noniesB2': 3350552663,'fishyw1mpy': 10995151637,'TheNathan444': 189721697,'Arxnel': 319974681,'karuma1471': 331631614,'grumpy_cat563': 1885692225};
     const SL = { online: 'Online', ingame: 'In game', offline: 'Offline' };
@@ -2917,7 +2917,7 @@ class Component extends DCLogic {
     const fullAdmin = s.admin !== false;
     const canArea = (k) => fullAdmin || (k !== 'permissions' && (s.perms || []).includes(k));
     const canTab = (k) => k === 'deployments' ? canArea('deploysettings') : k === 'promotions' ? canArea('promotions') || canArea('promosettings') : k === 'guests' ? canArea('applications') : k === 'priority' ? canArea('clients') : canArea(k);
-    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ deployments: 'shield', announcements: 'announce', events: 'map', activity: 'target', trainings: 'handbook', awards: 'star', leave: 'ticket', analytics: 'target', audit: 'search', members: 'operator', records: 'handbook', promotions: 'promote', applications: 'verified', guests: 'search', priority: 'star', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : k === 'applications' && apWaitN ? ' (' + apWaitN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: (k === 'requests' && pendingN > 0) || (k === 'applications' && apWaitN > 0), badge: String(k === 'applications' ? apWaitN : pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
+    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ deployments: 'deployment', announcements: 'announce', events: 'events', activity: 'activity', trainings: 'training', awards: 'award', leave: 'leave', analytics: 'target', audit: 'search', members: 'operator', records: 'handbook', promotions: 'promote', applications: 'verified', guests: 'search', priority: 'star', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : k === 'applications' && apWaitN ? ' (' + apWaitN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: (k === 'requests' && pendingN > 0) || (k === 'applications' && apWaitN > 0), badge: String(k === 'applications' ? apWaitN : pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
     const curTab = MGROUPS.flatMap(([g, items]) => items.map((x) => [g, ...x])).find((x) => x[1] === s.mt) || ['People', 'members', 'Members & ranks', ''];
     const mmCompute = (rows) => {
         const q = String(s.mmQ || '').trim().toLowerCase(), rk = s.mmRank || 'all', lk = s.mmLink || 'all';
@@ -3414,7 +3414,7 @@ class Component extends DCLogic {
     const styleName = eShape === 'none' ? eCol : eCol + '-' + eShape;
     const savePng = (k) => () => { if (typeof document === 'undefined') return; const file = 'usec-' + k + '-' + styleName + '.png';
       toPng(badgeSvg(k, 256), 256).then((url) => { const a = document.createElement('a'); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove(); say('Downloaded ' + file); }).catch(() => say("Couldn't make the PNG")); };
-    const ICON_GROUPS = [['Status', ['verified', 'approve', 'deny', 'help', 'star']], ['People', ['operator', 'promote', 'announce', 'shield']], ['Operations', ['bounty', 'target', 'intel', 'search', 'threat', 'ticket']], ['Places', ['territory', 'map', 'hq']], ['Money and items', ['treasury', 'inventory']], ['Site', ['handbook', 'comment', 'image', 'link', 'attach', 'settings', 'arrow']]];
+    const ICON_GROUPS = [['Status', ['verified', 'approve', 'deny', 'help', 'star']], ['People', ['operator', 'promote', 'announce', 'shield']], ['Operations', ['bounty', 'target', 'intel', 'search', 'threat', 'ticket']], ['Unit and deployments', ['deployment', 'logs', 'events', 'training', 'award', 'leave', 'activity']], ['Places', ['territory', 'map', 'hq']], ['Money and items', ['treasury', 'inventory']], ['Site', ['handbook', 'comment', 'image', 'link', 'attach', 'settings', 'arrow']]];
     const groupOf = (k) => (ICON_GROUPS.find(([, ks]) => ks.includes(k)) || ['Site'])[0];
     const iGroup = s.iGroup || 'all', iSort = s.iSort || 'group', iq = String(s.iQ || '').toLowerCase().trim();
     const iconKeys = Object.keys(ICON_SET).filter((k) => (iGroup === 'all' || groupOf(k) === iGroup) && (!iq || (k + ' ' + ICON_SET[k][0] + ' ' + ICON_SET[k][1] + ' ' + groupOf(k)).toLowerCase().includes(iq)))
@@ -3475,7 +3475,7 @@ class Component extends DCLogic {
 
     // ---------- Manage → Site settings: Discord feed channels; Manage → Audit log ----------
     const LIVEF = typeof window !== 'undefined' && !!window.USEC_LIVE;
-    const FEEDS = [['deployments', 'Deployments', 'When a deployment starts and ends. Leave it empty to use the deployments channel (1386976942497992729)', 'shield'], ['announcements', 'Announcements', 'Announcements and awards posted from the Unit page, when you choose to post them', 'announce'], ['events', 'Events', 'New events, and a reminder an hour before each one starts', 'map'], ['priority', 'USEC Priority', 'New contract and deal requests from members. Help requests always go to the help channel', 'star'], ['transactions', 'Transactions', 'Every income and outcome logged on the Treasury page', 'treasury'], ['goi', 'GOI feed', 'New groups of interest, and changes to threat or activity', 'intel'], ['bounty', 'Bounty feed', 'New contracts, and contracts marked completed', 'bounty'], ['audit', 'Website audit', 'Every change made on the site', 'search']];
+    const FEEDS = [['deployments', 'Deployments', 'When a deployment starts and ends. Leave it empty to use the deployments channel (1386976942497992729)', 'deployment'], ['announcements', 'Announcements', 'Announcements and awards posted from the Unit page, when you choose to post them', 'announce'], ['events', 'Events', 'New events, and a reminder an hour before each one starts', 'events'], ['priority', 'USEC Priority', 'New contract and deal requests from members. Help requests always go to the help channel', 'star'], ['transactions', 'Transactions', 'Every income and outcome logged on the Treasury page', 'treasury'], ['goi', 'GOI feed', 'New groups of interest, and changes to threat or activity', 'intel'], ['bounty', 'Bounty feed', 'New contracts, and contracts marked completed', 'bounty'], ['audit', 'Website audit', 'Every change made on the site', 'search']];
     if (LIVEF && s.page === 'manage' && s.mt === 'settings' && canArea('settings') && !s.feedSetup && !this._feedAsked && window.USEC_FEEDSETUP) {
       this._feedAsked = true;
       window.USEC_FEEDSETUP().then((r) => this.setState({ feedSetup: r }, true)).catch(() => this.setState({ feedSetup: { failed: true, channels: [], config: {}, errors: {} } }, true));
@@ -3706,6 +3706,7 @@ class Component extends DCLogic {
         has('log') && has('view:treasury') && { icon: 'treasury', label: 'Log a bank entry', cls: 'gb', go: go({ page: 'treasury', logOpen: true }) },
         canPage('contracts') && { icon: 'target', label: 'Contracts', cls: 'gb', go: go({ page: 'contracts' }) },
         canPage('handbook') && { icon: 'handbook', label: 'Handbook', cls: 'gb', go: go({ page: 'handbook' }) },
+        canPage('deploy') && { icon: 'deployment', label: 'Deployments', cls: 'gb', go: go({ page: 'deploy' }) },
         { icon: 'operator', label: 'Roster', cls: 'gb', go: go({ page: 'roster' }) },
       ].filter(Boolean),
     };
@@ -4363,7 +4364,7 @@ class Component extends DCLogic {
       const conf = (q) => typeof window === 'undefined' || !window.confirm || window.confirm(q);
       const tabStyle = (on) => chip(on) + '; display: inline-flex; align-items: center; gap: 8px; text-transform: none';
       const pillS = (tone) => 'display: inline-flex; align-items: center; min-height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; ' + ({ ok: 'background: rgba(22,163,74,.14); color: var(--ok, #15803d)', warn: 'background: rgba(217,119,6,.16); color: var(--warn, #b45309)', bad: 'background: rgba(220,38,38,.14); color: var(--bad, #b91c1c)', x: 'background: var(--soft); color: var(--text2, var(--muted))' })[tone || 'x'];
-      const TABS = [['announcements', 'Announcements', 'announce'], ['events', 'Events', 'map'], ['activity', 'Activity', 'target'], ['trainings', 'Trainings', 'handbook'], ['awards', 'Awards', 'star'], ['leave', 'Leave', 'ticket']];
+      const TABS = [['announcements', 'Announcements', 'announce'], ['events', 'Events', 'events'], ['activity', 'Activity', 'activity'], ['trainings', 'Trainings', 'training'], ['awards', 'Awards', 'award'], ['leave', 'Leave', 'leave']];
       const o = {
         pUnit: s.page === 'unit', utTabs: TABS.map(([k, label, icon]) => ({ label, icon: '#ic-' + icon, on: ut === k ? 'page' : 'false', style: tabStyle(ut === k), go: () => this.setState({ ut: k }) })),
         utAnn: ut === 'announcements', utEv: ut === 'events', utAct: ut === 'activity', utTr: ut === 'trainings', utAw: ut === 'awards', utLv: ut === 'leave',
@@ -4649,7 +4650,7 @@ class Component extends DCLogic {
       const num = (v) => Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')) || 0;
       Object.assign(o, {
         depViewLive: s.depView !== 'logs', depViewLogs: s.depView === 'logs' && canLogsPage, depLogsTab: canLogsPage, depLogsCount: String(LOGS.filter((l) => !l.submitted).length), depLogsHasWaiting: LOGS.some((l) => !l.submitted),
-        depViews: [['live', 'Deployments'], ['logs', 'Deployment logs']].map(([k, label]) => ({ label, style: chip((s.depView === 'logs' ? 'logs' : 'live') === k) + '; text-transform: none', go: () => this.setState({ depView: k }) })),
+        depViews: [['live', 'Deployments', 'deployment'], ['logs', 'Deployment logs', 'logs']].map(([k, label, ic]) => ({ label, icon: '#ic-' + ic, style: chip((s.depView === 'logs' ? 'logs' : 'live') === k) + '; text-transform: none', go: () => this.setState({ depView: k }) })),
       });
       if (cur) { const mine = LOGS.filter((l) => l.dep === cur.id), amL = isDepLeadC(cur);
         Object.assign(o, { depFlogShow: amL || !!DEP.canLogs, depFlogs: mine.map(rowOf), depNoFlogs: !mine.length, depFlogsAny: mine.length > 0,
