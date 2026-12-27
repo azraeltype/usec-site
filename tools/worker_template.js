@@ -966,7 +966,7 @@ export default {
     }
     if (path === "/dividers") { // gives everyone on the roster the server's existing divider roles; never makes new roles
       const last = Number(await env.USEC.get("dividersAt")) || 0;
-      if (Date.now() - last > 120000) { await env.USEC.put("dividersAt", String(Date.now())); const r = await syncDividers(env).catch((e) => ({ changed: 0, error: String(e).slice(0, 120) })); await env.USEC.put("dividersLast", JSON.stringify({ ...r, at: new Date().toISOString() })); }
+      if (Date.now() - last > 30000) { await env.USEC.put("dividersAt", String(Date.now())); const r = await syncDividers(env).catch((e) => ({ changed: 0, error: String(e).slice(0, 120) })); await env.USEC.put("dividersLast", JSON.stringify({ ...r, at: new Date().toISOString() })); }
       const sorted = await guildRoles(env), cfg = await getPromoConfig(env);
       return Response.json({ on: cfg.dividers !== false, found: (sorted || []).filter((x) => isDividerName(x.name)).map((x) => x.name), last: JSON.parse((await env.USEC.get("dividersLast")) || "{}"), order: (sorted || []).map((x) => x.name) });
     }
@@ -2981,9 +2981,12 @@ const isDividerName = (n) => { // the server's dividers are names of invisible c
   const t = String(n).replace(/(\s+copy)+\s*$/i, "");
   return (/^[\s\u3164\u2800\u200b\u3000\u115f\u1160\uffa0]+$/.test(t) && /[\u3164\u2800\u115f\u1160\uffa0]/.test(t)) || (t.match(/[─━═▬―]/g) || []).length >= 4;
 };
-function dividerPlan(sorted, have) { // sorted: roles top first. Returns the dividers they should have, and every divider
+function dividerPlan(sorted, have) { // a divider only goes between two groups of roles the person has: never at the top or bottom, one per gap
   const idx = new Map(sorted.map((r, i) => [r.id, i])), all = sorted.filter((r) => isDividerName(r.name) && (r.permissions === undefined || r.permissions === "0")).map((r) => r.id), want = new Set(); // blank roles only: no permissions at all
-  for (const id of have) { if (all.includes(id) || !idx.has(id)) continue; for (let j = idx.get(id) - 1; j >= 0; j--) if (all.includes(sorted[j].id)) { want.add(sorted[j].id); break; } }
+  const mine = have.filter((id) => !all.includes(id) && idx.has(id)).map((id) => idx.get(id)).sort((a, b) => a - b);
+  for (let k = 1; k < mine.length; k++) {
+    for (let j = mine[k] - 1; j > mine[k - 1]; j--) if (all.includes(sorted[j].id)) { want.add(sorted[j].id); break; } // the divider just above the lower group
+  }
   return { want, all };
 }
 const ADMIN_BIT = 8n;
@@ -2997,7 +3000,7 @@ async function withDividers(env, roles, cfg, sorted) { // roles after a USEC cha
   if (cfg && cfg.dividers === false) return roles;
   sorted = sorted || (await guildRoles(env)); if (!sorted) return roles;
   const { want, all } = dividerPlan(sorted, roles);
-  return [...new Set(roles.concat([...want]))]; // only adds dividers; never takes one away
+  return [...new Set(roles.filter((id) => !all.includes(id)).concat([...want]))]; // blank dividers that separate nothing come off
 }
 async function guildRoles(env) {
   const r = await discord(env, `/guilds/${GUILD_ID}/roles`);
