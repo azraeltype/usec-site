@@ -73,6 +73,21 @@ ICONS = {
         f'<path d="M5 3.5h14c1.4 0 2.5 1.1 2.5 2.5v8.5c0 1.4-1.1 2.5-2.5 2.5h-6.8L7 21.1c-.5.4-1.2 0-1.2-.6V17H5c-1.4 0-2.5-1.1-2.5-2.5V6c0-1.4 1.1-2.5 2.5-2.5Z"/>'),
     "image": ("Image", "Pictures and assets",
         '<path fill-rule="evenodd" d="M5 3h14a2.5 2.5 0 0 1 2.5 2.5v13A2.5 2.5 0 0 1 19 21H5a2.5 2.5 0 0 1-2.5-2.5v-13A2.5 2.5 0 0 1 5 3Zm3.5 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 18.5h14l-4.6-6.3c-.4-.5-1.1-.5-1.5 0l-2.8 3.8-1.6-1.9c-.4-.5-1.1-.4-1.5 0L5 18.5Z"/>'),
+    # added Dec 26: pages that had no icon of their own
+    "deployment": ("Deployment", "Deployments, live operations",
+        f'<rect x="3.6" y="2" width="2.4" height="19.6" rx="1.2"/><path fill-rule="evenodd" d="M7.6 3.2h11.9c.7 0 1.1.8.7 1.4L17.6 8.6l2.6 4c.4.6 0 1.4-.7 1.4H7.6V3.2ZM10.2 11.4 9 10.2l3.8-3.8 3.8 3.8-1.2 1.2-2.6-2.6Z"/><path {A} d="M1.6 22c.9-1.9 2.6-3 4.2-3s3.3 1.1 4.2 3H1.6Z"/>'),
+    "logs": ("Logs", "Deployment logs, records to submit",
+        f'<path fill-rule="evenodd" d="M6.2 4.4h11.6c1.2 0 2.2 1 2.2 2.2v13.6c0 1.2-1 2.2-2.2 2.2H6.2C5 22.4 4 21.4 4 20.2V6.6c0-1.2 1-2.2 2.2-2.2Zm1.6 5.2v2h8.4v-2H7.8Zm0 4v2h8.4v-2H7.8Zm0 4v2h5.2v-2H7.8Z"/><path {A} d="M9.2 2h5.6c.7 0 1.2.5 1.2 1.2v3.2H8V3.2C8 2.5 8.5 2 9.2 2Z"/>'),
+    "events": ("Events", "Events calendar and RSVPs",
+        f'<path fill-rule="evenodd" d="M5.2 4.4h13.6c1.2 0 2.2 1 2.2 2.2v13.6c0 1.2-1 2.2-2.2 2.2H5.2C4 22.4 3 21.4 3 20.2V6.6c0-1.2 1-2.2 2.2-2.2Zm.2 5.4v10.2h13.2V9.8H5.4Z"/><rect x="6.6" y="1.6" width="2.4" height="5" rx="1.2"/><rect x="15" y="1.6" width="2.4" height="5" rx="1.2"/><path {A} d="M7.2 11.8h3v3h-3zM13.8 11.8h3v3h-3zM7.2 16h3v3h-3z"/><path d="M13.8 16h3v3h-3z"/>'),
+    "training": ("Training", "Trainings and certifications",
+        f'<path d="M12 3.2 22.6 8.6 12 14 1.4 8.6 12 3.2Z"/><path {A} d="M5.6 11.6v4.2c0 2 2.9 3.8 6.4 3.8s6.4-1.8 6.4-3.8v-4.2L12 14.9l-6.4-3.3Z"/><path d="M20.2 9.4v6.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="20.2" cy="17.2" r="1.7"/>'),
+    "award": ("Award", "Awards and medals",
+        f'<path {A} d="M6.2 1.8h4.2l3.2 7.4H9.4L6.2 1.8Z"/><path d="M17.8 1.8h-4.2l-3.2 7.4h4.2l3.2-7.4Z"/><path fill-rule="evenodd" d="M12 8.6a6.8 6.8 0 1 0 0 13.6 6.8 6.8 0 0 0 0-13.6Z{star_points(12, 15.4, 3.9, 1.7, 5)}"/>'),
+    "leave": ("Leave", "Leave of absence, time away",
+        f'<path {A} d="M8.6 7V4.6c0-1 .8-1.8 1.8-1.8h3.2c1 0 1.8.8 1.8 1.8V7h-2.2V5h-2.4v2H8.6Z"/><path fill-rule="evenodd" d="M5.2 7h13.6c1.2 0 2.2 1 2.2 2.2v10c0 1.2-1 2.2-2.2 2.2H5.2c-1.2 0-2.2-1-2.2-2.2v-10C3 8 4 7 5.2 7Zm1.6 0v14.4h1.6V7H6.8Zm8.8 0v14.4h1.6V7h-1.6Z"/>'),
+    "activity": ("Activity", "Shifts and activity",
+        f'<path fill-rule="evenodd" d="M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6Zm0 2.4a7.4 7.4 0 1 1 0 14.8 7.4 7.4 0 0 1 0-14.8Z"/><circle {A} cx="12" cy="12" r="7.4"/><path d="M10.8 6.4h2.4v5l3.6 2.3-1.3 2-4.7-3V6.4Z"/>'),
 }
 
 # Measured from what each icon paints: moves the drawing so it sits in the middle of its 24×24 square

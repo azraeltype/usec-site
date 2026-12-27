@@ -1801,7 +1801,7 @@ async function uploadEmojis(env) {
   if (!names.length) return;
   const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}");
   st.added = st.added || []; st.already = st.already || [];
-  if (st.finished) return st;
+  if (st.finished && names.every((n) => st.added.includes(n) || st.already.includes(n))) return st; // new emojis in the set start it again
   const lock = Number(await env.USEC.get("emojiUploadLock")) || 0;
   if (Date.now() - lock < 60000) return st;
   await env.USEC.put("emojiUploadLock", String(Date.now()));
