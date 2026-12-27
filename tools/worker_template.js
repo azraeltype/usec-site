@@ -870,7 +870,7 @@ export default {
           const divs = await syncDividers(env).catch(() => ({ changed: 0 }));
           await audit(env, user, "Synced ranks from Discord", (full ? "Full sync" : "Partial: " + checked + " people checked") + (nicks.changed ? " · " + nicks.changed + " nicknames set to Roblox names" : "") + (divs.changed ? " · dividers fixed for " + divs.changed : ""), "settings");
           const data = await loadAll(env, user, await permsFor(env, user));
-          return Response.json({ full: !!full, checked, nicks, roster: data.roster, rosterFull: data.rosterFull, rosterUpdated: data.rosterUpdated, members: data.members });
+          return Response.json({ full: !!full, checked, nicks, dividers: { changed: divs.changed || 0 }, roster: data.roster, rosterFull: data.rosterFull, rosterUpdated: data.rosterUpdated, members: data.members });
         }
         if (kind === "promoconfig") { // Promotion settings
           const cfg = cleanPromoConfig(body.config || {});
