@@ -2723,6 +2723,17 @@ async function deployAct(env, user, perms, body, ctx) {
   }
   if (["brief", "log", "logref"].includes(op) && !isLead) return fail("Only this deployment's leads can do that.", 403);
   if (!lead && !isLead && !(op === "dismiss" && (perms || []).includes("deploydismiss"))) return no();
+  if (op === "nudge") { // DM someone who isn't in the deployment VC: join it or be dismissed
+    if (!isLead && !user.admin && !(perms || []).includes("deploydismiss")) return fail("Only this deployment's leads can do that.", 403);
+    const uid = String(body.uid || ""), j = d.joined[uid]; if (!j || j.left) return fail("They're not in this deployment.");
+    if (uid === me.uid) return fail("That's you.");
+    if (j.nudgedAt && Date.now() - Date.parse(j.nudgedAt) < 120000) return fail("You already messaged them. Give them a couple of minutes.");
+    const vcUrl = (await deployCfg(env)).vcUrl;
+    const sent = await dmDeploy(env, uid, { content: "**" + md(me.name) + "** says: join the deployment VC for **" + md(d.title) + "**, or you'll be dismissed from the deployment.", allowed_mentions: { parse: [] },
+      components: [{ type: 1, components: [{ type: 2, style: 5, label: "Join the deployment VC", url: vcUrl }, { type: 2, style: 4, label: "Leave deployment", custom_id: "dep:leave:" + d.id }] }] });
+    if (!sent) return fail("Couldn't DM " + j.name + ". They may have DMs from server members turned off.");
+    j.nudgedAt = new Date().toISOString(); d.v++; await save(); return { ok: true };
+  }
   if (op === "dismiss") { // take someone out of the deployment and stop them joining any until the suspension is lifted in Manage
     if (!isLead && !user.admin && !(perms || []).includes("deploydismiss")) return fail("You don't have permission to dismiss people from deployments.", 403);
     const uid = String(body.uid || ""), j = d.joined[uid]; if (!j) return fail("They're not in this deployment.");
