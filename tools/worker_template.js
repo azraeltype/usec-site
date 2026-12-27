@@ -980,6 +980,7 @@ export default {
   async scheduled(_event, env) {
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
+    await setRoleIconsOnce(env).catch(() => {});
     await sampleTransactionOnce(env).catch(() => {});
     await postGraphicsOnce(env).catch(() => {});
     await backfillAppsOnce(env).catch(() => {});
@@ -1185,10 +1186,11 @@ async function getMercCount(env) {
 }
 // Put each rank's insignia on its Discord role (needs the server's role icons, Boost level 2, and Manage Roles above those roles)
 async function setRoleIconsOnce(env) {
-  const st = JSON.parse((await env.USEC.get("roleIcons:v1")) || "{}");
+  const ICON_ROLES = RANKS.concat([{ name: "Deployment Lead", role: DEPLOY_LEAD_ROLE }]); // v2 (Dec 26): Deployment Lead, Inspector and Advisor redrawn in the metal style
+  const st = JSON.parse((await env.USEC.get("roleIcons:v2")) || "{}");
   if (st.done) return st;
   st.set = st.set || []; st.problems = {}; st.at = new Date().toISOString();
-  for (const r of RANKS) {
+  for (const r of ICON_ROLES) {
     const key = r.name.toLowerCase().replace(/[^a-z]/g, "");
     if (st.set.includes(r.name) || !ROLE_ICONS[key]) continue;
     let res = await discord(env, `/guilds/${GUILD_ID}/roles/${r.role}`, { method: "PATCH", body: JSON.stringify({ icon: "data:image/png;base64," + ROLE_ICONS[key] }) });
@@ -1197,8 +1199,8 @@ async function setRoleIconsOnce(env) {
     const j = await res.json().catch(() => ({}));
     st.problems[r.name] = res.status === 403 ? "The bot can't edit this role: give it Manage Roles and drag its role above " + r.name + "." : res.status === 400 && /feature|boost|ROLE_ICONS/i.test(JSON.stringify(j)) ? "Role icons need the server at Boost level 2." : res.status + " " + String(j.message || "").slice(0, 120);
   }
-  st.done = RANKS.every((r) => st.set.includes(r.name) || !ROLE_ICONS[r.name.toLowerCase().replace(/[^a-z]/g, "")]);
-  await env.USEC.put("roleIcons:v1", JSON.stringify(st));
+  st.done = ICON_ROLES.every((r) => st.set.includes(r.name) || !ROLE_ICONS[r.name.toLowerCase().replace(/[^a-z]/g, "")]);
+  await env.USEC.put("roleIcons:v2", JSON.stringify(st));
   return st;
 }
 // Discord users who can't send applications (join or USEC Priority)
