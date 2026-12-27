@@ -147,7 +147,7 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys) {
   return { mk, from, to, end, partial, days, monthDays, T: { ...T, depPeople: T.depPeople.size }, people, rosterSize: roster.filter((m) => m.rank && m.rank !== "Advisor").length };
 }
 // The score: one number to rank people by. Time on shift counts most, then deployments, logging and the rest.
-const reportScore = (p) => Math.round(p.shiftMin / 6 + p.deps * 15 + p.led * 20 + p.supd * 8 + (p.tLogs + p.cLogs) * 5 + p.tAssoc * 2 + p.events * 5 + p.certs * 10 + p.awards * 10 + p.requests * 3 + p.siteDays);
+const reportScore = (p) => Math.round(p.shiftMin / 6 + p.deps * 15 + p.led * 20 + p.supd * 8 + (p.tLogs + p.cLogs) * 5 + p.tAssoc * 2 + p.requests * 3 + p.siteDays);
 function reportStanding(p, cfg, partial) {
   const hours = p.shiftMin / 60, meets = hours >= cfg.minHours || p.deps >= cfg.minDeps;
   if (meets) return { key: "active", label: "Active", text: partial ? "Meets the minimum so far this month." : "Met the activity minimum." };
@@ -349,9 +349,9 @@ function drawUsec(g, R, link) {
   y = g.para(usecSummary(R), 40, y + 112, "r15", C.ink, 780, 24) + 18;
   y = figures(g, y, [["Time on shift", fmtH(T.shiftMin), prevMon + ": " + fmtH(P.shiftMin)], ["Deployments", fmtN(T.deps), prevMon + ": " + fmtN(P.deps)],
     ["Net income", fmtMoney(T.mIn - T.mOut), prevMon + ": " + fmtMoney(P.mIn - P.mOut)], ["Met the minimum", T.active + " of " + R.people.length, prevMon + ": " + R.prevActive]]);
-  y = pair(g, y, ["Operations", [["Deployments hosted", fmtN(T.deps)], ["Time deployed", fmtH(T.depMin)], ["Average turnout", T.deps ? (T.depJoins / T.deps).toFixed(1) + " people" : "—"], ["Shifts logged", fmtN(T.shifts)], ["Average shift", T.shifts ? fmtH(T.shiftMin / T.shifts) : "—"], ["Arrests logged", fmtN(T.arrests)], ["Attacks logged", fmtN(T.attacks)], ["Deals logged", fmtN(T.deals)], ["Logs submitted to Civ Ops", T.cLogs ? T.submitted + " of " + T.cLogs : "—"], ["Bounty and intel requests", fmtN(T.bountyReq + T.intelReq)], ["Priority requests", fmtN(T.prioReq)], ["Events held", fmtN(T.events)]]],
+  y = pair(g, y, ["Operations", [["Deployments hosted", fmtN(T.deps)], ["Time deployed", fmtH(T.depMin)], ["Average turnout", T.deps ? (T.depJoins / T.deps).toFixed(1) + " people" : "—"], ["Shifts logged", fmtN(T.shifts)], ["Average shift", T.shifts ? fmtH(T.shiftMin / T.shifts) : "—"], ["Arrests logged", fmtN(T.arrests)], ["Attacks logged", fmtN(T.attacks)], ["Deals logged", fmtN(T.deals)], ["Logs submitted to Civ Ops", T.cLogs ? T.submitted + " of " + T.cLogs : "—"], ["Bounty and intel requests", fmtN(T.bountyReq + T.intelReq)], ["Priority requests", fmtN(T.prioReq)]]],
     ["Treasury", [["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(R.balance)], ["Bank entries", fmtN(T.entries)], ["Largest entry", T.biggest ? fmtMoney(Math.abs(T.biggest.amt)) : "—"], ["Logged during deployments", fmtMoney(T.depMoney)], ["Civ-ops deal value", fmtMoney(T.dealValue)], ["Priority members paid", T.prioPaid + " of " + T.prioMembers]]]);
-  y = pair(g, y, ["People", [["Mercenaries", fmtN(R.people.length)], ["Met the minimum", fmtN(T.active)], ["Below the minimum", fmtN(T.low + T.inactive)], ["On leave", fmtN(T.leaveN)], ["Applications received", fmtN(T.apps)], ["Accepted / denied", T.accepted + " / " + T.denied], ["Promotions", fmtN(T.promos)], ["Certifications passed", fmtN(T.certs)], ["Awards given", fmtN(T.awards)], ["Records logged", fmtN(T.records)]]],
+  y = pair(g, y, ["People", [["Mercenaries", fmtN(R.people.length)], ["Met the minimum", fmtN(T.active)], ["Below the minimum", fmtN(T.low + T.inactive)], ["On leave", fmtN(T.leaveN)], ["Applications received", fmtN(T.apps)], ["Accepted / denied", T.accepted + " / " + T.denied], ["Promotions", fmtN(T.promos)], ["Records logged", fmtN(T.records)]]],
     ["Website", [["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Members who visited", fmtN(T.memberVisitors)], ["Guests who visited", fmtN(T.guestVisitors)], ["New guest sign-ins", fmtN(T.newGuests)], ["Changes made on the site", fmtN(T.changes)], ["Announcements posted", fmtN(T.announcements)], ["Leave requests", fmtN(T.leaveReq)]]]);
   y = bars(g, y, T.perDay.slice(0, R.days), "Time on shift by day", R.monthDays, R.mk);
   // the whole roster
@@ -381,8 +381,8 @@ function drawMerc(g, R, p, avatar, link) {
     p.score ? "You placed " + ord(p.place) + " of " + R.people.length + " on the activity score." : ""].filter(Boolean).join(" ");
   y = g.para(sent, 40, y, "r15", C.ink, 780, 24) + 18;
   y = figures(g, y, [["Time on shift", fmtH(p.shiftMin), prevMon + ": " + fmtH(p.prev.shiftMin)], ["Deployments", fmtN(p.deps), prevMon + ": " + fmtN(p.prev.deps)], ["Activity score", fmtN(p.score), ord(p.place) + " of " + R.people.length], ["Standing", p.standing.label, met ? "Minimum met" : "Minimum not met", standCol(st)]]);
-  y = pair(g, y, ["Time and deployments", [["Shifts", fmtN(p.shifts)], ["Average shift", p.shifts ? fmtH(p.shiftMin / p.shifts) : "—"], ["Deployments joined", fmtN(p.deps)], ["Time deployed", fmtH(p.depMin)], ["Deployments led", fmtN(p.led)], ["Deployments supervised", fmtN(p.supd)], ["Events (going)", fmtN(p.events)], ["Approved leave", plural(p.leaveDays, "day")]]],
-    ["Logs and record", [["Bank entries logged", fmtN(p.tLogs)], ["Named on other entries", fmtN(p.tAssoc)], ["Civ-ops logs", fmtN(p.cLogs)], ["Requests sent", fmtN(p.requests)], ["Certifications", fmtN(p.certs)], ["Awards", p.awards ? (p.awardNames || []).slice(0, 2).join(", ") : "None"], ["Promotion", p.promoted || "None"], ["Days on the site", fmtN(p.siteDays)]]]);
+  y = pair(g, y, ["Time and deployments", [["Shifts", fmtN(p.shifts)], ["Average shift", p.shifts ? fmtH(p.shiftMin / p.shifts) : "—"], ["Deployments joined", fmtN(p.deps)], ["Time deployed", fmtH(p.depMin)], ["Deployments led", fmtN(p.led)], ["Deployments supervised", fmtN(p.supd)], ["Approved leave", plural(p.leaveDays, "day")]]],
+    ["Logs and record", [["Bank entries logged", fmtN(p.tLogs)], ["Named on other entries", fmtN(p.tAssoc)], ["Civ-ops logs", fmtN(p.cLogs)], ["Requests sent", fmtN(p.requests)], ["Promotion", p.promoted || "None"], ["Days on the site", fmtN(p.siteDays)]]]);
   y = bars(g, y, p.perDay.slice(0, R.days), "Your time on shift by day", R.monthDays, R.mk, 120);
   if (cfg.note) { g.text("Note from Command", 40, y + 16, "s15", C.ink); g.rect(40, y + 28, g.w - 80, 1, C.ink); y = g.para(cfg.note, 40, y + 58, "r15", C.ink, g.w - 80, 23) + 24; }
   return docFooter(g, y, R, link);
@@ -404,7 +404,7 @@ async function reportFiles(env, R, opts = {}) { // the USEC report's PNG, and a 
 function reportSummary(R) {
   const T = R.T;
   return [fmtH(T.shiftMin) + " on shift across " + plural(T.shifts, "shift"), plural(T.deps, "deployment") + " hosted (" + fmtH(T.depMin) + ")", fmtMoney(T.mIn - T.mOut) + " net · " + fmtMoney(T.mIn) + " in, " + fmtMoney(T.mOut) + " out",
-    plural(T.cLogs, "civ-ops log") + " · " + plural(T.events, "event") + " · " + plural(T.promos, "promotion"), T.active + " of " + R.people.length + " mercenaries active"];
+    plural(T.cLogs, "civ-ops log") + " · " + plural(T.promos, "promotion"), T.active + " of " + R.people.length + " mercenaries active"];
 }
 async function sendFiles(env, ch, payload, files) { // files: [[name, bytes, type]]
   const form = new FormData(); payload.attachments = files.map(([name], i) => ({ id: i, filename: name }));
@@ -431,9 +431,9 @@ async function googleDoc(env, cfg, R, f) { // the Apps Script on the admin's Goo
   if (!cfg.gdocUrl) return null;
   try {
     const T = R.T, b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
-    const sections = [["Summary", [usecSummary(R)]], ["Operations", [fmtH(T.depMin) + " deployed across " + plural(T.deps, "deployment"), plural(T.cLogs, "civ-ops log") + ": " + T.arrests + " arrests, " + T.attacks + " attacks, " + T.deals + " deals (" + fmtMoney(T.dealValue) + ")", plural(T.bountyReq, "bounty request") + ", " + plural(T.intelReq, "intel report"), plural(T.prioReq, "Priority request") + ", " + T.prioDone + " handled", plural(T.events, "event") + " held"]],
+    const sections = [["Summary", [usecSummary(R)]], ["Operations", [fmtH(T.depMin) + " deployed across " + plural(T.deps, "deployment"), plural(T.cLogs, "civ-ops log") + ": " + T.arrests + " arrests, " + T.attacks + " attacks, " + T.deals + " deals (" + fmtMoney(T.dealValue) + ")", plural(T.bountyReq, "bounty request") + ", " + plural(T.intelReq, "intel report"), plural(T.prioReq, "Priority request") + ", " + T.prioDone + " handled"]],
       ["Treasury", ["Money in: " + fmtMoney(T.mIn), "Money out: " + fmtMoney(T.mOut), "Bank balance: " + fmtMoney(R.balance), plural(T.entries, "bank entry", "bank entries")]],
-      ["People", [R.people.length + " mercenaries: " + T.active + " active, " + T.low + " low, " + T.inactive + " inactive", T.apps + " applications, " + T.accepted + " accepted", plural(T.promos, "promotion"), plural(T.certs, "certification"), plural(T.awards, "award")]],
+      ["People", [R.people.length + " mercenaries: " + T.active + " active, " + T.low + " low, " + T.inactive + " inactive", T.apps + " applications, " + T.accepted + " accepted", plural(T.promos, "promotion")]],
       ["Website", [fmtN(T.views) + " page views, " + fmtN(T.visits) + " visits", plural(T.changes, "site change"), plural(T.newGuests, "new guest")]],
       ["Highlights", String(R.cfg.highlights || "").split("\n").filter(Boolean)]].filter((s) => s[1].length);
     const table = [["#", "Name", "Rank", "On shift", "Deployments", "Logs", "Score", "Standing"], ...R.people.map((p) => [String(p.place), p.name, p.rank, fmtH(p.shiftMin), String(p.deps), String(p.tLogs + p.cLogs), String(p.score), p.standing.label])];
@@ -452,7 +452,7 @@ async function reportJob(env, sql, deploys, b) {
   }
   if (b.op === "stats") {
     const R = await reportBuild(env, mk, sql, deploys);
-    return Response.json({ month: mk, label: mkName(mk), partial: R.partial, T: R.T, people: R.people.map((p) => ({ uid: p.uid, name: p.name, rank: p.rank, avatar: p.avatar, score: p.score, place: p.place, standing: p.standing, shiftMin: p.shiftMin, shifts: p.shifts, deps: p.deps, depMin: p.depMin, led: p.led, supd: p.supd, tLogs: p.tLogs, tAssoc: p.tAssoc, cLogs: p.cLogs, events: p.events, certs: p.certs, awards: p.awards, siteDays: p.siteDays, visits: p.visits, leaveDays: p.leaveDays, prevScore: p.prev.score })) });
+    return Response.json({ month: mk, label: mkName(mk), partial: R.partial, T: R.T, people: R.people.map((p) => ({ uid: p.uid, name: p.name, rank: p.rank, avatar: p.avatar, score: p.score, place: p.place, standing: p.standing, shiftMin: p.shiftMin, shifts: p.shifts, deps: p.deps, depMin: p.depMin, led: p.led, supd: p.supd, tLogs: p.tLogs, tAssoc: p.tAssoc, cLogs: p.cLogs, siteDays: p.siteDays, visits: p.visits, leaveDays: p.leaveDays, prevScore: p.prev.score })) });
   }
   if (b.op === "send") { // b.to: "me" (a test DM to whoever pressed it), "test-channel", or "all" (the real thing)
     const R = await reportBuild(env, mk, sql, deploys), cfg = R.cfg, test = b.to !== "all"; R.signer = signer;
@@ -523,7 +523,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <body><main><h1>United Security activity report, ${e(d.label)}${d.partial ? " (month in progress)" : ""}</h1><p>Issued ${e(shortDate(Date.parse(d.at)))}. Figures are taken from the USEC website's records.</p>
 <div class=acts><a href="/r/${e(d.id)}.pdf">Download PDF</a><a class=g href="/r/${e(d.id)}.png">Download image</a>${d.doc ? `<a class=g href="${e(d.doc)}" rel="noopener">Google Doc</a>` : ""}</div>
 <img src="/r/${e(d.id)}.png" alt="The ${e(d.label)} report">
-<h2>Figures</h2><div class=grid>${[["Time on shift", fmtH(T.shiftMin)], ["Shifts", fmtN(T.shifts)], ["Deployments", fmtN(T.deps)], ["Deployment time", fmtH(T.depMin)], ["Civ-ops logs", fmtN(T.cLogs)], ["Arrests", fmtN(T.arrests)], ["Attacks", fmtN(T.attacks)], ["Deals", fmtN(T.deals)], ["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(d.balance)], ["Bank entries", fmtN(T.entries)], ["Events", fmtN(T.events)], ["Applications", fmtN(T.apps)], ["Promotions", fmtN(T.promos)], ["Certifications", fmtN(T.certs)], ["Awards", fmtN(T.awards)], ["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Site changes", fmtN(T.changes)], ["Active members", T.active + " of " + (d.people || []).length]].map(([l, v]) => row(l, v)).join("")}</div>
+<h2>Figures</h2><div class=grid>${[["Time on shift", fmtH(T.shiftMin)], ["Shifts", fmtN(T.shifts)], ["Deployments", fmtN(T.deps)], ["Deployment time", fmtH(T.depMin)], ["Civ-ops logs", fmtN(T.cLogs)], ["Arrests", fmtN(T.arrests)], ["Attacks", fmtN(T.attacks)], ["Deals", fmtN(T.deals)], ["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(d.balance)], ["Bank entries", fmtN(T.entries)], ["Applications", fmtN(T.apps)], ["Promotions", fmtN(T.promos)], ["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Site changes", fmtN(T.changes)], ["Active members", T.active + " of " + (d.people || []).length]].map(([l, v]) => row(l, v)).join("")}</div>
 ${d.highlights ? "<h2>Notes from Command</h2><ol>" + String(d.highlights).split("\n").map((l) => "<li>" + e(l) + "</li>").join("") + "</ol>" : ""}
 <h2>Members</h2><div class=wrap><table><thead><tr><th>#</th><th>Name</th><th>Rank</th><th>On shift</th><th>Deployments</th><th>Logs</th><th>Score</th><th>Standing</th></tr></thead><tbody>${people}</tbody></table></div></main></body></html>`;
 }

@@ -1056,9 +1056,9 @@ export default {
     await sampleTransactionOnce(env).catch(() => {});
     await postGraphicsOnce(env).catch(() => {});
     await backfillAppsOnce(env).catch(() => {});
-    await eventReminders(env).catch(() => {});
     await reportReminder(env).catch(() => {});
     await deployRoleOnce(env).catch(() => {});
+    await supRoleOnce(env).catch(() => {});
     await forumSync(env, "goi").catch(() => {});
     await forumSync(env, "bounty").catch(() => {});
     const full = await syncRoster(env);
@@ -2639,15 +2639,60 @@ async function deployCfg(env) {
     mapW: style === "custom" ? Number(c.mapW) || 0 : 5355, mapH: style === "custom" ? Number(c.mapH) || 0 : 5355, mapAt: c.mapAt || "",
     post, msg: { text: String(m.text || DEPLOY_MSG.text).slice(0, 600), ping: m.ping !== false, join: m.join !== false, joinLabel: String(m.joinLabel || DEPLOY_MSG.joinLabel).slice(0, 40), see: m.see !== false, seeLabel: String(m.seeLabel || DEPLOY_MSG.seeLabel).slice(0, 40), vc: m.vc !== false, vcLabel: String(m.vcLabel || DEPLOY_MSG.vcLabel).slice(0, 40) } };
 }
-async function deployRole(env, uid, on, role) { // gives or takes the On Deployment (or lead) role, and fixes their dividers to match
-  if (!isId(uid)) return; const rid = role || DEPLOY_ROLE;
-  try {
-    const mr = await discord(env, `/guilds/${GUILD_ID}/members/${uid}`); if (!mr.ok) throw new Error("lookup");
-    const cur = (await mr.json()).roles || [], base = on ? [...new Set(cur.concat(rid))] : cur.filter((x) => x !== rid);
-    const next = await noNewAdmin(env, cur, await withDividers(env, base, await getPromoConfig(env)));
-    if (!(next.length === cur.length && next.every((x) => cur.includes(x)))) { const r = await discord(env, `/guilds/${GUILD_ID}/members/${uid}`, { method: "PATCH", body: JSON.stringify({ roles: next }) }); if (!r.ok) throw new Error("patch"); }
-  } catch (e) { await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${rid}`, { method: on ? "PUT" : "DELETE" }).catch(() => {}); } // fall back to just the role
-  ROLE_CACHE.delete(uid);
+// The deployment roles, top to bottom: Deployment Lead, Deployment Supervisor, On Deployment
+const DEPLOY_ROLE_Q = new Map();
+async function deployRoles(env, uid, add, remove) { // one change at a time per person, so two changes never undo each other
+  if (!isId(uid)) return;
+  const prev = DEPLOY_ROLE_Q.get(uid) || Promise.resolve();
+  const job = prev.catch(() => {}).then(async () => {
+    add = (add || []).filter(isId); remove = (remove || []).filter(isId);
+    try {
+      const mr = await discord(env, `/guilds/${GUILD_ID}/members/${uid}`); if (!mr.ok) throw new Error("lookup");
+      const cur = (await mr.json()).roles || [], base = [...new Set(cur.concat(add))].filter((x) => !remove.includes(x));
+      const next = await noNewAdmin(env, cur, await withDividers(env, base, await getPromoConfig(env)));
+      if (!(next.length === cur.length && next.every((x) => cur.includes(x)))) { const r = await discord(env, `/guilds/${GUILD_ID}/members/${uid}`, { method: "PATCH", body: JSON.stringify({ roles: next }) }); if (!r.ok) throw new Error("patch"); }
+    } catch (e) { for (const rid of add) await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${rid}`, { method: "PUT" }).catch(() => {}); for (const rid of remove) await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${rid}`, { method: "DELETE" }).catch(() => {}); }
+    ROLE_CACHE.delete(uid);
+  });
+  DEPLOY_ROLE_Q.set(uid, job); job.finally(() => { if (DEPLOY_ROLE_Q.get(uid) === job) DEPLOY_ROLE_Q.delete(uid); });
+  return job;
+}
+async function deployRole(env, uid, on, role) { // gives or takes one deployment role; leaving the deployment also drops the supervisor role
+  const rid = role || DEPLOY_ROLE;
+  if (on) return deployRoles(env, uid, [rid], []);
+  return deployRoles(env, uid, [], rid === DEPLOY_ROLE ? [DEPLOY_ROLE, await supRoleId(env)] : [rid]);
+}
+async function supRoleId(env) { const st = JSON.parse((await env.USEC.get("supRole:v1")) || "{}"); return st.id || ""; }
+// Once: make the Deployment Supervisor role (with its insignia as the icon) and order the three deployment roles:
+// Deployment Lead above Deployment Supervisor above On Deployment
+async function supRoleOnce(env) {
+  const st = JSON.parse((await env.USEC.get("supRole:v1")) || "{}"); if (st.done) return st;
+  const rr = await discord(env, `/guilds/${GUILD_ID}/roles`); if (!rr.ok) { st.error = "Couldn't read the server's roles (" + rr.status + ")."; await env.USEC.put("supRole:v1", JSON.stringify(st)); return st; }
+  let roles = await rr.json();
+  const lead = roles.find((r) => r.id === DEPLOY_LEAD_ROLE), dep = roles.find((r) => r.id === DEPLOY_ROLE);
+  if (!st.id) {
+    const found = roles.find((r) => r.name === "Deployment Supervisor");
+    if (found) st.id = found.id;
+    else {
+      const body = { name: "Deployment Supervisor", permissions: "0", color: lead ? lead.color : 0, hoist: lead ? !!lead.hoist : false, mentionable: false };
+      if (ROLE_ICONS && ROLE_ICONS.deploymentsupervisor) body.icon = "data:image/png;base64," + ROLE_ICONS.deploymentsupervisor;
+      let c = await discord(env, `/guilds/${GUILD_ID}/roles`, { method: "POST", body: JSON.stringify(body) });
+      if (!c.ok && body.icon) { delete body.icon; st.iconError = c.status; c = await discord(env, `/guilds/${GUILD_ID}/roles`, { method: "POST", body: JSON.stringify(body) }); }
+      if (!c.ok) { st.error = "Couldn't make the Deployment Supervisor role (" + c.status + "). The bot needs Manage Roles."; await env.USEC.put("supRole:v1", JSON.stringify(st)); return st; }
+      st.id = (await c.json()).id; roles = await (await discord(env, `/guilds/${GUILD_ID}/roles`)).json();
+    }
+  }
+  // order: put Supervisor and Lead right above On Deployment
+  if (dep && lead) {
+    const sorted = roles.filter((r) => r.id !== GUILD_ID).sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
+    const rest = sorted.filter((r) => r.id !== st.id && r.id !== DEPLOY_LEAD_ROLE), at = rest.findIndex((r) => r.id === DEPLOY_ROLE);
+    const sup = roles.find((r) => r.id === st.id);
+    const order = [...rest.slice(0, at + 1), sup, lead, ...rest.slice(at + 1)].filter(Boolean);
+    const moves = order.map((r, i) => ({ id: r.id, position: i + 1 })).filter((m) => (roles.find((r) => r.id === m.id) || {}).position !== m.position);
+    if (moves.length) { const pr = await discord(env, `/guilds/${GUILD_ID}/roles`, { method: "PATCH", body: JSON.stringify(moves) }); st.ordered = pr.ok; if (!pr.ok) st.orderError = "Couldn't move the roles (" + pr.status + "): drag the bot's role above Deployment Lead in Server Settings → Roles."; }
+    else st.ordered = true;
+  }
+  st.done = !!st.id && st.ordered !== false; st.at = new Date().toISOString(); await env.USEC.put("supRole:v1", JSON.stringify(st)); return st;
 }
 const isDepLead = (d, uid) => !!d && !!d.lead && d.lead.uid === uid; // one lead: whoever started it
 const isDepSup = (d, uid) => !!d && (!!(d.sups || {})[uid] || !!(d.coLeads || {})[uid]); // supervisors (older deployments called them co-leads)
@@ -2803,8 +2848,9 @@ async function deployAct(env, user, perms, body, ctx) {
     const old = d.lead;
     d.lead = { uid, name: j.name }; if ((d.sups || {})[uid]) delete d.sups[uid]; if ((d.coLeads || {})[uid]) delete d.coLeads[uid];
     d.v++; await save();
-    if (old && old.uid) later(deployRole(env, old.uid, false, DEPLOY_LEAD_ROLE));
-    later(deployRole(env, uid, true, DEPLOY_LEAD_ROLE));
+    const supId = await supRoleId(env); if (d.sups) delete d.sups[uid];
+    if (old && old.uid) later(deployRoles(env, old.uid, [], [DEPLOY_LEAD_ROLE]));
+    later(deployRoles(env, uid, [DEPLOY_LEAD_ROLE], [supId]));
     const logs = await hubGet(env, "deployLogs"); let ch = false; logs.forEach((l) => { if (l.dep === d.id && !(l.leads || []).includes(uid)) { l.leads = [...(l.leads || []), uid]; ch = true; } }); if (ch) await hubPut(env, "deployLogs", logs); // the new lead sees its logs
     await audit(env, user, "Handed over a deployment lead", (old ? old.name : "?") + " → " + j.name + " · " + d.title, "operations");
     return { ok: true, note: j.name + " is now the deployment lead and has the role." };
@@ -2815,8 +2861,9 @@ async function deployAct(env, user, perms, body, ctx) {
     const uid = String(body.uid || ""), j = d.joined[uid]; if (!j || j.left) return fail("They need to be in the deployment first.");
     if (d.lead && uid === d.lead.uid) return fail("They're the deployment lead.");
     d.sups = d.sups || {};
-    if (body.on) d.sups[uid] = { name: j.name, by: me.name, at: new Date().toISOString() };
-    else { delete d.sups[uid]; if ((d.coLeads || {})[uid]) { delete d.coLeads[uid]; later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)); } }
+    const supId = await supRoleId(env);
+    if (body.on) { d.sups[uid] = { name: j.name, by: me.name, at: new Date().toISOString() }; if (supId) later(deployRoles(env, uid, [supId], [])); }
+    else { delete d.sups[uid]; const off = [supId]; if ((d.coLeads || {})[uid]) { delete d.coLeads[uid]; off.push(DEPLOY_LEAD_ROLE); } later(deployRoles(env, uid, [], off)); }
     d.v++; await save(); await audit(env, user, body.on ? "Made someone a deployment supervisor" : "Removed a deployment supervisor", j.name + " · " + d.title, "operations");
     return { ok: true, note: body.on ? j.name + " is now a supervisor. They can log money and civ-ops logs." : j.name + " is no longer a supervisor." };
   }
@@ -2852,9 +2899,10 @@ async function deployAct(env, user, perms, body, ctx) {
     if (d.status !== "live") return fail("It already ended.");
     const waiting = (await hubGet(env, "deployLogs")).filter((l) => l.dep === d.id && !l.submitted).length;
     if (waiting) return { ...fail("Submit " + (waiting === 1 ? "the log" : "all " + waiting + " logs") + " in #faction-logs in the Oceanpoint Civilian Operations server first, and mark " + (waiting === 1 ? "it" : "each one") + " as submitted. Then you can end the deployment."), logsWaiting: waiting };
-    let total = 0; for (const [uid, j] of Object.entries(d.joined)) if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); later(deployRole(env, uid, false)); } Object.values(d.joined).forEach((j) => { total += j.mins || 0; });
+    let total = 0; for (const [uid, j] of Object.entries(d.joined)) if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); } Object.values(d.joined).forEach((j) => { total += j.mins || 0; });
     d.status = "ended"; d.endedAt = new Date().toISOString(); d.endedBy = me.name; d.v++; await save();
-    [d.lead && d.lead.uid, ...Object.keys(d.coLeads || {})].filter(Boolean).forEach((uid) => later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)));
+    { const supId = await supRoleId(env); // the lead loses Deployment Lead, supervisors lose Deployment Supervisor, everyone loses On Deployment
+      [...new Set([d.lead && d.lead.uid, ...Object.keys(d.joined || {}), ...Object.keys(d.coLeads || {}), ...Object.keys(d.sups || {})].filter(Boolean))].forEach((uid) => later(deployRoles(env, uid, [], [DEPLOY_ROLE, DEPLOY_LEAD_ROLE, supId]))); }
     const net = (d.log || []).reduce((n, e) => n + (e.dir === "out" ? -e.amount : e.amount), 0), mins = Math.round((Date.parse(d.endedAt) - Date.parse(d.startedAt)) / 6e4);
     const flogs = (await hubGet(env, "deployLogs")).filter((l) => l.dep === d.id && !l.submitted).length;
     await audit(env, user, "Ended a deployment", d.title + " · " + mins + " min · " + Object.keys(d.joined).length + " people", "operations");
