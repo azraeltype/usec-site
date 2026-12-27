@@ -942,7 +942,7 @@ export default {
       const last = Number(await env.USEC.get("dividersAt")) || 0;
       if (Date.now() - last > 120000) { await env.USEC.put("dividersAt", String(Date.now())); const r = await syncDividers(env).catch((e) => ({ changed: 0, error: String(e).slice(0, 120) })); await env.USEC.put("dividersLast", JSON.stringify({ ...r, at: new Date().toISOString() })); }
       const sorted = await guildRoles(env), cfg = await getPromoConfig(env);
-      return Response.json({ on: cfg.dividers !== false, paused: !(await env.USEC.get("dividersConfirmed")), found: (sorted || []).filter((x) => isDividerName(x.name)).map((x) => x.name), last: JSON.parse((await env.USEC.get("dividersLast")) || "{}"), order: (sorted || []).map((x) => x.name) });
+      return Response.json({ on: cfg.dividers !== false, found: (sorted || []).filter((x) => isDividerName(x.name)).map((x) => x.name), last: JSON.parse((await env.USEC.get("dividersLast")) || "{}"), order: (sorted || []).map((x) => x.name) });
     }
     if (path === "/role-icons") { // puts the rank insignia on the Discord rank roles; open again to retry anything that failed
       const st = await setRoleIconsOnce(env).catch((e) => ({ problems: { error: String(e) } }));
@@ -1946,19 +1946,18 @@ async function syncRoster(env) {
 
 // Sync button: give everyone on the roster the divider roles for the roles they have
 async function syncDividers(env) {
-  if (!(await env.USEC.get("dividersConfirmed"))) return { changed: 0, paused: true }; // paused until the divider roles are confirmed
   const cfg = await getPromoConfig(env); if (cfg.dividers === false) return { changed: 0 };
   const sorted = await guildRoles(env); if (!sorted || !sorted.some((r) => isDividerName(r.name))) return { changed: 0 };
-  const roster = JSON.parse((await env.USEC.get("roster")) || "[]"); let changed = 0;
+  const roster = JSON.parse((await env.USEC.get("roster")) || "[]"); let changed = 0; const log = [], nm = (id) => { const r = sorted.find((x) => x.id === id); return r ? (r.name.trim() ? r.name : "(divider)") : id; };
   for (const p of roster.slice(0, 60)) {
     if (!isId(p.discordId)) continue;
     const r = await discord(env, `/guilds/${GUILD_ID}/members/${p.discordId}`); if (!r.ok) continue;
     const cur = (await r.json()).roles || [], next = await withDividers(env, cur, cfg, sorted);
     if (next.length === cur.length && next.every((x) => cur.includes(x))) continue;
     const res = await discord(env, `/guilds/${GUILD_ID}/members/${p.discordId}`, { method: "PATCH", body: JSON.stringify({ roles: next }) });
-    if (res.ok) { changed++; ROLE_CACHE.delete(p.discordId); }
+    if (res.ok) { changed++; ROLE_CACHE.delete(p.discordId); log.push({ who: p.roblox || p.nick || p.discordId, added: next.filter((x) => !cur.includes(x)).map(nm), removed: cur.filter((x) => !next.includes(x)).map(nm) }); }
   }
-  return { changed };
+  return { changed, log: log.slice(0, 60) };
 }
 // Sync button: set each USEC member's server nickname to their Roblox username (only names confirmed on Roblox)
 async function syncNicknames(env) {
@@ -2952,18 +2951,20 @@ function guessExtra(roles) {
 }
 // Divider roles: a role whose name is a line (like "━━━ Ranks ━━━") or only symbols. Each role someone has sits under the
 // nearest divider above it in Discord's role list; with dividers on, people get those dividers and lose ones with nothing under them.
-const isDividerName = (n) => (String(n).match(/[─━═▬―—–\-_~⎯┄┅┈┉╌╍▃▔▁⠀=•·*]/g) || []).length >= 4 || /^[^\p{L}\p{N}]*$/u.test(String(n));
+const isDividerName = (n) => { // the server's dividers are names of invisible characters (ㅤ), sometimes with Discord's " copy" on the end
+  const t = String(n).replace(/(\s+copy)+\s*$/i, "");
+  return (/^[\s\u3164\u2800\u200b\u3000\u115f\u1160\uffa0]+$/.test(t) && /[\u3164\u2800\u115f\u1160\uffa0]/.test(t)) || (t.match(/[─━═▬―]/g) || []).length >= 4;
+};
 function dividerPlan(sorted, have) { // sorted: roles top first. Returns the dividers they should have, and every divider
   const idx = new Map(sorted.map((r, i) => [r.id, i])), all = sorted.filter((r) => isDividerName(r.name)).map((r) => r.id), want = new Set();
   for (const id of have) { if (all.includes(id) || !idx.has(id)) continue; for (let j = idx.get(id) - 1; j >= 0; j--) if (all.includes(sorted[j].id)) { want.add(sorted[j].id); break; } }
   return { want, all };
 }
 async function withDividers(env, roles, cfg, sorted) { // roles after a USEC change, with the right dividers
-  if (!(await env.USEC.get("dividersConfirmed"))) return roles; // paused until the divider roles are confirmed
   if (cfg && cfg.dividers === false) return roles;
   sorted = sorted || (await guildRoles(env)); if (!sorted) return roles;
   const { want, all } = dividerPlan(sorted, roles);
-  return [...new Set(roles.filter((id) => !all.includes(id)).concat([...want]))];
+  return [...new Set(roles.concat([...want]))]; // only adds dividers; never takes one away
 }
 async function guildRoles(env) {
   const r = await discord(env, `/guilds/${GUILD_ID}/roles`);
