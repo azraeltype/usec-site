@@ -2696,6 +2696,8 @@ async function deployAct(env, user, perms, body, ctx) {
   }
   if (op === "end") {
     if (d.status !== "live") return fail("It already ended.");
+    const waiting = (await hubGet(env, "deployLogs")).filter((l) => l.dep === d.id && !l.submitted).length;
+    if (waiting) return { ...fail("Submit " + (waiting === 1 ? "the log" : "all " + waiting + " logs") + " in #faction-logs in the Oceanpoint Civilian Operations server first, and mark " + (waiting === 1 ? "it" : "each one") + " as submitted. Then you can end the deployment."), logsWaiting: waiting };
     let total = 0; for (const [uid, j] of Object.entries(d.joined)) if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); later(deployRole(env, uid, false)); } Object.values(d.joined).forEach((j) => { total += j.mins || 0; });
     d.status = "ended"; d.endedAt = new Date().toISOString(); d.endedBy = me.name; d.v++; await save();
     [d.lead && d.lead.uid, ...Object.keys(d.coLeads || {})].filter(Boolean).forEach((uid) => later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)));
@@ -2743,6 +2745,7 @@ async function deployAct(env, user, perms, body, ctx) {
 }
 
 // ---------- /deployment: run deployments from Discord (modals for start, logs and the briefing) ----------
+const ORP_COMMANDS = "https://discord.com/channels/1468418198306029807/1468418199337828574"; // Oceanpoint Civilian Operations: where /log goes
 const DEP_LINK = (label, path) => ({ type: 1, components: [{ type: 2, style: 5, label: label || "Open the deployment page", url: SITE_URL + (path || "/deployments") }] });
 const depReply = (content, opts) => ({ type: 4, data: { content: content + "\n-# It's easier to run the deployment from the deployment page.", flags: 64, components: [DEP_LINK(opts && opts.label, opts && opts.path)], allowed_mentions: { parse: [] } } });
 const L18 = (label, component, description) => ({ type: 18, label, ...(description ? { description } : {}), component });
@@ -2800,7 +2803,10 @@ async function deploySlash(i, env, ctx) {
     const d = pickDep(list, uid) || (user.admin || perms.includes("deployments") ? list.find((x) => x.status === "live") : null);
     if (!d) return depReply(list.some((x) => x.status === "live") ? "You're not leading a deployment. Only its leads can do that." : "No deployment is running right now. Start one with /deployment start.");
     if (sub === "end") {
-      const out = await deployAct(env, user, perms, { op: "end", id: d.id }, ctx); if (out.error) return depReply(out.error);
+      const out = await deployAct(env, user, perms, { op: "end", id: d.id }, ctx);
+      if (out.logsWaiting) return { type: 4, data: { content: out.error, flags: 64, allowed_mentions: { parse: [] }, components: [{ type: 1, components: [
+        { type: 2, style: 5, label: "Get the text for the logs", url: SITE_URL + "/deployments" }, { type: 2, style: 5, label: "Open the ORP commands channel", url: ORP_COMMANDS }] }] } };
+      if (out.error) return depReply(out.error);
       const n = (await hubGet(env, "deployLogs")).filter((l) => l.dep === d.id && !l.submitted).length;
       return n ? depReply("**" + md(d.title) + "** is over and everyone's shift was stopped. You have **" + n + (n === 1 ? " log" : " logs") + "** to submit. The text for each /log form is ready on the site.", { label: "Get the text for the logs", path: "/deployments/logs" }) : depReply("**" + md(d.title) + "** is over and everyone's shift was stopped.");
     }
