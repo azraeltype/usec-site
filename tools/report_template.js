@@ -54,7 +54,7 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys) {
   const J = async (k, d) => { try { return JSON.parse((await env.USEC.get(k)) || "null") || d; } catch (e) { return d; } };
   const [roster, shifts, events, certs, awardsGiven, awards, leave, ann, logs, promos, apps, reqs, prio, records, audits, guests, clients, ledger, contracts] = await Promise.all([
     J("roster", []), hubGet(env, "shifts"), hubGet(env, "events"), hubGet(env, "certs"), hubGet(env, "awardsGiven"), hubGet(env, "awards"), hubGet(env, "leave"), hubGet(env, "announcements"),
-    hubGet(env, "deployLogs"), J("promotions", []), J("applications", []), J("requests", []), J("prioReqs", []), J("records", []), J("audit", []), J("guests", []), J("clients", []), J("ledger", null), J("contracts", null)]);
+    hubGet(env, "deployLogs"), J("promotions", []), Promise.resolve([]), J("requests", []), J("prioReqs", []), J("records", []), J("audit", []), J("guests", []), J("clients", []), J("ledger", null), J("contracts", null)]);
   const ledgerRows = ledger || SEED.ledger || [], deps = liveDeploys || [];
   // Mercenaries: everyone on the roster with a rank, except Advisors (they aren't mercenaries)
   const people = roster.filter((m) => isId(m.discordId) && m.rank && m.rank !== "Advisor").map((m) => ({
@@ -64,7 +64,7 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys) {
   const byUid = new Map(people.map((p) => [p.uid, p]));
   const byName = (n) => { const k = lc(n); return k ? people.find((p) => p.names.includes(k)) : null; };
   const T = { shiftMin: 0, shifts: 0, perDay: new Array(monthDays).fill(0), deps: 0, depMin: 0, depPeople: new Set(), depJoins: 0, depMoney: 0, mIn: 0, mOut: 0, entries: 0, biggest: null,
-    arrests: 0, attacks: 0, deals: 0, dealValue: 0, cLogs: 0, submitted: 0, events: 0, rsvps: 0, certs: 0, awards: 0, promos: 0, demotions: 0, apps: 0, accepted: 0, denied: 0, bountyReq: 0, intelReq: 0,
+    arrests: 0, attacks: 0, deals: 0, dealValue: 0, cLogs: 0, submitted: 0, events: 0, rsvps: 0, certs: 0, awards: 0, promos: 0, demotions: 0, bountyReq: 0, intelReq: 0,
     prioReq: 0, prioDone: 0, records: 0, recordKinds: {}, changes: 0, changeKinds: {}, announcements: 0, leaveReq: 0, onLeave: 0, newGuests: 0, guestSignins: 0, views: 0, visits: 0, visitors: 0, memberVisitors: 0, guestVisitors: 0, prioMembers: 0, prioPaid: 0, openContracts: 0 };
   // shifts (on-shift time: the shift clock, deployments start it too)
   for (const s of shifts) {
@@ -116,7 +116,7 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys) {
   for (const g of awardsGiven) if (inR(g.at)) { T.awards++; const p = byUid.get(String(g.uid)); if (p) { p.awards++; p.awardNames = [...(p.awardNames || []), awardName.get(g.aid) || "Award"]; } }
   for (const x of promos) if (inR(x.at)) { if (x.up === false) T.demotions++; else T.promos++; const p = byUid.get(String(x.discordId)); if (p && x.up !== false) p.promoted = x.to; }
   // people coming in, requests, Priority
-  for (const a of apps) { if (inR(a.at)) T.apps++; if (inR(a.decidedAt)) { if (a.status === "accepted") T.accepted++; else if (a.status === "denied") T.denied++; } }
+  // applications (received, accepted, denied) are confidential: not counted in reports
   for (const r of reqs) if (inR(r.at)) { if (r.kind === "bounty") T.bountyReq++; else T.intelReq++; const p = r.by && byUid.get(String(r.by.id)); if (p) p.requests++; }
   for (const r of prio) { if (inR(r.at)) T.prioReq++; if (CLOSED.includes(r.status) && inR(r.updated || r.at)) T.prioDone++; }
   T.prioMembers = clients.filter((c) => c.status !== "ended").length; T.prioPaid = clients.filter((c) => (c.months || []).includes(mk)).length;
@@ -351,7 +351,7 @@ function drawUsec(g, R, link) {
     ["Net income", fmtMoney(T.mIn - T.mOut), prevMon + ": " + fmtMoney(P.mIn - P.mOut)], ["Met the minimum", T.active + " of " + R.people.length, prevMon + ": " + R.prevActive]]);
   y = pair(g, y, ["Operations", [["Deployments hosted", fmtN(T.deps)], ["Time deployed", fmtH(T.depMin)], ["Average turnout", T.deps ? (T.depJoins / T.deps).toFixed(1) + " people" : "—"], ["Shifts logged", fmtN(T.shifts)], ["Average shift", T.shifts ? fmtH(T.shiftMin / T.shifts) : "—"], ["Arrests logged", fmtN(T.arrests)], ["Attacks logged", fmtN(T.attacks)], ["Deals logged", fmtN(T.deals)], ["Logs submitted to Civ Ops", T.cLogs ? T.submitted + " of " + T.cLogs : "—"], ["Bounty and intel requests", fmtN(T.bountyReq + T.intelReq)], ["Priority requests", fmtN(T.prioReq)]]],
     ["Treasury", [["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(R.balance)], ["Bank entries", fmtN(T.entries)], ["Largest entry", T.biggest ? fmtMoney(Math.abs(T.biggest.amt)) : "—"], ["Logged during deployments", fmtMoney(T.depMoney)], ["Civ-ops deal value", fmtMoney(T.dealValue)], ["Priority members paid", T.prioPaid + " of " + T.prioMembers]]]);
-  y = pair(g, y, ["People", [["Mercenaries", fmtN(R.people.length)], ["Met the minimum", fmtN(T.active)], ["Below the minimum", fmtN(T.low + T.inactive)], ["On leave", fmtN(T.leaveN)], ["Applications received", fmtN(T.apps)], ["Accepted / denied", T.accepted + " / " + T.denied], ["Promotions", fmtN(T.promos)], ["Records logged", fmtN(T.records)]]],
+  y = pair(g, y, ["People", [["Mercenaries", fmtN(R.people.length)], ["Met the minimum", fmtN(T.active)], ["Below the minimum", fmtN(T.low + T.inactive)], ["On leave", fmtN(T.leaveN)], ["Promotions", fmtN(T.promos)], ["Records logged", fmtN(T.records)]]],
     ["Website", [["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Members who visited", fmtN(T.memberVisitors)], ["Guests who visited", fmtN(T.guestVisitors)], ["New guest sign-ins", fmtN(T.newGuests)], ["Changes made on the site", fmtN(T.changes)], ["Announcements posted", fmtN(T.announcements)], ["Leave requests", fmtN(T.leaveReq)]]]);
   y = bars(g, y, T.perDay.slice(0, R.days), "Time on shift by day", R.monthDays, R.mk);
   // the whole roster
@@ -433,7 +433,7 @@ async function googleDoc(env, cfg, R, f) { // the Apps Script on the admin's Goo
     const T = R.T, b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
     const sections = [["Summary", [usecSummary(R)]], ["Operations", [fmtH(T.depMin) + " deployed across " + plural(T.deps, "deployment"), plural(T.cLogs, "civ-ops log") + ": " + T.arrests + " arrests, " + T.attacks + " attacks, " + T.deals + " deals (" + fmtMoney(T.dealValue) + ")", plural(T.bountyReq, "bounty request") + ", " + plural(T.intelReq, "intel report"), plural(T.prioReq, "Priority request") + ", " + T.prioDone + " handled"]],
       ["Treasury", ["Money in: " + fmtMoney(T.mIn), "Money out: " + fmtMoney(T.mOut), "Bank balance: " + fmtMoney(R.balance), plural(T.entries, "bank entry", "bank entries")]],
-      ["People", [R.people.length + " mercenaries: " + T.active + " active, " + T.low + " low, " + T.inactive + " inactive", T.apps + " applications, " + T.accepted + " accepted", plural(T.promos, "promotion")]],
+      ["People", [R.people.length + " mercenaries: " + T.active + " active, " + T.low + " low, " + T.inactive + " inactive", plural(T.promos, "promotion")]],
       ["Website", [fmtN(T.views) + " page views, " + fmtN(T.visits) + " visits", plural(T.changes, "site change"), plural(T.newGuests, "new guest")]],
       ["Highlights", String(R.cfg.highlights || "").split("\n").filter(Boolean)]].filter((s) => s[1].length);
     const table = [["#", "Name", "Rank", "On shift", "Deployments", "Logs", "Score", "Standing"], ...R.people.map((p) => [String(p.place), p.name, p.rank, fmtH(p.shiftMin), String(p.deps), String(p.tLogs + p.cLogs), String(p.score), p.standing.label])];
@@ -523,7 +523,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <body><main><h1>United Security activity report, ${e(d.label)}${d.partial ? " (month in progress)" : ""}</h1><p>Issued ${e(shortDate(Date.parse(d.at)))}. Figures are taken from the USEC website's records.</p>
 <div class=acts><a href="/r/${e(d.id)}.pdf">Download PDF</a><a class=g href="/r/${e(d.id)}.png">Download image</a>${d.doc ? `<a class=g href="${e(d.doc)}" rel="noopener">Google Doc</a>` : ""}</div>
 <img src="/r/${e(d.id)}.png" alt="The ${e(d.label)} report">
-<h2>Figures</h2><div class=grid>${[["Time on shift", fmtH(T.shiftMin)], ["Shifts", fmtN(T.shifts)], ["Deployments", fmtN(T.deps)], ["Deployment time", fmtH(T.depMin)], ["Civ-ops logs", fmtN(T.cLogs)], ["Arrests", fmtN(T.arrests)], ["Attacks", fmtN(T.attacks)], ["Deals", fmtN(T.deals)], ["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(d.balance)], ["Bank entries", fmtN(T.entries)], ["Applications", fmtN(T.apps)], ["Promotions", fmtN(T.promos)], ["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Site changes", fmtN(T.changes)], ["Active members", T.active + " of " + (d.people || []).length]].map(([l, v]) => row(l, v)).join("")}</div>
+<h2>Figures</h2><div class=grid>${[["Time on shift", fmtH(T.shiftMin)], ["Shifts", fmtN(T.shifts)], ["Deployments", fmtN(T.deps)], ["Deployment time", fmtH(T.depMin)], ["Civ-ops logs", fmtN(T.cLogs)], ["Arrests", fmtN(T.arrests)], ["Attacks", fmtN(T.attacks)], ["Deals", fmtN(T.deals)], ["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(d.balance)], ["Bank entries", fmtN(T.entries)], ["Promotions", fmtN(T.promos)], ["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Site changes", fmtN(T.changes)], ["Active members", T.active + " of " + (d.people || []).length]].map(([l, v]) => row(l, v)).join("")}</div>
 ${d.highlights ? "<h2>Notes from Command</h2><ol>" + String(d.highlights).split("\n").map((l) => "<li>" + e(l) + "</li>").join("") + "</ol>" : ""}
 <h2>Members</h2><div class=wrap><table><thead><tr><th>#</th><th>Name</th><th>Rank</th><th>On shift</th><th>Deployments</th><th>Logs</th><th>Score</th><th>Standing</th></tr></thead><tbody>${people}</tbody></table></div></main></body></html>`;
 }
