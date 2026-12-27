@@ -1946,6 +1946,7 @@ async function syncRoster(env) {
 
 // Sync button: give everyone on the roster the divider roles for the roles they have
 async function syncDividers(env) {
+  if (!(await env.USEC.get("dividersConfirmed"))) return { changed: 0, paused: true }; // paused until the divider roles are confirmed
   const cfg = await getPromoConfig(env); if (cfg.dividers === false) return { changed: 0 };
   const sorted = await guildRoles(env); if (!sorted || !sorted.some((r) => isDividerName(r.name))) return { changed: 0 };
   const roster = JSON.parse((await env.USEC.get("roster")) || "[]"); let changed = 0;
@@ -2958,6 +2959,7 @@ function dividerPlan(sorted, have) { // sorted: roles top first. Returns the div
   return { want, all };
 }
 async function withDividers(env, roles, cfg, sorted) { // roles after a USEC change, with the right dividers
+  if (!(await env.USEC.get("dividersConfirmed"))) return roles; // paused until the divider roles are confirmed
   if (cfg && cfg.dividers === false) return roles;
   sorted = sorted || (await guildRoles(env)); if (!sorted) return roles;
   const { want, all } = dividerPlan(sorted, roles);
