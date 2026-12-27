@@ -2567,7 +2567,16 @@ async function deployCfg(env) {
     mapW: style === "custom" ? Number(c.mapW) || 0 : 5355, mapH: style === "custom" ? Number(c.mapH) || 0 : 5355, mapAt: c.mapAt || "",
     post, msg: { text: String(m.text || DEPLOY_MSG.text).slice(0, 600), ping: m.ping !== false, join: m.join !== false, joinLabel: String(m.joinLabel || DEPLOY_MSG.joinLabel).slice(0, 40), see: m.see !== false, seeLabel: String(m.seeLabel || DEPLOY_MSG.seeLabel).slice(0, 40), vc: m.vc !== false, vcLabel: String(m.vcLabel || DEPLOY_MSG.vcLabel).slice(0, 40) } };
 }
-async function deployRole(env, uid, on, role) { if (!isId(uid)) return; await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${role || DEPLOY_ROLE}`, { method: on ? "PUT" : "DELETE" }).catch(() => {}); ROLE_CACHE.delete(uid); }
+async function deployRole(env, uid, on, role) { // gives or takes the On Deployment (or lead) role, and fixes their dividers to match
+  if (!isId(uid)) return; const rid = role || DEPLOY_ROLE;
+  try {
+    const mr = await discord(env, `/guilds/${GUILD_ID}/members/${uid}`); if (!mr.ok) throw new Error("lookup");
+    const cur = (await mr.json()).roles || [], base = on ? [...new Set(cur.concat(rid))] : cur.filter((x) => x !== rid);
+    const next = await noNewAdmin(env, cur, await withDividers(env, base, await getPromoConfig(env)));
+    if (!(next.length === cur.length && next.every((x) => cur.includes(x)))) { const r = await discord(env, `/guilds/${GUILD_ID}/members/${uid}`, { method: "PATCH", body: JSON.stringify({ roles: next }) }); if (!r.ok) throw new Error("patch"); }
+  } catch (e) { await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${rid}`, { method: on ? "PUT" : "DELETE" }).catch(() => {}); } // fall back to just the role
+  ROLE_CACHE.delete(uid);
+}
 const isDepLead = (d, uid) => !!d && ((d.lead && d.lead.uid === uid) || !!(d.coLeads || {})[uid]);
 // Once: rename the deployment role to "On Deployment" and give it its icon
 async function deployRoleOnce(env, force) {
