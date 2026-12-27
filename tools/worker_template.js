@@ -942,7 +942,7 @@ export default {
       const last = Number(await env.USEC.get("dividersAt")) || 0;
       if (Date.now() - last > 120000) { await env.USEC.put("dividersAt", String(Date.now())); const r = await syncDividers(env).catch((e) => ({ changed: 0, error: String(e).slice(0, 120) })); await env.USEC.put("dividersLast", JSON.stringify({ ...r, at: new Date().toISOString() })); }
       const sorted = await guildRoles(env), cfg = await getPromoConfig(env);
-      return Response.json({ on: cfg.dividers !== false, found: (sorted || []).filter((x) => isDividerName(x.name)).map((x) => x.name), last: JSON.parse((await env.USEC.get("dividersLast")) || "{}") });
+      return Response.json({ on: cfg.dividers !== false, paused: !(await env.USEC.get("dividersConfirmed")), found: (sorted || []).filter((x) => isDividerName(x.name)).map((x) => x.name), last: JSON.parse((await env.USEC.get("dividersLast")) || "{}"), order: (sorted || []).map((x) => x.name) });
     }
     if (path === "/role-icons") { // puts the rank insignia on the Discord rank roles; open again to retry anything that failed
       const st = await setRoleIconsOnce(env).catch((e) => ({ problems: { error: String(e) } }));
