@@ -938,6 +938,32 @@ export default {
       const one = async (k) => { const st = JSON.parse((await env.USEC.get("forum:" + k)) || "{}"); return { forum: st.type === 15 || st.type === 16, posts: Object.keys(st.items || {}).length, comments: Object.values(st.comments || {}).reduce((n, m) => n + Object.keys(m).length, 0), allPosted: !!st.done, problem: st.error || "", lastRun: st.at || null }; };
       return Response.json({ goi: await one("goi"), bounty: await one("bounty"), sampleTransactionSent: await env.USEC.get("sampleTx:v1") });
     }
+    if (path === "/dividers-undo") { // undoes the first divider run, which wrongly used "." and "🚫"; only the bot's own changes in that minute
+      const done = await env.USEC.get("dividersUndo:v1"); if (done) return Response.json(JSON.parse(done));
+      const me = await discord(env, "/users/@me"); if (!me.ok) return Response.json({ error: "Couldn't look up the bot." }, { status: 502 });
+      const botId = (await me.json()).id;
+      const lr = await discord(env, `/guilds/${GUILD_ID}/audit-logs?action_type=25&user_id=${botId}&limit=100`);
+      if (!lr.ok) return Response.json({ error: lr.status === 403 ? "The bot needs the View Audit Log permission to see what it changed." : "Couldn't read the audit log (" + lr.status + ")." }, { status: 502 });
+      const from = Date.parse("2026-12-27T19:10:00Z"), to = Date.parse("2026-12-27T19:13:00Z"), when = (id) => Number((BigInt(id) >> 22n) + 1420070400000n);
+      const sorted = await guildRoles(env) || [], bad = new Set(sorted.filter((r) => r.name === "." || r.name === "🚫").map((r) => r.id));
+      const plan = {};
+      for (const e of (await lr.json()).audit_log_entries || []) {
+        const t = when(e.id); if (t < from || t > to) continue;
+        for (const ch of e.changes || []) for (const r of ch.new_value || []) { if (!bad.has(r.id)) continue; const p = (plan[e.target_id] = plan[e.target_id] || { add: [], remove: [] }); if (ch.key === "$add") p.remove.push(r.id); if (ch.key === "$remove") p.add.push(r.id); }
+      }
+      const out = [];
+      for (const [uid, p] of Object.entries(plan)) {
+        const mr = await discord(env, `/guilds/${GUILD_ID}/members/${uid}`); if (!mr.ok) { out.push({ user: uid, error: mr.status }); continue; }
+        const m = await mr.json(), roles = [...new Set((m.roles || []).filter((x) => !p.remove.includes(x)).concat(p.add))];
+        const res = await discord(env, `/guilds/${GUILD_ID}/members/${uid}`, { method: "PATCH", body: JSON.stringify({ roles }) });
+        ROLE_CACHE.delete(uid);
+        const nm = (id) => (sorted.find((r) => r.id === id) || {}).name || id;
+        out.push({ user: m.nick || (m.user && (m.user.global_name || m.user.username)) || uid, tookOff: p.remove.map(nm), gaveBack: p.add.map(nm), ok: res.ok, status: res.status });
+      }
+      const result = { fixed: out, at: new Date().toISOString() };
+      if (out.every((x) => x.ok)) await env.USEC.put("dividersUndo:v1", JSON.stringify(result));
+      return Response.json(result);
+    }
     if (path === "/dividers") { // gives everyone on the roster the server's existing divider roles; never makes new roles
       const last = Number(await env.USEC.get("dividersAt")) || 0;
       if (Date.now() - last > 120000) { await env.USEC.put("dividersAt", String(Date.now())); const r = await syncDividers(env).catch((e) => ({ changed: 0, error: String(e).slice(0, 120) })); await env.USEC.put("dividersLast", JSON.stringify({ ...r, at: new Date().toISOString() })); }
@@ -1119,7 +1145,7 @@ async function recruitRoles(env, app, by) {
   if (!extra) { const roles = await guildRoles(env); extra = roles ? guessExtra(roles) : {}; }
   const hasRank = !!rankOf(m.roles); // someone who already holds a rank keeps it
   const add = [MERCENARY_ROLE].concat(hasRank || !priv ? [] : [priv.role, ...(extra.Private || [])]);
-  const roles = await withDividers(env, [...new Set((m.roles || []).concat(add))], cfg);
+  const roles = await noNewAdmin(env, m.roles || [], await withDividers(env, [...new Set((m.roles || []).concat(add))], cfg));
   const res = await discord(env, `/guilds/${GUILD_ID}/members/${app.discordId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
   ROLE_CACHE.delete(app.discordId);
   if (res.ok && !countsAsMerc(m.roles) && countsAsMerc(roles)) { const c = await env.USEC.get("mercCount:v3"); if (c != null) await env.USEC.put("mercCount:v3", String(Number(c) + 1)); }
@@ -1952,7 +1978,7 @@ async function syncDividers(env) {
   for (const p of roster.slice(0, 60)) {
     if (!isId(p.discordId)) continue;
     const r = await discord(env, `/guilds/${GUILD_ID}/members/${p.discordId}`); if (!r.ok) continue;
-    const cur = (await r.json()).roles || [], next = await withDividers(env, cur, cfg, sorted);
+    const cur = (await r.json()).roles || [], next = await noNewAdmin(env, cur, await withDividers(env, cur, cfg, sorted));
     if (next.length === cur.length && next.every((x) => cur.includes(x))) continue;
     const res = await discord(env, `/guilds/${GUILD_ID}/members/${p.discordId}`, { method: "PATCH", body: JSON.stringify({ roles: next }) });
     if (res.ok) { changed++; ROLE_CACHE.delete(p.discordId); log.push({ who: p.roblox || p.nick || p.discordId, added: next.filter((x) => !cur.includes(x)).map(nm), removed: cur.filter((x) => !next.includes(x)).map(nm) }); }
@@ -2956,10 +2982,17 @@ const isDividerName = (n) => { // the server's dividers are names of invisible c
   return (/^[\s\u3164\u2800\u200b\u3000\u115f\u1160\uffa0]+$/.test(t) && /[\u3164\u2800\u115f\u1160\uffa0]/.test(t)) || (t.match(/[─━═▬―]/g) || []).length >= 4;
 };
 function dividerPlan(sorted, have) { // sorted: roles top first. Returns the dividers they should have, and every divider
-  const idx = new Map(sorted.map((r, i) => [r.id, i])), all = sorted.filter((r) => isDividerName(r.name)).map((r) => r.id), want = new Set();
+  const idx = new Map(sorted.map((r, i) => [r.id, i])), all = sorted.filter((r) => isDividerName(r.name) && (r.permissions === undefined || r.permissions === "0")).map((r) => r.id), want = new Set(); // blank roles only: no permissions at all
   for (const id of have) { if (all.includes(id) || !idx.has(id)) continue; for (let j = idx.get(id) - 1; j >= 0; j--) if (all.includes(sorted[j].id)) { want.add(sorted[j].id); break; } }
   return { want, all };
 }
+const ADMIN_BIT = 8n;
+async function noNewAdmin(env, before, after) { // the site never hands out a role with the Administrator permission
+  const sorted = await guildRoles(env); if (!sorted) return after.filter((id) => before.includes(id)); // can't check, so add nothing new
+  const byId = new Map(sorted.map((r) => [r.id, r]));
+  return after.filter((id) => before.includes(id) || !(byId.get(id) && isAdminRole(byId.get(id))));
+}
+const isAdminRole = (r) => { try { return (BigInt(r.permissions || "0") & ADMIN_BIT) === ADMIN_BIT; } catch (e) { return true; } };
 async function withDividers(env, roles, cfg, sorted) { // roles after a USEC change, with the right dividers
   if (cfg && cfg.dividers === false) return roles;
   sorted = sorted || (await guildRoles(env)); if (!sorted) return roles;
@@ -2969,7 +3002,7 @@ async function withDividers(env, roles, cfg, sorted) { // roles after a USEC cha
 async function guildRoles(env) {
   const r = await discord(env, `/guilds/${GUILD_ID}/roles`);
   if (!r.ok) return null;
-  return (await r.json()).filter((x) => x.id !== GUILD_ID && !x.managed).sort((a, b) => b.position - a.position).map((x) => ({ id: x.id, name: x.name, color: x.color }));
+  return (await r.json()).filter((x) => x.id !== GUILD_ID && !x.managed).sort((a, b) => b.position - a.position).map((x) => ({ id: x.id, name: x.name, color: x.color, permissions: String(x.permissions || "0") }));
 }
 async function promoSetup(env) {
   const cfg = await getPromoConfig(env);
@@ -3013,7 +3046,7 @@ async function promote(env, { userId, rankName, by, byId, announce, limitRank, m
   if (!extra) { const roles = await guildRoles(env); extra = roles ? guessExtra(roles) : {}; }
   const allExtra = Object.values(extra).flat(), rankRoles = RANKS.map((r) => r.role);
   // giving someone a rank also makes them a mercenary (except Advisors, who don't need it), so they show on the roster
-  const roles = await withDividers(env, [...new Set(m.roles.filter((id) => !rankRoles.includes(id) && !allExtra.includes(id)).concat(to.role, extra[to.name] || [], to.name === "Advisor" ? [] : [MERCENARY_ROLE]))], cfg);
+  const roles = await noNewAdmin(env, m.roles, await withDividers(env, [...new Set(m.roles.filter((id) => !rankRoles.includes(id) && !allExtra.includes(id)).concat(to.role, extra[to.name] || [], to.name === "Advisor" ? [] : [MERCENARY_ROLE]))], cfg));
   if (from === to.name) { // same rank: only fill in roles they're missing (Mercenary, the rank's extras, dividers)
     if (roles.length === m.roles.length && roles.every((x) => m.roles.includes(x))) return { error: "They're already " + to.name + " and have all its roles." };
     const fx = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
