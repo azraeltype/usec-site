@@ -2540,6 +2540,7 @@ async function voiceCheck(env, force) {
     const r = await discord(env, `/guilds/${GUILD_ID}/voice-states/${uid}`);
     if (!r.ok && r.status !== 404) continue; // couldn't tell: try again next time
     const inVc = r.ok && String((await r.json()).channel_id || "") === vcId;
+    if (j.inVc !== inVc) { j.inVc = inVc; dirty = true; }
     if (inVc) { if (!j.vc || j.away || j.stay) { if (j.away) await dmEdit(env, j.away.dm, { content: "You're back in the deployment VC for **" + md(d.title) + "**. All good.", components: [] }); j.vc = true; j.away = null; j.stay = false; dirty = true; } continue; }
     if (!j.vc || j.stay) continue; // never joined the VC, or said they're still in it
     if (!j.away) {
