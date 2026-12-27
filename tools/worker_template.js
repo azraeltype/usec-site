@@ -938,6 +938,12 @@ export default {
       const one = async (k) => { const st = JSON.parse((await env.USEC.get("forum:" + k)) || "{}"); return { forum: st.type === 15 || st.type === 16, posts: Object.keys(st.items || {}).length, comments: Object.values(st.comments || {}).reduce((n, m) => n + Object.keys(m).length, 0), allPosted: !!st.done, problem: st.error || "", lastRun: st.at || null }; };
       return Response.json({ goi: await one("goi"), bounty: await one("bounty"), sampleTransactionSent: await env.USEC.get("sampleTx:v1") });
     }
+    if (path === "/dividers") { // gives everyone on the roster the server's existing divider roles; never makes new roles
+      const last = Number(await env.USEC.get("dividersAt")) || 0;
+      if (Date.now() - last > 120000) { await env.USEC.put("dividersAt", String(Date.now())); const r = await syncDividers(env).catch((e) => ({ changed: 0, error: String(e).slice(0, 120) })); await env.USEC.put("dividersLast", JSON.stringify({ ...r, at: new Date().toISOString() })); }
+      const sorted = await guildRoles(env), cfg = await getPromoConfig(env);
+      return Response.json({ on: cfg.dividers !== false, found: (sorted || []).filter((x) => isDividerName(x.name)).map((x) => x.name), last: JSON.parse((await env.USEC.get("dividersLast")) || "{}") });
+    }
     if (path === "/role-icons") { // puts the rank insignia on the Discord rank roles; open again to retry anything that failed
       const st = await setRoleIconsOnce(env).catch((e) => ({ problems: { error: String(e) } }));
       return Response.json({ done: !!st.done, set: st.set || [], problems: st.problems || {} });
@@ -981,6 +987,7 @@ export default {
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
     await setRoleIconsOnce(env).catch(() => {});
+    try { const last = Number(await env.USEC.get("dividersAt")) || 0; if (Date.now() - last > 86400000) { await env.USEC.put("dividersAt", String(Date.now())); const r = await syncDividers(env); await env.USEC.put("dividersLast", JSON.stringify({ ...r, at: new Date().toISOString() })); } } catch (e) {} // once a day
     await sampleTransactionOnce(env).catch(() => {});
     await postGraphicsOnce(env).catch(() => {});
     await backfillAppsOnce(env).catch(() => {});
