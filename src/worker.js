@@ -274,7 +274,7 @@ export default {
       return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user), promotion: await unseenPromotion(env, user.id) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
-    if (path === "/forum-status" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("forumMove:v1")) || "{}"); return Response.json({ done: !!st.done, deleted: st.deleted || {}, cleared: st.cleared || {}, posts: st.posts || {}, error: st.error || "", postError: st.postError || "", at: st.at || null }, { headers: { "Cache-Control": "no-store" } }); }
+    if (path === "/forum-move" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("forumMove:v1")) || "{}"); return Response.json({ done: !!st.done, deleted: st.deleted || {}, cleared: st.cleared || {}, posts: st.posts || {}, error: st.error || "", postError: st.postError || "", at: st.at || null }, { headers: { "Cache-Control": "no-store" } }); }
     if (path.startsWith("/r/") && req.method === "GET") { // a monthly report, by its link: the page, its PNG and its PDF
       const m = path.match(/^\/r\/([a-z0-9]{16})(\.png|\.pdf)?$/); if (!m) return new Response("Not found", { status: 404 });
       if (m[2]) { const bin = await env.USEC.get("reportFile:" + m[1] + m[2], "arrayBuffer"); if (!bin) return new Response("Not found", { status: 404 });
@@ -1900,7 +1900,7 @@ async function forumSync(env, kind, budget) {
 }
 // One-time move (asked for on Dec 27, 2026): contracts go to forum 1572468720549498880 and intel groups to forum
 // 1571751796324700160. Every thread already in those two forums is deleted first, then everything is posted fresh.
-// Works in steps from the every-minute cron (Workers can only make ~45 requests at a time). Status: /forum-status
+// Works in steps from the every-minute cron (Workers can only make ~45 requests at a time). Status: /forum-move
 const FORUM_MOVE = { bounty: "1572468720549498880", goi: "1571751796324700160" };
 async function forumMoveOnce(env) {
   const st = JSON.parse((await env.USEC.get("forumMove:v1")) || "{}"); if (st.done || st.stuck) return st;
