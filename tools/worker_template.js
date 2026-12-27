@@ -266,6 +266,13 @@ export default {
       return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user), promotion: await unseenPromotion(env, user.id) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
+    if (path.startsWith("/ev/") && req.method === "GET") { // a deployment log's evidence, by its link: open to anyone who has it, so ORP staff can see it
+      const id = path.slice(4).split(/[/.]/)[0];
+      if (!/^e[a-z0-9]{15}$/.test(id)) return new Response("Not found", { status: 404 });
+      const l = (await hubGet(env, "deployLogs")).find((x) => (x.files || []).some((f) => f.id === id)); if (!l) return new Response("Not found", { status: 404 });
+      const f = l.files.find((x) => x.id === id), bin = await env.USEC.get("ev:" + id, "arrayBuffer"); if (!bin) return new Response("This file has expired.", { status: 404 });
+      return new Response(bin, { headers: { "Content-Type": /^(image|video)\//.test(f.type) ? f.type : "application/octet-stream", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox; default-src 'none'", "X-Robots-Tag": "noindex", "Content-Disposition": (url.searchParams.get("dl") ? "attachment" : "inline") + '; filename="' + (f.name || id).replace(/[^\w.\- ]/g, "_") + '"' } });
+    }
     if (path.startsWith("/api/")) {
       // With the shield off, visitors may read the site (never change it)
       const guestOk = path === "/api/hit" || (!user && req.method === "GET" && (path === "/api/data" || path === "/api/roblox") && !(await shieldOn(env)));
@@ -295,13 +302,13 @@ export default {
         if (Number(req.headers.get("content-length") || 0) > 24 * 1024 * 1024) return Response.json({ error: "Files can be up to 24 MB here. For longer clips, paste a link instead (Medal, YouTube, Streamable…)." }, { status: 413 });
         const buf = await req.arrayBuffer(); if (!buf.byteLength) return Response.json({ error: "That file is empty." }, { status: 400 });
         if (buf.byteLength > 24 * 1024 * 1024) return Response.json({ error: "Files can be up to 24 MB here. For longer clips, paste a link instead (Medal, YouTube, Streamable…)." }, { status: 413 });
-        const id = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        const id = "e" + [...crypto.getRandomValues(new Uint8Array(15))].map((x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join(""); // long and random: its /ev link is shared with ORP staff
         await env.USEC.put("ev:" + id, buf, { expirationTtl: 60 * 60 * 24 * 120 }); // kept 120 days
         return Response.json({ ok: true, file: { id, name: dt(url.searchParams.get("name"), 80) || "file", type, size: buf.byteLength } });
       }
       if (path.startsWith("/api/deploy-ev/") && req.method === "GET") { // a log's evidence file, for whoever can see that log
         if (!user || user.guest) return new Response("sign in", { status: 401 });
-        const id = path.slice(15); if (!/^e[a-z0-9]{6,20}$/.test(id)) return new Response("not found", { status: 404 });
+        const id = path.slice(15); if (!/^e[a-z0-9]{6,32}$/.test(id)) return new Response("not found", { status: 404 });
         const perms = await permsFor(env, user), l = (await hubGet(env, "deployLogs")).find((x) => (x.files || []).some((f) => f.id === id));
         if (!l || !seesLog(l, user, perms)) return new Response("not found", { status: 404 });
         const f = l.files.find((x) => x.id === id), bin = await env.USEC.get("ev:" + id, "arrayBuffer"); if (!bin) return new Response("This file has expired.", { status: 404 });
@@ -2513,7 +2520,7 @@ function cleanFlog(b) {
     if (!items.length && !o.deal.notes) return { error: "Add the items, or describe the deal." };
   }
   if (kind !== "arrest" && (!o.result || !o.le)) return { error: "Pick the result and whether law enforcement was involved." };
-  o.files = (Array.isArray(b.files) ? b.files : []).filter((f) => f && /^e[a-z0-9]{6,20}$/.test(String(f.id))).map((f) => ({ id: String(f.id), name: dt(f.name, 80) || "file", type: dt(f.type, 60), size: Number(f.size) || 0 })).slice(0, 5);
+  o.files = (Array.isArray(b.files) ? b.files : []).filter((f) => f && /^e[a-z0-9]{6,32}$/.test(String(f.id))).map((f) => ({ id: String(f.id), name: dt(f.name, 80) || "file", type: dt(f.type, 60), size: Number(f.size) || 0 })).slice(0, 5);
   return { log: o };
 }
 async function factionLogAct(env, user, perms, body, list, me) {
