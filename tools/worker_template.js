@@ -7,8 +7,8 @@
 //   • Manage page and manage actions: only ADMIN_USER_IDS (you).
 //   • Roster: every 15 minutes it reads the USEC server's members and roles, works out
 //     each person's rank, and saves name, Discord picture and Roblox avatar.
-//   • Slash commands in Discord: /roster, /contract post, /contract complete,
-//     /ledger, /promote. Only admins and High Command or above can use the ones that change things.
+//   • Slash commands in Discord: /roster, /deployment, /contract post, /contract complete,
+//     /promote. Only admins and High Command or above can use the ones that change things.
 //
 // Settings → Variables and secrets (the secrets must be added as SECRETS):
 //   DISCORD_CLIENT_SECRET  Developer Portal → OAuth2 → Client Secret          (secret)
@@ -2840,17 +2840,6 @@ async function interactions(req, env, ctx) {
     { const by = who.nick || who.user.global_name || who.user.username; await audit(env, { id: who.user.id, name: by }, "Marked a contract completed (Discord command)", hit[0], "operations"); await feedContract(env, hit, "completed", by); }
     return reply(`✅ Contract on \`${hit[2]}\` marked completed.`, false);
   }
-  if (name === "ledger") {
-    const l = await list("ledger");
-    const amount = Math.abs(Number(opts.amount));
-    // [name, detail, type, date, sign, amount, order]
-    const order = Math.min(0, ...l.map((x) => x[6])) - 1;
-    l.unshift([opts.entry, "Logged from Discord by " + who.user.username, opts.type || "item", today(), opts.direction === "out" ? -1 : 1, amount, order]);
-    await env.USEC.put("ledger", JSON.stringify(l));
-    { const by = who.nick || who.user.global_name || who.user.username; l[0][7] = { by }; await env.USEC.put("ledger", JSON.stringify(l)); await audit(env, { id: who.user.id, name: by }, (l[0][4] > 0 ? "Logged income" : "Logged outcome") + " (Discord command)", l[0][0] + " · " + money(amount), "finance");
-      await feedTransaction(env, l[0], await bankBalance(env, l)); }
-    return reply(`💰 Logged ${opts.direction === "out" ? "−" : "+"}$${amount.toLocaleString("en-US")} — ${opts.entry}`, false);
-  }
   if (name === "promote") {
     const target = opts.member;
     const to = RANKS.find((r) => r.name === opts.rank);
@@ -3027,15 +3016,6 @@ const COMMANDS = [
       { type: 1, name: "complete", description: "Mark a contract completed", options: [
         { type: 3, name: "target", description: "Target's Roblox username", required: true },
       ] },
-    ],
-  },
-  {
-    name: "ledger", description: "Log money in or out of the treasury",
-    options: [
-      { type: 3, name: "entry", description: "What was it? e.g. Gun Sale", required: true },
-      { type: 10, name: "amount", description: "Amount in dollars", required: true },
-      { type: 3, name: "direction", description: "Money in or out", choices: [{ name: "in", value: "in" }, { name: "out", value: "out" }] },
-      { type: 3, name: "type", description: "Type", choices: [{ name: "item movement", value: "item" }, { name: "general", value: "general" }] },
     ],
   },
   {
