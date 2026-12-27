@@ -201,6 +201,8 @@ window.USEC_MAPIMG = (url) => { if (mapCache[url]) return mapCache[url]; mapCach
   } catch (e) { done(url); } };
   img.onerror = () => done(url); img.src = url; }); return mapCache[url]; };
 window.USEC_DEPLOY = (body) => postJSON('/api/deploy', body, "Couldn't do that").then((j) => { const o = {}; if (j.deploy) { o.deploy = j.deploy; lastDeploy = JSON.stringify(j.deploy); } if (j.hub) o.hub = j.hub; comp.setState(o, true); return j; });
+window.USEC_EVUP = (dep, file) => fetch('/api/deploy-ev?dep=' + encodeURIComponent(dep) + '&name=' + encodeURIComponent(file.name || 'file'), { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file })
+  .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || (r.status === 413 ? 'That file is too big (24 MB at most).' : "Couldn't upload it")); return j.file; }));
 window.USEC_DEPLOYCFG = (body) => postJSON('/api/manage/deploycfg', body, "Couldn't save that").then((j) => { if (j.deploy) comp.setState({ deploy: j.deploy }, true); return j; });
 // Live deployments: every 4 seconds on the control panel (the shared map), every 30 seconds elsewhere for the banner
 let lastDeploy = '', lastPoll = 0;
@@ -331,7 +333,7 @@ const MANAGE_TABS = ['members', 'records', 'promotions', 'deployments', 'announc
 const TAB_AREAS = { deployments: ['deploysettings'], promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);
-  if (seg[0] === 'deployments' || seg[0] === 'deploy') return { page: 'deploy' };
+  if (seg[0] === 'deployments' || seg[0] === 'deploy') return { page: 'deploy', depView: seg[1] === 'logs' ? 'logs' : 'live' };
   if (UNIT_TABS.includes(seg[0]) || seg[0] === 'unit') return { page: 'unit', ut: UNIT_TABS.includes(seg[0]) ? seg[0] : UNIT_TABS.includes(seg[1]) ? seg[1] : 'announcements' }; // /events, /announcements …
   if (seg[0] === 'client') return { page: 'client', cpOpen: seg[1] && /^[a-z0-9]{3,40}$/.test(seg[1]) ? seg[1] : null }; // /client/<request>
   if (!seg.length || FRONT_IDS.includes(seg[0]) || !(PAGE_IDS.includes(seg[0]) || seg[0] === 'portal')) return { page: FRONT_IDS.includes(seg[0]) ? seg[0] : 'front' };
@@ -355,7 +357,7 @@ function pathFromState(s) {
   if (FRONT_IDS.includes(s.page)) return s.page === 'front' ? '/' : '/' + s.page;
   if (s.page === 'clients') return '/clients' + (s.prOpen ? '/r/' + s.prOpen : '');
   if (!s.page || s.page === 'home') return '/portal';
-  if (s.page === 'deploy') return '/deployments';
+  if (s.page === 'deploy') return '/deployments' + (s.depView === 'logs' ? '/logs' : '');
   if (s.page === 'unit') return '/' + (UNIT_TABS.includes(s.ut) ? s.ut : 'announcements');
   if (s.page === 'intel') return '/intel' + (s.grpSlug ? '/' + s.grpSlug : '');
   if (s.page === 'contracts') return '/contracts' + (s.bSlug ? '/' + s.bSlug : '');
@@ -385,7 +387,7 @@ function reportView(path) {
 }
 window.USEC_ANALYTICS = (days) => fetch('/api/analytics?days=' + days + '&tz=' + (-new Date().getTimezoneOffset())).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load analytics"); return j; }));
 // keep the clock on Home current (only redraw when nothing is being typed or opened)
-setInterval(() => { const s = comp && comp.state; if (!s || !s.authed || (s.page !== 'home' && s.page !== 'unit' && s.page !== 'deploy') || s.bDraft || s.iDraft || s.logOpen) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; comp.setState({ now: Date.now() }, true); }, 15000);
+setInterval(() => { const s = comp && comp.state; if (!s || !s.authed || (s.page !== 'home' && s.page !== 'unit' && s.page !== 'deploy') || s.bDraft || s.iDraft || s.logOpen || s.flogD) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; comp.setState({ now: Date.now() }, true); }, 15000);
 // Hide the top bar while scrolling down, bring it back when scrolling up, near the top, or when its menu is open or focused
 (function () {
   let lastY = window.scrollY, ticking = false;

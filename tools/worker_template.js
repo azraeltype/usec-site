@@ -285,6 +285,30 @@ export default {
         const bin = await env.USEC.get("deployMap", "arrayBuffer"); if (!bin) return new Response("no map", { status: 404 });
         return new Response(bin, { headers: { "Content-Type": c.mapType || "image/png", "Cache-Control": "private, max-age=86400" } });
       }
+      if (path === "/api/deploy-ev" && req.method === "POST") { // evidence for a deployment log: one file per request, kept in KV
+        if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
+        const perms = await permsFor(env, user), dep = String(url.searchParams.get("dep") || ""), d = (await liveGet(env, "deployments", [])).find((x) => x.id === dep);
+        const ok = (d && isDepLead(d, String(user.id))) || canAllLogs(user, perms) || (await hubGet(env, "deployLogs")).some((l) => l.dep === dep && (l.leads || []).includes(String(user.id)));
+        if (!ok) return Response.json({ error: "Only this deployment's leads can add evidence." }, { status: 403 });
+        const type = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+        if (!/^(image\/(png|jpeg|gif|webp)|video\/(mp4|webm|quicktime))$/.test(type)) return Response.json({ error: "Pictures (PNG, JPG, GIF, WebP) or videos (MP4, WebM, MOV) only." }, { status: 400 });
+        if (Number(req.headers.get("content-length") || 0) > 24 * 1024 * 1024) return Response.json({ error: "Files can be up to 24 MB here. For longer clips, paste a link instead (Medal, YouTube, Streamable…)." }, { status: 413 });
+        const buf = await req.arrayBuffer(); if (!buf.byteLength) return Response.json({ error: "That file is empty." }, { status: 400 });
+        if (buf.byteLength > 24 * 1024 * 1024) return Response.json({ error: "Files can be up to 24 MB here. For longer clips, paste a link instead (Medal, YouTube, Streamable…)." }, { status: 413 });
+        const id = "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        await env.USEC.put("ev:" + id, buf, { expirationTtl: 60 * 60 * 24 * 120 }); // kept 120 days
+        return Response.json({ ok: true, file: { id, name: dt(url.searchParams.get("name"), 80) || "file", type, size: buf.byteLength } });
+      }
+      if (path.startsWith("/api/deploy-ev/") && req.method === "GET") { // a log's evidence file, for whoever can see that log
+        if (!user || user.guest) return new Response("sign in", { status: 401 });
+        const id = path.slice(15); if (!/^e[a-z0-9]{6,20}$/.test(id)) return new Response("not found", { status: 404 });
+        const perms = await permsFor(env, user), l = (await hubGet(env, "deployLogs")).find((x) => (x.files || []).some((f) => f.id === id));
+        if (!l || !seesLog(l, user, perms)) return new Response("not found", { status: 404 });
+        const f = l.files.find((x) => x.id === id), bin = await env.USEC.get("ev:" + id, "arrayBuffer"); if (!bin) return new Response("This file has expired.", { status: 404 });
+        const h = { "Content-Type": f.type || "application/octet-stream", "Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff" };
+        if (url.searchParams.get("dl")) h["Content-Disposition"] = 'attachment; filename="' + (f.name || id).replace(/[^\w.\- ]/g, "_") + '"';
+        return new Response(bin, { headers: h });
+      }
       if (path === "/api/deploy") { // live deployments: GET to poll, POST to act
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
         const perms = await permsFor(env, user);
@@ -1954,7 +1978,7 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
-const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "leave", "deployments", "deploydismiss", "deploysettings", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
+const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "leave", "deployments", "deploydismiss", "deploysettings", "deploylogs", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
 const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
 const VIEWS = ["view:contracts", "view:intel", "view:clients", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
@@ -1978,7 +2002,8 @@ async function getPermConfig(env) {
   const LEADS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector"]; // deployments: Sergeant and up
   if (!c.k6) Object.keys(byRank).forEach((r) => { if (LEADS.includes(r)) byRank[r] = [...new Set([...byRank[r], "deployments"])]; });
   if (!c.k7) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("deployments")) byRank[r] = [...new Set([...byRank[r], "deploydismiss"])]; if (byRank[r].includes("settings") || byRank[r].includes("members")) byRank[r] = [...new Set([...byRank[r], "deploysettings"])]; });
-  return { v: 2, k2: true, k3: true, k4: true, k5: true, k6: true, k7: true, byRank, byUser: c.byUser || {} };
+  if (!c.k8) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("deploysettings")) byRank[r] = [...new Set([...byRank[r], "deploylogs"])]; }); // deployment logs: whoever runs deployment settings
+  return { v: 2, k2: true, k3: true, k4: true, k5: true, k6: true, k7: true, k8: true, byRank, byUser: c.byUser || {} };
 }
 async function permsFor(env, user) {
   if (!user || user.guest) return [];
@@ -2451,7 +2476,8 @@ async function loadDeploy(env, user, perms) {
   const cfg = await deployCfg(env);
   const suspended = user.admin || (perms || []).includes("deploysettings") ? await hubGet(env, "deploySuspended") : [];
   const meSus = (await hubGet(env, "deploySuspended")).some((x) => x.uid === String(user.id));
-  return { suspended, meSuspended: meSus, list: list.filter((d) => d.status === "live").concat(list.filter((d) => d.status !== "live").slice(0, 15).map((d) => ({ ...d, strokes: [], pins: [] }))), can, me: String(user.id), vcUrl: cfg.vcUrl, hasMap: true, mapUrl: cfg.mapUrl, mapStyle: cfg.mapStyle, hasCustom: cfg.hasCustom, mapStyles: MAP_STYLES, msg: cfg.msg, post: cfg.post, postDefault: DEPLOY_POST, canSettings: user.admin || (perms || []).includes("deploysettings"), canDismiss: user.admin || (perms || []).includes("deploydismiss"), mapW: cfg.mapW, mapH: cfg.mapH, mapAt: cfg.mapAt, colors: PEN_COLORS };
+  const logs = (await hubGet(env, "deployLogs")).filter((l) => seesLog(l, user, perms)).slice(0, 400);
+  return { logs, canLogs: canAllLogs(user, perms), suspended, meSuspended: meSus, list: list.filter((d) => d.status === "live").concat(list.filter((d) => d.status !== "live").slice(0, 15).map((d) => ({ ...d, strokes: [], pins: [] }))), can, me: String(user.id), vcUrl: cfg.vcUrl, hasMap: true, mapUrl: cfg.mapUrl, mapStyle: cfg.mapStyle, hasCustom: cfg.hasCustom, mapStyles: MAP_STYLES, msg: cfg.msg, post: cfg.post, postDefault: DEPLOY_POST, canSettings: user.admin || (perms || []).includes("deploysettings"), canDismiss: user.admin || (perms || []).includes("deploydismiss"), mapW: cfg.mapW, mapH: cfg.mapH, mapAt: cfg.mapAt, colors: PEN_COLORS };
 }
 const dt = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
 const n01 = (v) => { const x = Number(v); return isFinite(x) ? Math.min(1, Math.max(0, Math.round(x * 10000) / 10000)) : null; };
@@ -2465,6 +2491,56 @@ async function shiftOff(env, id) {
   if (mins < 1) list.splice(list.indexOf(s), 1); else { s.end = new Date(Date.parse(s.start) + mins * 6e4).toISOString(); s.minutes = mins; }
   await hubPut(env, "shifts", list); return mins;
 }
+// ---------- Deployment logs: the arrest, attack and deal logs that go to ORP's /log commands ----------
+const FLOG_KINDS = ["arrest", "attack", "deal"];
+const canAllLogs = (user, perms) => !!user.admin || (perms || []).includes("deploylogs");
+const seesLog = (l, user, perms) => canAllLogs(user, perms) || (l.leads || []).includes(String(user.id));
+const flogText = (v) => String(v == null ? "" : v).replace(/\r/g, "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 1500);
+function cleanFlog(b) {
+  const kind = FLOG_KINDS.includes(b.kind) ? b.kind : null; if (!kind) return { error: "Pick arrest, attack or deal." };
+  const names = (Array.isArray(b.members) ? b.members : String(b.members || "").split(/[\n,]+/)).map((x) => dt(x, 40)).filter(Boolean);
+  const members = [...new Set(names)].slice(0, 40); if (!members.length) return { error: kind === "arrest" ? "List who was arrested." : "List who was involved." };
+  const pick = (v, a, c) => (v === a || v === c ? v : "");
+  const o = { kind, members, links: (Array.isArray(b.links) ? b.links : []).map((u) => dt(u, 400)).filter((u) => /^https?:\/\/\S+$/.test(u)).slice(0, 10) };
+  if (kind === "arrest") { o.crimes = flogText(b.crimes); if (!o.crimes) return { error: "Say what crimes were committed." }; }
+  else { o.result = pick(b.result, "Successful", "Failure"); o.le = pick(b.le, "Yes", "No"); }
+  if (kind === "attack") { o.started = flogText(b.started); if (!o.started) return { error: "Say how the attack started." }; }
+  if (kind === "deal") {
+    const num = (v) => Number(String(v == null ? "" : v).replace(/[$,\s]/g, "")) || 0;
+    const items = (Array.isArray(b.items) ? b.items : []).map((x) => ({ name: dt(x && x.name, 60), qty: Math.max(1, Math.min(9999, Math.round(num(x && x.qty) || 1))), price: Math.max(0, Math.min(1e9, Math.round(num(x && x.price)))) })).filter((x) => x.name).slice(0, 40);
+    const total = b.total === "" || b.total == null ? items.reduce((n, x) => n + x.qty * x.price, 0) : Math.max(0, Math.min(1e10, Math.round(num(b.total))));
+    o.deal = { side: b.side === "bought" ? "bought" : "sold", with: dt(b.with, 80), where: dt(b.where, 80), items, total, notes: flogText(b.notes) };
+    if (!items.length && !o.deal.notes) return { error: "Add the items, or describe the deal." };
+  }
+  if (kind !== "arrest" && (!o.result || !o.le)) return { error: "Pick the result and whether law enforcement was involved." };
+  o.files = (Array.isArray(b.files) ? b.files : []).filter((f) => f && /^e[a-z0-9]{6,20}$/.test(String(f.id))).map((f) => ({ id: String(f.id), name: dt(f.name, 80) || "file", type: dt(f.type, 60), size: Number(f.size) || 0 })).slice(0, 5);
+  return { log: o };
+}
+async function factionLogAct(env, user, perms, body, list, me) {
+  const op = String(body.op), fail = (error, status) => ({ error, status: status || 400 });
+  const logs = await hubGet(env, "deployLogs");
+  const dropFile = async (id) => { try { if (env.USEC.delete) await env.USEC.delete("ev:" + id); } catch (e) {} };
+  if (op === "flog") { // add or edit one log
+    let l = body.log ? logs.find((x) => x.id === String(body.log)) : null;
+    if (body.log && !l) return fail("That log is gone.", 404);
+    const d = list.find((x) => x.id === String((l && l.dep) || body.id || ""));
+    const leadOk = (d && isDepLead(d, me.uid)) || (l && (l.leads || []).includes(me.uid));
+    if (!leadOk && !canAllLogs(user, perms)) return fail("Only this deployment's leads can log things.", 403);
+    if (!l && !d) return fail("That deployment is gone.", 404);
+    const c = cleanFlog(body); if (c.error) return fail(c.error);
+    if (l) { for (const f of (l.files || []).filter((f) => !c.log.files.some((g) => g.id === f.id))) await dropFile(f.id);
+      delete l.crimes; delete l.started; delete l.deal; delete l.result; delete l.le;
+      Object.assign(l, c.log, { editedAt: new Date().toISOString(), editedBy: me.name }); }
+    else { l = { id: hubId("g"), dep: d.id, depTitle: d.title, depAt: d.startedAt, leads: [], ...c.log, by: me.name, at: new Date().toISOString(), submitted: null }; logs.unshift(l); }
+    if (d) l.leads = [...new Set([...(l.leads || []), d.lead && d.lead.uid, ...Object.keys(d.coLeads || {})].filter(Boolean))];
+    await hubPut(env, "deployLogs", logs.slice(0, 2000)); return { ok: true, logId: l.id };
+  }
+  const l = logs.find((x) => x.id === String(body.log || "")); if (!l) return fail("That log is gone.", 404);
+  if (!seesLog(l, user, perms)) return fail("Only that deployment's leads can change its logs.", 403);
+  if (op === "flogsub") { l.submitted = body.on === false ? null : { by: me.name, at: new Date().toISOString() }; await hubPut(env, "deployLogs", logs); return { ok: true }; }
+  if (op === "flogdel") { for (const f of l.files || []) await dropFile(f.id); logs.splice(logs.indexOf(l), 1); await hubPut(env, "deployLogs", logs); await audit(env, user, "Deleted a deployment log", l.kind + " · " + l.depTitle, "operations"); return { ok: true }; }
+  return fail("Unknown action.");
+}
 async function deployAct(env, user, perms, body, ctx) {
   const lead = user.admin || (perms || []).includes("deployments");
   const op = String(body.op || ""), fail = (error, status) => ({ error, status: status || 400 }), no = () => fail("Only Sergeants and up (or people given Deployments) can do that.", 403);
@@ -2473,6 +2549,7 @@ async function deployAct(env, user, perms, body, ctx) {
   const list = await liveGet(env, "deployments", []);
   const save = () => livePut(env, "deployments", list.slice(0, 60));
   const cfg = await deployCfg(env);
+  if (op.startsWith("flog")) return factionLogAct(env, user, perms, body, list, me);
   if (op === "start") {
     if (!lead) return no();
     if (list.filter((d) => d.status === "live").length >= 3) return fail("Three deployments are already running. End one first.");
@@ -2536,9 +2613,10 @@ async function deployAct(env, user, perms, body, ctx) {
     d.status = "ended"; d.endedAt = new Date().toISOString(); d.endedBy = me.name; d.v++; await save();
     [d.lead && d.lead.uid, ...Object.keys(d.coLeads || {})].filter(Boolean).forEach((uid) => later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)));
     const net = (d.log || []).reduce((n, e) => n + (e.dir === "out" ? -e.amount : e.amount), 0), mins = Math.round((Date.parse(d.endedAt) - Date.parse(d.startedAt)) / 6e4);
+    const flogs = (await hubGet(env, "deployLogs")).filter((l) => l.dep === d.id && !l.submitted).length;
     await audit(env, user, "Ended a deployment", d.title + " · " + mins + " min · " + Object.keys(d.joined).length + " people", "operations");
     later((async () => { const ch = (await getFeeds(env)).deployments || DEPLOY_CHANNEL; if (!ch) return;
-      await hubPost(env, ch, box(0x374151, [TXT("## ⬛ Deployment over: " + md(d.title)), TXT("Ran " + (mins >= 60 ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : mins + " min") + " · " + Object.keys(d.joined).length + " joined" + ((d.log || []).length ? " · net " + (net < 0 ? "−" : "+") + money(Math.abs(net)) : "")), TXT("-# Ended by " + md(me.name))])); })());
+      await hubPost(env, ch, box(0x374151, [TXT("## ⬛ Deployment over: " + md(d.title)), TXT("Ran " + (mins >= 60 ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : mins + " min") + " · " + Object.keys(d.joined).length + " joined" + ((d.log || []).length ? " · net " + (net < 0 ? "−" : "+") + money(Math.abs(net)) : "") + (flogs ? " · " + flogs + (flogs === 1 ? " log" : " logs") + " to submit" : "")), TXT("-# Ended by " + md(me.name))])); })());
     return { ok: true };
   }
   if (d.status !== "live" && op !== "log") return fail("That deployment has ended.");
