@@ -7,7 +7,7 @@
 //   • Manage page and manage actions: only ADMIN_USER_IDS (you).
 //   • Roster: every 15 minutes it reads the USEC server's members and roles, works out
 //     each person's rank, and saves name, Discord picture and Roblox avatar.
-//   • Slash commands in Discord: /roster, /deployment, /contract post, /contract complete,
+//   • Slash commands in Discord: /roster, /deployment, /contract request,
 //     /promote. Only admins and High Command or above can use the ones that change things.
 //
 // Settings → Variables and secrets (the secrets must be added as SECRETS):
@@ -61,6 +61,7 @@ export default {
     const path = url.pathname;
 
     // ---------- Discord bot (slash commands) ----------
+    if (req.method === "GET" && ctx && ctx.waitUntil && !path.startsWith("/assets/") && !path.startsWith("/api/") && !path.startsWith("/ev/")) ctx.waitUntil(syncCommands(env).catch(() => {}));
     if (path === "/interactions" && req.method === "POST") return interactions(req, env, ctx);
 
     // ---------- Sign-in ----------
@@ -253,10 +254,7 @@ export default {
         const signins = JSON.parse((await env.USEC.get("signins")) || "[]");
         // every 10 minutes at most, look the rest of the roster up in the server too
         const lastLink = Number(await env.USEC.get("linkedAt")) || 0;
-        if (Date.now() - lastLink > 600000 && ctx && ctx.waitUntil) { await env.USEC.put("linkedAt", String(Date.now())); ctx.waitUntil(linkByName(env).catch(() => {}));
-          ctx.waitUntil((async () => { const want = JSON.stringify(COMMANDS); let h = 0; for (let k = 0; k < want.length; k++) h = (h * 31 + want.charCodeAt(k)) | 0; // new slash commands go up by themselves
-            if ((await env.USEC.get("cmdsHash")) === String(h)) return; const r = await fetch(`https://discord.com/api/v10/applications/${CLIENT_ID}/guilds/${GUILD_ID}/commands`, { method: "PUT", headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" }, body: want });
-            if (r.ok) await env.USEC.put("cmdsHash", String(h)); })().catch(() => {})); }
+        if (Date.now() - lastLink > 600000 && ctx && ctx.waitUntil) { await env.USEC.put("linkedAt", String(Date.now())); ctx.waitUntil(linkByName(env).catch(() => {})); }
         if (!signins.some((m) => m.discordId === user.id && m.discord)) {
           try {
             const r = await discord(env, `/guilds/${GUILD_ID}/members/${user.id}`);
@@ -464,17 +462,9 @@ export default {
         const body = await req.json().catch(() => ({}));
         const clean = cleanRequest(body.kind, body.data || {});
         if (clean.error) return Response.json({ error: clean.error }, { status: 400 });
-        const list = JSON.parse((await env.USEC.get("requests")) || "[]");
-        if (list.filter((r) => r.status === "pending" && r.by && r.by.id === user.id).length >= 10)
-          return Response.json({ error: "You have 10 requests waiting already. Wait for an admin to review them." }, { status: 429 });
-        const entry = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), kind: body.kind, status: "pending", at: new Date().toISOString(),
-          by: { id: user.id, name: user.name || "Mercenary" }, data: clean.data };
-        // keep every pending request and the 150 most recent decided ones
-        const pending = list.filter((r) => r.status === "pending"), decided = list.filter((r) => r.status !== "pending").slice(0, 150);
-        await env.USEC.put("requests", JSON.stringify([entry, ...pending, ...decided]));
-        if (ctx && ctx.waitUntil) ctx.waitUntil(audit(env, user, body.kind === "bounty" ? "Sent a bounty request" : "Sent an intel report", clean.data.roblox || clean.data.name || "", "operations").catch(() => {}));
-        if (ctx && ctx.waitUntil) ctx.waitUntil(feedRequest(env, entry).catch(() => {}));
-        return Response.json(entry);
+        const out = await saveRequest(env, user, body.kind, clean.data, ctx);
+        if (out.error) return Response.json({ error: out.error }, { status: 429 });
+        return Response.json(out.entry);
       }
 
       // Comments on intel group pages. A group's key is its saved id, or its name as a link slug.
@@ -2105,6 +2095,18 @@ async function feedRequest(env, r) {
   blocks.push(TXT("-# " + stamp(r.at)));
   return postTo(env, ch, key, box(bounty ? PRIO_COLOR[x.prio] || 0xeab308 : THREAT_COLOR[x.threat] || 0xeab308, blocks, ["Review on the website", SITE_URL + "/manage/requests"]));
 }
+async function saveRequest(env, user, kind, data, ctx) {
+  const list = JSON.parse((await env.USEC.get("requests")) || "[]");
+  if (list.filter((r) => r.status === "pending" && r.by && r.by.id === user.id).length >= 10) return { error: "You have 10 requests waiting already. Wait for an admin to review them." };
+  const entry = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), kind, status: "pending", at: new Date().toISOString(), by: { id: user.id, name: user.name || "Mercenary" }, data };
+  // keep every pending request and the 150 most recent decided ones
+  const pending = list.filter((r) => r.status === "pending"), decided = list.filter((r) => r.status !== "pending").slice(0, 150);
+  await env.USEC.put("requests", JSON.stringify([entry, ...pending, ...decided]));
+  const later = (p) => { if (ctx && ctx.waitUntil) ctx.waitUntil(Promise.resolve(p).catch(() => {})); else return p; };
+  later(audit(env, user, kind === "bounty" ? "Sent a bounty request" : "Sent an intel report", data.roblox || data.name || "", "operations"));
+  later(feedRequest(env, entry));
+  return { entry };
+}
 function cleanRequest(kind, d) {
   const t = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);
   const tl = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n); // keeps line breaks
@@ -2773,6 +2775,25 @@ async function deploySlash(i, env, ctx) {
   }
   return depReply("That form has expired. Try the command again.");
 }
+// ---------- /contract request: a bounty request from Discord, reviewed in Manage like the site's form ----------
+async function contractSlash(i, env, ctx) {
+  const mem = i.member; if (!mem || !mem.user) return { type: 4, data: { content: "Use this in the USEC server.", flags: 64 } };
+  const reply = (content) => ({ type: 4, data: { content, flags: 64, allowed_mentions: { parse: [] }, components: [DEP_LINK("Open the Contracts page", "/contracts")] } });
+  if (!onRoster(mem.roles || [])) return reply("Only USEC mercenaries can request contracts.");
+  const { user, perms } = await discordWho(env, mem);
+  if (!perms.includes("request")) return reply("You don't have permission to send requests.");
+  if (i.type === 2) return { type: 9, data: { custom_id: "cr:bounty", title: "Request a bounty", components: [
+    L18("Target's Roblox username", TI("roblox", 1, { required: true, max: 20, ph: "e.g. Trips410" })),
+    L18("Title", TI("title", 1, { max: 80, ph: "Optional, e.g. Snitches Get Stitches" })),
+    L18("Why should they get a bounty?", TI("reason", 2, { required: true, max: 1000, ph: "What did they do?" })),
+    L18("Who they're with", TI("assoc", 1, { max: 80, ph: "Faction or group, if you know" })),
+    L18("Priority", RADIO("prio", ["Low", "Medium", "High", "Critical"])) ] } };
+  const v = modalValues(i.data.components, {});
+  const clean = cleanRequest("bounty", { roblox: v.roblox, title: v.title, reason: v.reason, assoc: v.assoc, prio: String(v.prio || "medium").toLowerCase() });
+  if (clean.error) return reply(clean.error);
+  const out = await saveRequest(env, user, "bounty", clean.data, ctx); if (out.error) return reply(out.error);
+  return reply("Bounty request on **" + md(clean.data.roblox) + "** sent. Command will review it, and you'll see it under Your requests on the Contracts page.");
+}
 // ---------- Slash commands ----------
 async function interactions(req, env, ctx) {
   const sig = req.headers.get("X-Signature-Ed25519");
@@ -2781,6 +2802,7 @@ async function interactions(req, env, ctx) {
   if (!sig || !ts || !(await verifyDiscord(env.DISCORD_PUBLIC_KEY, sig, ts + raw))) return new Response("bad signature", { status: 401 });
   const i = JSON.parse(raw);
   if (i.type === 1) return Response.json({ type: 1 }); // Discord's check that the bot is reachable
+  if ((i.type === 2 && (i.data || {}).name === "contract") || (i.type === 5 && String((i.data || {}).custom_id || "").startsWith("cr:"))) return Response.json(await contractSlash(i, env, ctx));
   if ((i.type === 2 && (i.data || {}).name === "deployment") || (i.type === 5 && String((i.data || {}).custom_id || "").startsWith("dm:"))) return Response.json(await deploySlash(i, env, ctx));
   if (i.type === 3 && String((i.data || {}).custom_id || "").startsWith("dep:leave:")) { // "Leave" button on the deployment post
     const say = (content) => Response.json({ type: 4, data: { content, flags: 64 } });
@@ -2822,24 +2844,6 @@ async function interactions(req, env, ctx) {
 
   if (!canCommand) return reply("Only High Command and above can use this command.");
 
-  if (name === "contract" && sub === "post") {
-    const c = await list("contracts");
-    // [title, reason, roblox, alias, association, priority, state, date, status]
-    c.unshift([opts.title, opts.reason || "", opts.target, "", "—", opts.priority || "medium", "open", today(), "offline"]);
-    await env.USEC.put("contracts", JSON.stringify(c));
-    const by = who.nick || who.user.global_name || who.user.username;
-    await audit(env, { id: who.user.id, name: by }, "Added a contract (Discord command)", opts.title + " · " + opts.target, "operations"); await feedContract(env, c[0], "new", by);
-    return reply(`📌 Contract posted: **${opts.title}** on \`${opts.target}\` (${opts.priority || "medium"} priority)`, false);
-  }
-  if (name === "contract" && sub === "complete") {
-    const c = await list("contracts");
-    const hit = c.find((x) => x[6] === "open" && String(x[2]).toLowerCase() === String(opts.target).toLowerCase());
-    if (!hit) return reply(`No open contract on \`${opts.target}\`.`);
-    hit[6] = "completed";
-    await env.USEC.put("contracts", JSON.stringify(c));
-    { const by = who.nick || who.user.global_name || who.user.username; await audit(env, { id: who.user.id, name: by }, "Marked a contract completed (Discord command)", hit[0], "operations"); await feedContract(env, hit, "completed", by); }
-    return reply(`✅ Contract on \`${hit[2]}\` marked completed.`, false);
-  }
   if (name === "promote") {
     const target = opts.member;
     const to = RANKS.find((r) => r.name === opts.rank);
@@ -2994,6 +2998,13 @@ function avatarUrl(u) {
 
 // ---------- Slash command definitions ----------
 const PRIORITIES = ["low", "medium", "high", "critical"].map((p) => ({ name: p, value: p }));
+async function syncCommands(env) { // when the command list changes, the next visit to the site registers it in the USEC server
+  const want = JSON.stringify(COMMANDS); let h = 0; for (let k = 0; k < want.length; k++) h = (h * 31 + want.charCodeAt(k)) | 0;
+  if ((await env.USEC.get("cmdsHash")) === String(h)) return;
+  const busy = Number(await env.USEC.get("cmdsTry")) || 0; if (Date.now() - busy < 60000) return; await env.USEC.put("cmdsTry", String(Date.now()));
+  const r = await fetch(`https://discord.com/api/v10/applications/${CLIENT_ID}/guilds/${GUILD_ID}/commands`, { method: "PUT", headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" }, body: want });
+  if (r.ok) await env.USEC.put("cmdsHash", String(h));
+}
 const COMMANDS = [
   { name: "roster", description: "Show the USEC roster by rank" },
   { name: "deployment", description: "Run a USEC deployment", options: [
@@ -3004,20 +3015,9 @@ const COMMANDS = [
     { type: 1, name: "join", description: "Join the live deployment" },
     { type: 1, name: "leave", description: "Leave your deployment" },
   ] },
-  {
-    name: "contract", description: "Post or complete a contract",
-    options: [
-      { type: 1, name: "post", description: "Post a new contract", options: [
-        { type: 3, name: "title", description: "Contract title", required: true },
-        { type: 3, name: "target", description: "Target's Roblox username", required: true },
-        { type: 3, name: "reason", description: "What did they do?" },
-        { type: 3, name: "priority", description: "Priority", choices: PRIORITIES },
-      ] },
-      { type: 1, name: "complete", description: "Mark a contract completed", options: [
-        { type: 3, name: "target", description: "Target's Roblox username", required: true },
-      ] },
-    ],
-  },
+  { name: "contract", description: "Contracts", options: [
+    { type: 1, name: "request", description: "Request a bounty contract for Command to review (opens a form)" },
+  ] },
   {
     name: "promote", description: "Set a member's rank (swaps their rank role)",
     options: [
