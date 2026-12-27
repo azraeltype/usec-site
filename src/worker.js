@@ -328,6 +328,7 @@ export default {
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
         const perms = await permsFor(env, user);
         if (req.method === "POST") { const out = await deployAct(env, user, perms, await req.json().catch(() => ({})), ctx); if (out.error) return Response.json({ error: out.error }, { status: out.status || 400 }); return Response.json({ ...out, deploy: await loadDeploy(env, user, perms), hub: await loadHub(env, user, perms) }); }
+        if (ctx && ctx.waitUntil) ctx.waitUntil(voiceCheck(env).catch(() => {}));
         return Response.json({ deploy: await loadDeploy(env, user, perms) });
       }
       if (path === "/api/hub" && req.method === "GET") { if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 }); return Response.json({ hub: await loadHub(env, user, await permsFor(env, user)) }); }
@@ -1018,6 +1019,8 @@ export default {
 
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
+    if (_event && _event.cron === "*/2 * * * *") { await voiceCheck(env).catch(() => {}); return; } // the deployment VC check only
+    await voiceCheck(env).catch(() => {});
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
     await setRoleIconsOnce(env).catch(() => {});
@@ -2523,6 +2526,44 @@ async function livePut(env, k, v) {
   if (env.ANALYTICS) { try { const r = await env.ANALYTICS.get(env.ANALYTICS.idFromName("main")).fetch("https://analytics/live-put", { method: "POST", body: JSON.stringify({ k, v: JSON.stringify(v) }) }); if (r.ok) return; } catch (e) {} }
   await env.USEC.put("live:" + k, JSON.stringify(v));
 }
+// ---------- Deployment VC check ----------
+// The bot isn't online, so Discord can't tell it when someone leaves a voice channel. About once a minute this asks Discord
+// whether each person in a live deployment is in the deployment VC. Someone who was in it and left gets a DM with "Leave
+// deployment" and "Still in deployment"; with no answer after 20 minutes they're taken out of the deployment.
+const VC_AWAY_MS = 20 * 60 * 1000;
+async function dmDeploy(env, uid, payload) {
+  const ch = await discord(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: uid }) });
+  if (!ch.ok) return null; const c = await ch.json();
+  const r = await discord(env, `/channels/${c.id}/messages`, { method: "POST", body: JSON.stringify(payload) });
+  return r.ok ? { ch: c.id, msg: (await r.json()).id } : null;
+}
+async function dmEdit(env, dm, payload) { if (dm && dm.ch && dm.msg) await discord(env, `/channels/${dm.ch}/messages/${dm.msg}`, { method: "PATCH", body: JSON.stringify(payload) }).catch(() => {}); }
+async function voiceCheck(env, force) {
+  const last = Number(await env.USEC.get("vcCheckAt")) || 0; if (!force && Date.now() - last < 55000) return; await env.USEC.put("vcCheckAt", String(Date.now()));
+  const list = await liveGet(env, "deployments", []), live = list.filter((d) => d.status === "live"); if (!live.length) return;
+  const vcId = String((await deployCfg(env)).vcUrl || "").split("/").pop();
+  let dirty = false; const leaveNow = [];
+  for (const d of live) for (const [uid, j] of Object.entries(d.joined || {})) {
+    if (j.left) continue;
+    const r = await discord(env, `/guilds/${GUILD_ID}/voice-states/${uid}`);
+    if (!r.ok && r.status !== 404) continue; // couldn't tell: try again next time
+    const inVc = r.ok && String((await r.json()).channel_id || "") === vcId;
+    if (inVc) { if (!j.vc || j.away || j.stay) { if (j.away) await dmEdit(env, j.away.dm, { content: "You're back in the deployment VC for **" + md(d.title) + "**. All good.", components: [] }); j.vc = true; j.away = null; j.stay = false; dirty = true; } continue; }
+    if (!j.vc || j.stay) continue; // never joined the VC, or said they're still in it
+    if (!j.away) {
+      const dm = await dmDeploy(env, uid, { content: "You left the deployment VC for **" + md(d.title) + "**. Did you leave the deployment?\nIf you don't answer, you'll be taken out of the deployment in 20 minutes.", allowed_mentions: { parse: [] },
+        components: [{ type: 1, components: [{ type: 2, style: 4, label: "Leave deployment", custom_id: "dep:leave:" + d.id }, { type: 2, style: 2, label: "Still in deployment", custom_id: "dep:stay:" + d.id }, { type: 2, style: 5, label: "Deployment VC", url: (await deployCfg(env)).vcUrl }] }] });
+      j.away = { at: new Date().toISOString(), dm }; dirty = true; continue;
+    }
+    if (Date.now() - Date.parse(j.away.at) >= VC_AWAY_MS) leaveNow.push({ d, uid, j });
+  }
+  if (dirty) await livePut(env, "deployments", list);
+  for (const { d, uid, j } of leaveNow) { // after the save above, so leaving works on the latest copy
+    const out = await deployAct(env, { id: uid, name: j.name || "Mercenary" }, [], { op: "leave", id: d.id }, null).catch(() => ({ error: "x" }));
+    if (!out.error) { const L = out.left || {}, f = (m) => (m < 1 ? "under a minute" : m < 60 ? m + (m === 1 ? " minute" : " minutes") : Math.floor(m / 60) + "h " + (m % 60) + "m");
+      await dmEdit(env, j.away && j.away.dm, { content: "You were out of the deployment VC for 20 minutes, so you were taken out of **" + md(d.title) + "**. You were in it for **" + f(L.inMins || 0) + "**." + (L.shiftMins != null ? " **" + f(L.shiftMins) + "** was added to your shift time." : ""), components: [] }); }
+  }
+}
 async function deployCfg(env) {
   let c = {}; try { c = JSON.parse((await env.USEC.get("deployCfg")) || "{}"); } catch (e) {}
   const style = c.mapStyle === "custom" && c.mapAt ? "custom" : MAP_STYLES[c.mapStyle] ? c.mapStyle : "fall_postals";
@@ -2900,9 +2941,17 @@ async function interactions(req, env, ctx) {
   if (i.type === 1) return Response.json({ type: 1 }); // Discord's check that the bot is reachable
   if ((i.type === 2 && (i.data || {}).name === "contract") || (i.type === 5 && String((i.data || {}).custom_id || "").startsWith("cr:"))) return Response.json(await contractSlash(i, env, ctx));
   if ((i.type === 2 && (i.data || {}).name === "deployment") || (i.type === 5 && String((i.data || {}).custom_id || "").startsWith("dm:"))) return Response.json(await deploySlash(i, env, ctx));
-  if (i.type === 3 && String((i.data || {}).custom_id || "").startsWith("dep:leave:")) { // "Leave" button on the deployment post
-    const say = (content) => Response.json({ type: 4, data: { content, flags: 64 } });
-    const mem = i.member; if (!mem || !mem.user) return say("Use this in the USEC server.");
+  if (i.type === 3 && String((i.data || {}).custom_id || "").startsWith("dep:stay:")) { // "Still in deployment" in the VC DM: keeps them in, shift running
+    const u = (i.member && i.member.user) || i.user || {}, depId = i.data.custom_id.slice(9);
+    const list = await liveGet(env, "deployments", []), d = list.find((x) => x.id === depId), j = d && (d.joined || {})[u.id];
+    if (!d || d.status !== "live" || !j || j.left) return Response.json({ type: 7, data: { content: "That deployment is over, or you're not in it any more.", components: [] } });
+    j.stay = true; j.away = null; await livePut(env, "deployments", list);
+    return Response.json({ type: 7, data: { content: "Got it, you're still in **" + md(d.title) + "**. Your shift keeps running.", components: [] } });
+  }
+  if (i.type === 3 && String((i.data || {}).custom_id || "").startsWith("dep:leave:")) { // "Leave" button on the deployment post, or in the VC DM
+    const inDm = !i.member;
+    const say = (content) => Response.json(inDm ? { type: 7, data: { content, components: [] } } : { type: 4, data: { content, flags: 64 } });
+    const mem = i.member || (i.user ? { user: i.user } : null); if (!mem || !mem.user) return say("Use this in the USEC server.");
     const out = await deployAct(env, { id: mem.user.id, name: mem.nick || mem.user.global_name || mem.user.username }, [], { op: "leave", id: i.data.custom_id.slice(10) }, ctx);
     if (out.error) return say(out.error);
     const f = (m) => (m < 1 ? "under a minute" : m < 60 ? m + (m === 1 ? " minute" : " minutes") : Math.floor(m / 60) + "h " + (m % 60) + "m");
