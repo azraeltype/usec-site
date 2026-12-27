@@ -295,8 +295,8 @@ export default {
       if (path === "/api/deploy-ev" && req.method === "POST") { // evidence for a deployment log: one file per request, kept in KV
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
         const perms = await permsFor(env, user), dep = String(url.searchParams.get("dep") || ""), d = (await liveGet(env, "deployments", [])).find((x) => x.id === dep);
-        const ok = (d && isDepLead(d, String(user.id))) || canAllLogs(user, perms) || (await hubGet(env, "deployLogs")).some((l) => l.dep === dep && (l.leads || []).includes(String(user.id)));
-        if (!ok) return Response.json({ error: "Only this deployment's leads can add evidence." }, { status: 403 });
+        const ok = (d && (await canDepLog(env, d, user))) || canAllLogs(user, perms) || (await hubGet(env, "deployLogs")).some((l) => l.dep === dep && (l.leads || []).includes(String(user.id)));
+        if (!ok) return Response.json({ error: "Only the deployment lead, its supervisors and high ranks can add evidence." }, { status: 403 });
         const type = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
         if (!/^(image\/(png|jpeg|gif|webp)|video\/(mp4|webm|quicktime))$/.test(type)) return Response.json({ error: "Pictures (PNG, JPG, GIF, WebP) or videos (MP4, WebM, MOV) only." }, { status: 400 });
         if (Number(req.headers.get("content-length") || 0) > 24 * 1024 * 1024) return Response.json({ error: "Files can be up to 24 MB here. For longer clips, paste a link instead (Medal, YouTube, Streamable…)." }, { status: 413 });
@@ -421,8 +421,10 @@ export default {
       if (path === "/api/ledger-entry" && req.method === "POST") {
         if (!user) return Response.json({ error: "Sign in first." }, { status: 401 });
         const rank = await currentRank(env, user);
-        if (!(await permsFor(env, user)).includes("log")) return Response.json({ error: "You don't have permission to log bank entries." }, { status: 403 });
-        const built = buildLedgerEntry(await req.json().catch(() => ({})), user);
+        const entryBody = await req.json().catch(() => ({}));
+        const viaDep = entryBody.dep ? (await liveGet(env, "deployments", [])).find((x) => x.id === String(entryBody.dep) && x.status === "live") : null;
+        if (!(await permsFor(env, user)).includes("log") && !(viaDep && (await canDepLog(env, viaDep, user)))) return Response.json({ error: "You don't have permission to log bank entries." }, { status: 403 });
+        const built = buildLedgerEntry(entryBody, user);
         if (built.error) return Response.json({ error: built.error }, { status: 400 });
         const ledger = JSON.parse((await env.USEC.get("ledger")) || "null") || SEED.ledger;
         const inventory = JSON.parse((await env.USEC.get("inventory")) || "null") || SEED.inventory;
@@ -2577,7 +2579,10 @@ async function deployRole(env, uid, on, role) { // gives or takes the On Deploym
   } catch (e) { await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${rid}`, { method: on ? "PUT" : "DELETE" }).catch(() => {}); } // fall back to just the role
   ROLE_CACHE.delete(uid);
 }
-const isDepLead = (d, uid) => !!d && ((d.lead && d.lead.uid === uid) || !!(d.coLeads || {})[uid]);
+const isDepLead = (d, uid) => !!d && !!d.lead && d.lead.uid === uid; // one lead: whoever started it
+const isDepSup = (d, uid) => !!d && (!!(d.sups || {})[uid] || !!(d.coLeads || {})[uid]); // supervisors (older deployments called them co-leads)
+const HIGH_RANKS = ["Division Leader", "High Command", "Advisor", "Captain"]; // high ranks and command can log without being supervisors
+async function canDepLog(env, d, user) { const uid = String(user.id); return !!user.admin || isDepLead(d, uid) || isDepSup(d, uid) || HIGH_RANKS.includes(await currentRank(env, user)); }
 // Once: rename the deployment role to "On Deployment" and give it its icon
 async function deployRoleOnce(env, force) {
   const st = JSON.parse((await env.USEC.get("deployRole:v1")) || "{}"); if (st.done && !force) return st;
@@ -2615,7 +2620,7 @@ async function loadDeploy(env, user, perms) {
   const suspended = user.admin || (perms || []).includes("deploysettings") ? await hubGet(env, "deploySuspended") : [];
   const meSus = (await hubGet(env, "deploySuspended")).some((x) => x.uid === String(user.id));
   const logs = (await hubGet(env, "deployLogs")).filter((l) => seesLog(l, user, perms)).slice(0, 400);
-  return { logs, canLogs: canAllLogs(user, perms), suspended, meSuspended: meSus, list: list.filter((d) => d.status === "live").concat(list.filter((d) => d.status !== "live").slice(0, 15).map((d) => ({ ...d, strokes: [], pins: [] }))), can, me: String(user.id), vcUrl: cfg.vcUrl, hasMap: true, mapUrl: cfg.mapUrl, mapStyle: cfg.mapStyle, hasCustom: cfg.hasCustom, mapStyles: MAP_STYLES, msg: cfg.msg, post: cfg.post, postDefault: DEPLOY_POST, canSettings: user.admin || (perms || []).includes("deploysettings"), canDismiss: user.admin || (perms || []).includes("deploydismiss"), mapW: cfg.mapW, mapH: cfg.mapH, mapAt: cfg.mapAt, colors: PEN_COLORS };
+  return { logs, canLogs: canAllLogs(user, perms), highRank: !!user.admin || HIGH_RANKS.includes(await currentRank(env, user)), suspended, meSuspended: meSus, list: list.filter((d) => d.status === "live").concat(list.filter((d) => d.status !== "live").slice(0, 15).map((d) => ({ ...d, strokes: [], pins: [] }))), can, me: String(user.id), vcUrl: cfg.vcUrl, hasMap: true, mapUrl: cfg.mapUrl, mapStyle: cfg.mapStyle, hasCustom: cfg.hasCustom, mapStyles: MAP_STYLES, msg: cfg.msg, post: cfg.post, postDefault: DEPLOY_POST, canSettings: user.admin || (perms || []).includes("deploysettings"), canDismiss: user.admin || (perms || []).includes("deploydismiss"), mapW: cfg.mapW, mapH: cfg.mapH, mapAt: cfg.mapAt, colors: PEN_COLORS };
 }
 const dt = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
 const n01 = (v) => { const x = Number(v); return isFinite(x) ? Math.min(1, Math.max(0, Math.round(x * 10000) / 10000)) : null; };
@@ -2662,15 +2667,15 @@ async function factionLogAct(env, user, perms, body, list, me) {
     let l = body.log ? logs.find((x) => x.id === String(body.log)) : null;
     if (body.log && !l) return fail("That log is gone.", 404);
     const d = list.find((x) => x.id === String((l && l.dep) || body.id || ""));
-    const leadOk = (d && isDepLead(d, me.uid)) || (l && (l.leads || []).includes(me.uid));
-    if (!leadOk && !canAllLogs(user, perms)) return fail("Only this deployment's leads can log things.", 403);
+    const leadOk = (d && (await canDepLog(env, d, user))) || (l && (l.leads || []).includes(me.uid));
+    if (!leadOk && !canAllLogs(user, perms)) return fail("Only the deployment lead, its supervisors and high ranks can log things.", 403);
     if (!l && !d) return fail("That deployment is gone.", 404);
     const c = cleanFlog(body); if (c.error) return fail(c.error);
     if (l) { for (const f of (l.files || []).filter((f) => !c.log.files.some((g) => g.id === f.id))) await dropFile(f.id);
       delete l.crimes; delete l.started; delete l.deal; delete l.result; delete l.le;
       Object.assign(l, c.log, { editedAt: new Date().toISOString(), editedBy: me.name }); }
     else { l = { id: hubId("g"), dep: d.id, depTitle: d.title, depAt: d.startedAt, leads: [], ...c.log, by: me.name, at: new Date().toISOString(), submitted: null }; logs.unshift(l); }
-    if (d) l.leads = [...new Set([...(l.leads || []), d.lead && d.lead.uid, ...Object.keys(d.coLeads || {})].filter(Boolean))];
+    if (d) l.leads = [...new Set([...(l.leads || []), d.lead && d.lead.uid, ...Object.keys(d.coLeads || {}), ...Object.keys(d.sups || {}), me.uid].filter(Boolean))];
     await hubPut(env, "deployLogs", logs.slice(0, 2000)); return { ok: true, logId: l.id };
   }
   const l = logs.find((x) => x.id === String(body.log || "")); if (!l) return fail("That log is gone.", 404);
@@ -2694,7 +2699,7 @@ async function deployAct(env, user, perms, body, ctx) {
     const title = dt(body.title, 80); if (!title) return fail("Give the deployment a name.");
     const d = { id: hubId("d"), title, where: dt(body.where, 80), brief: dt(body.brief, 1500), status: "live", lead: me, startedAt: new Date().toISOString(), joined: {}, log: [], strokes: [], pins: [], v: 1 };
     if (body.joinMe !== false) { d.joined[me.uid] = { name: me.name, at: d.startedAt, shiftId: await shiftOn(env, me, "Deployment: " + title) }; later(deployRole(env, me.uid, true)); }
-    d.coLeads = {}; later(deployRole(env, me.uid, true, DEPLOY_LEAD_ROLE));
+    d.coLeads = {}; d.sups = {}; later(deployRole(env, me.uid, true, DEPLOY_LEAD_ROLE));
     list.unshift(d); await save();
     await audit(env, user, "Started a deployment", title + (d.where ? " · " + d.where : ""), "operations");
     later((async () => { const ch = (await getFeeds(env)).deployments || DEPLOY_CHANNEL; if (!ch) return;
@@ -2714,24 +2719,26 @@ async function deployAct(env, user, perms, body, ctx) {
     const j = d.joined[me.uid]; if (!j || j.left) return fail("You're not in it.");
     const mins = await shiftOff(env, j.shiftId); j.left = new Date().toISOString(); j.mins = (j.mins || 0) + mins;
     if ((d.coLeads || {})[me.uid]) { delete d.coLeads[me.uid]; later(deployRole(env, me.uid, false, DEPLOY_LEAD_ROLE)); }
+    if ((d.sups || {})[me.uid]) delete d.sups[me.uid];
     d.v++; await save(); later(deployRole(env, me.uid, false));
     const inMins = Math.max(0, Math.round((Date.parse(j.left) - Date.parse(j.at)) / 6e4)) + ((j.mins || 0) - mins);
     return { ok: true, left: { title: d.title, inMins, shiftMins: j.shiftId ? mins : null } };
   }
   const isLead = isDepLead(d, me.uid), isOwner = !!d.lead && d.lead.uid === me.uid;
-  if (op === "colead") { // only the person who started the deployment adds or removes other leads
-    if (!isOwner && !user.admin) return fail("Only " + (d.lead ? d.lead.name : "the person who started it") + " can add or remove deployment leads.", 403);
+  if (op === "colead" || op === "sup") { // only the lead adds or removes supervisors, who can log money and civ-ops logs
+    if (!isOwner && !user.admin) return fail("Only " + (d.lead ? d.lead.name : "the deployment lead") + " can add or remove supervisors.", 403);
     if (d.status !== "live") return fail("That deployment has ended.");
     const uid = String(body.uid || ""), j = d.joined[uid]; if (!j || j.left) return fail("They need to be in the deployment first.");
-    if (d.lead && uid === d.lead.uid) return fail("They already lead it.");
-    d.coLeads = d.coLeads || {};
-    if (body.on) { d.coLeads[uid] = { name: j.name, by: me.name, at: new Date().toISOString() }; later(deployRole(env, uid, true, DEPLOY_LEAD_ROLE)); }
-    else { delete d.coLeads[uid]; later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)); }
-    d.v++; await save(); await audit(env, user, body.on ? "Made someone a deployment lead" : "Removed a deployment lead", j.name + " · " + d.title, "operations");
-    return { ok: true, note: body.on ? j.name + " is now a deployment lead and has the role." : j.name + " is no longer a deployment lead." };
+    if (d.lead && uid === d.lead.uid) return fail("They're the deployment lead.");
+    d.sups = d.sups || {};
+    if (body.on) d.sups[uid] = { name: j.name, by: me.name, at: new Date().toISOString() };
+    else { delete d.sups[uid]; if ((d.coLeads || {})[uid]) { delete d.coLeads[uid]; later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)); } }
+    d.v++; await save(); await audit(env, user, body.on ? "Made someone a deployment supervisor" : "Removed a deployment supervisor", j.name + " · " + d.title, "operations");
+    return { ok: true, note: body.on ? j.name + " is now a supervisor. They can log money and civ-ops logs." : j.name + " is no longer a supervisor." };
   }
-  if (["brief", "log", "logref"].includes(op) && !isLead) return fail("Only this deployment's leads can do that.", 403);
-  if (!lead && !isLead && !(op === "dismiss" && (perms || []).includes("deploydismiss"))) return no();
+  if (["log", "logref"].includes(op) && !(await canDepLog(env, d, user))) return fail("Only the deployment lead, its supervisors and high ranks can log money.", 403);
+  if (op === "brief" && !isLead && !user.admin) return fail("Only the deployment lead can change the briefing.", 403);
+  if (!lead && !isLead && !["log", "logref"].includes(op) && !(op === "dismiss" && (perms || []).includes("deploydismiss"))) return no();
   if (op === "nudge") { // DM someone who isn't in the deployment VC: join it or be dismissed
     if (!isLead && !user.admin && !(perms || []).includes("deploydismiss")) return fail("Only this deployment's leads can do that.", 403);
     const uid = String(body.uid || ""), j = d.joined[uid]; if (!j || j.left) return fail("They're not in this deployment.");
@@ -2749,7 +2756,8 @@ async function deployAct(env, user, perms, body, ctx) {
     if (uid === me.uid) return fail("You can't dismiss yourself.");
     if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); }
     if (d.lead && uid === d.lead.uid) return fail("You can't dismiss the person who started the deployment.");
-    if ((d.coLeads || {})[uid]) { if (!isOwner && !user.admin) return fail("Only " + d.lead.name + " can remove another deployment lead.", 403); delete d.coLeads[uid]; later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)); }
+    if ((d.coLeads || {})[uid]) { delete d.coLeads[uid]; later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)); }
+    if ((d.sups || {})[uid]) delete d.sups[uid];
     j.dismissed = true; d.v++; await save(); later(deployRole(env, uid, false));
     const sl = await hubGet(env, "deploySuspended");
     if (!sl.some((x) => x.uid === uid)) { sl.unshift({ uid, name: j.name, reason: dt(body.reason, 200), by: me.name, at: new Date().toISOString(), from: d.title }); await hubPut(env, "deploySuspended", sl.slice(0, 300)); }
@@ -2869,7 +2877,7 @@ async function deploySlash(i, env, ctx) {
       const L = out.left || {}, f = (m) => (m < 1 ? "under a minute" : m < 60 ? m + (m === 1 ? " minute" : " minutes") : Math.floor(m / 60) + "h " + (m % 60) + "m");
       return depReply("You left **" + md(L.title || d.title) + "** after **" + f(L.inMins || 0) + "**." + (L.shiftMins != null ? " **" + f(L.shiftMins) + "** was added to your shift time." : ""));
     }
-    const d = pickDep(list, uid) || (user.admin || perms.includes("deployments") ? list.find((x) => x.status === "live") : null);
+    const d = pickDep(list, uid) || (sub === "log" ? list.find((x) => x.status === "live" && (isDepSup(x, uid) || (x.joined[uid] && !x.joined[uid].left))) || list.find((x) => x.status === "live") : null) || (user.admin || perms.includes("deployments") ? list.find((x) => x.status === "live") : null);
     if (!d) return depReply(list.some((x) => x.status === "live") ? "You're not leading a deployment. Only its leads can do that." : "No deployment is running right now. Start one with /deployment start.");
     if (sub === "end") {
       const out = await deployAct(env, user, perms, { op: "end", id: d.id }, ctx);
@@ -2880,11 +2888,11 @@ async function deploySlash(i, env, ctx) {
       return n ? depReply("**" + md(d.title) + "** is over and everyone's shift was stopped. You have **" + n + (n === 1 ? " log" : " logs") + "** to submit. The text for each /log form is ready on the site.", { label: "Get the text for the logs", path: "/deployments/logs" }) : depReply("**" + md(d.title) + "** is over and everyone's shift was stopped.");
     }
     if (sub === "briefing") {
-      if (!isDepLead(d, uid)) return depReply("Only this deployment's leads can change the briefing.");
+      if (!isDepLead(d, uid)) return depReply("Only the deployment lead can change the briefing.");
       return { type: 9, data: { custom_id: "dm:brief:" + d.id, title: "Briefing", components: [L18("Where", TI("where", 1, { max: 80, value: d.where || undefined })), L18("Briefing", TI("brief", 2, { max: 1500, value: d.brief || undefined }))] } };
     }
     if (sub === "log") {
-      if (!isDepLead(d, uid) && !canAllLogs(user, perms)) return depReply("Only this deployment's leads can log things.");
+      if (!(await canDepLog(env, d, user)) && !canAllLogs(user, perms)) return depReply("Only the deployment lead, its supervisors and high ranks can log things.");
       const k = FLOG_KINDS.includes(sOpts.kind) ? sOpts.kind : "deal", others = TI("others", 1, { max: 300, ph: "Anyone not in the server, separated by commas" });
       const comps = k === "arrest" ? [L18("Arrested members", USERS("members"), "Who was arrested or killed by law enforcement"), L18("Anyone else", others), L18("Crimes committed", TI("crimes", 2, { required: true, max: 1500, ph: "What crime(s) were committed?" })), L18("Evidence", FILES("files", false), "Optional")]
         : k === "attack" ? [L18("Members involved", USERS("members")), L18("How it started", TI("started", 2, { required: true, max: 1500, ph: "How did the attack start? Add anyone not in the server here too." })), L18("Result", RADIO("result", ["Successful", "Failure"])), L18("Law enforcement", RADIO("le", ["Yes", "No"]), "Was law enforcement involved?"), L18("Evidence", FILES("files", true), "Screenshots or clips of the attack")]
