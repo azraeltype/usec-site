@@ -962,8 +962,8 @@ export default {
     }
     if (path === "/emoji-status") {
       if (ctx && ctx.waitUntil) ctx.waitUntil(uploadEmojis(env).catch(() => {}));
-      const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}");
-      return Response.json({ total: Object.keys(EMOJIS || {}).length, added: (st.added || []).length, alreadyThere: (st.already || []).length, finished: !!st.finished, problem: st.error || "", discordSaid: st.last || "", lastTry: st.at || null });
+      const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}"), rs = JSON.parse((await env.USEC.get("emojiReset:v1")) || "{}");
+      return Response.json({ clearing: { done: !!rs.done, deleted: rs.deleted || 0, remaining: rs.remaining, problem: rs.error || "", at: rs.at || "" }, total: Object.keys(EMOJIS || {}).length, added: (st.added || []).length, alreadyThere: (st.already || []).length, finished: !!st.finished, problem: st.error || "", discordSaid: st.last || "", lastTry: st.at || null });
     }
 
     // ---------- Website ----------
@@ -1478,6 +1478,30 @@ async function postTo(env, ch, key, payload) {
 }
 // Duplicate emojis in the USEC server: emojis whose picture is byte-for-byte the same. Keeps one of each (the copy the site
 // uses, otherwise the oldest) and deletes the others. Works in steps (Workers can only make ~45 requests at a time).
+// One time (asked Dec 26): clear every custom emoji except :bl: and :wl:, then the full USEC set goes up again from scratch
+const EMOJI_KEEP = ["bl", "wl"];
+async function resetEmojisOnce(env) {
+  const st = JSON.parse((await env.USEC.get("emojiReset:v1")) || "{}");
+  if (st.done) return st;
+  const lock = Number(await env.USEC.get("emojiResetLock")) || 0; if (Date.now() - lock < 60000) return st;
+  await env.USEC.put("emojiResetLock", String(Date.now()));
+  st.deleted = st.deleted || 0; st.at = new Date().toISOString(); st.error = "";
+  const lr = await discord(env, `/guilds/${GUILD_ID}/emojis`);
+  if (!lr.ok) { st.error = lr.status === 403 ? "The bot needs the Manage Expressions permission." : "Couldn't list the emojis (" + lr.status + ")."; await env.USEC.put("emojiReset:v1", JSON.stringify(st)); return st; }
+  const left = (await lr.json()).filter((e) => !EMOJI_KEEP.includes(e.name));
+  let calls = 0;
+  for (const em of left) {
+    if (calls++ >= 25) break; // the rest on the next run
+    const r = await discord(env, `/guilds/${GUILD_ID}/emojis/${em.id}`, { method: "DELETE" });
+    if (r.ok || r.status === 404) { st.deleted++; continue; }
+    st.error = r.status === 429 ? "" : r.status === 403 ? "The bot needs the Manage Expressions permission." : "Discord said " + r.status;
+    st.last = r.status + " " + (await r.text().catch(() => "")).slice(0, 160); break;
+  }
+  const after = await discord(env, `/guilds/${GUILD_ID}/emojis`);
+  if (after.ok) { const rest = (await after.json()).filter((e) => !EMOJI_KEEP.includes(e.name)); st.remaining = rest.length; if (!rest.length) { st.done = true; await env.USEC.put("emojiUpload", "{}"); } }
+  await env.USEC.put("emojiReset:v1", JSON.stringify(st));
+  return st;
+}
 async function dedupeEmojis(env) {
   const st = JSON.parse((await env.USEC.get("emojiDedupe:v1")) || "{}");
   if (st.done) return st;
@@ -1797,6 +1821,7 @@ async function isForum(env, kind) { const st = JSON.parse((await env.USEC.get("f
 // ---------- USEC emojis → the Discord server (asked for on Dec 23, 2026) ----------
 // A few at a time (Discord limits how fast emojis can be added), until every one is there. Never uploads one twice.
 async function uploadEmojis(env) {
+  if (!(await resetEmojisOnce(env)).done) return;
   const names = Object.keys(EMOJIS || {});
   if (!names.length) return;
   const st = JSON.parse((await env.USEC.get("emojiUpload")) || "{}");

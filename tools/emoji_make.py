@@ -38,6 +38,21 @@ def ranks():
         if key == "deployment": continue  # the On Deployment role's icon, not a rank
         Image.open(f"{ROOT}/assets/roleicons/{f}").convert("RGBA").resize((128, 128), Image.LANCZOS).save(f"{OUT}/usec_rank_{key}.png")
 
+
+def logo():  # the USEC emblem from assets/logo.png (white on black), as usec_logo, _w, _wh and _k
+    src = Image.open(f"{ROOT}/assets/logo.png").convert("L")
+    mask = src.point(lambda v: 255 if v > 250 else (0 if v < 8 else v))  # the emblem's whiteness becomes its shape
+    mask = mask.crop(mask.point(lambda v: 255 if v > 40 else 0).getbbox())
+    def fit(px):
+        m = mask.copy(); m.thumbnail((px, px), Image.LANCZOS); return m
+    def paint(m, rgb):
+        im = Image.new("RGBA", m.size, rgb + (0,)); im.putalpha(m); return im
+    for suffix, bg, border, rgb, px in [("", DARK, (70, 70, 77, 255), (255, 255, 255), 88), ("_w", WHITE, (207, 207, 212, 255), (17, 17, 17), 88),
+                                        ("_wh", None, None, (255, 255, 255), 124), ("_k", None, None, (17, 17, 17), 124)]:
+        im = tile(bg, border) if bg else Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+        e = paint(fit(px), rgb); im.alpha_composite(e, ((128 - e.width) // 2, (128 - e.height) // 2))
+        im.save(f"{OUT}/usec_logo{suffix}.png")
+
 if __name__ == "__main__":
-    for n in sys.argv[1:]: make(n)
+    for n in sys.argv[1:]: logo() if n == "logo" else make(n)
     ranks()
