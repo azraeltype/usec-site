@@ -37,7 +37,6 @@ const SESSION_HOURS = 12;
 const RANKS = [
   { name: "Division Leader", role: "1386976941290295298" },
   { name: "High Command",    role: "1386976941290295299" },
-  { name: "Inspector",       role: "1582184022413545523" },
   { name: "Captain",         role: "1386976941277577261" },
   { name: "Sergeant",        role: "1386976941277577258" },
   { name: "Corporal",        role: "1386985217633423441" },
@@ -1186,7 +1185,7 @@ async function getMercCount(env) {
 }
 // Put each rank's insignia on its Discord role (needs the server's role icons, Boost level 2, and Manage Roles above those roles)
 async function setRoleIconsOnce(env) {
-  const ICON_ROLES = RANKS.concat([{ name: "Deployment Lead", role: DEPLOY_LEAD_ROLE }]); // v2 (Dec 26): Deployment Lead, Inspector and Advisor redrawn in the metal style
+  const ICON_ROLES = RANKS.concat([{ name: "Deployment Lead", role: DEPLOY_LEAD_ROLE }]); // v2 (Dec 26): Deployment Lead and Advisor redrawn in the metal style
   const st = JSON.parse((await env.USEC.get("roleIcons:v2")) || "{}");
   if (st.done) return st;
   st.set = st.set || []; st.problems = {}; st.at = new Date().toISOString();
@@ -2026,7 +2025,7 @@ async function getPermConfig(env) {
   if (!c.k4) Object.values(c.byUser || {}).forEach((u) => { if (u && Array.isArray(u.areas) && u.areas.includes("members")) u.areas = [...new Set([...u.areas, ...NEW4])]; });
   if (!c.k5) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("members")) byRank[r] = [...new Set([...byRank[r], "leave"])]; }); // Leave got its own switch
   if (!c.k5) Object.values(c.byUser || {}).forEach((u) => { if (u && Array.isArray(u.areas) && u.areas.includes("members")) u.areas = [...new Set([...u.areas, "leave"])]; });
-  const LEADS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector"]; // deployments: Sergeant and up
+  const LEADS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration"]; // deployments: Sergeant and up
   if (!c.k6) Object.keys(byRank).forEach((r) => { if (LEADS.includes(r)) byRank[r] = [...new Set([...byRank[r], "deployments"])]; });
   if (!c.k7) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("deployments")) byRank[r] = [...new Set([...byRank[r], "deploydismiss"])]; if (byRank[r].includes("settings") || byRank[r].includes("members")) byRank[r] = [...new Set([...byRank[r], "deploysettings"])]; });
   if (!c.k8) Object.keys(byRank).forEach((r) => { if (byRank[r].includes("deploysettings")) byRank[r] = [...new Set([...byRank[r], "deploylogs"])]; }); // deployment logs: whoever runs deployment settings
@@ -2062,7 +2061,7 @@ function cleanPermConfig(c) {
   return out;
 }
 
-const LOG_RANKS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector", "Advisor"];
+const LOG_RANKS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Advisor"];
 // Their rank now (a promotion after sign-in counts), from the synced roster or their last visit
 async function currentRank(env, user) {
   const all = JSON.parse((await env.USEC.get("roster")) || "[]").concat(JSON.parse((await env.USEC.get("signins")) || "[]"));
@@ -2884,7 +2883,7 @@ async function interactions(req, env, ctx) {
 
 // ---------- Promotions ----------
 // Low to high. A move up this list is a promotion.
-const LADDER = ["Private", "Private First Class", "Corporal", "Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Inspector", "Advisor"];
+const LADDER = ["Private", "Private First Class", "Corporal", "Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Advisor"];
 // Rank groups, used to guess the extra Discord role that comes with each rank (e.g. "Field Supervisor" for Sergeant)
 const RANK_GROUP = { Private: "Base rank", Corporal: "Base rank", Sergeant: "Field supervisor", Captain: "High rank", "High Command": "Command", "Division Leader": "Command" };
 const DEFAULT_PROMO_MSG = "🎖️ Congratulations [mention user] on your promotion to **[mention new rank]**!\nPromoted from [old rank] by [promoted by] on [date].";
