@@ -16,7 +16,7 @@ FONTS = {
     "r11": (INTER.format("Regular"), 11, ASCII), "r13": (INTER.format("Regular"), 13, ASCII), "r15": (INTER.format("Regular"), 15, ASCII),
     "m13": (INTER.format("Medium"), 13, ASCII), "s13": (INTER.format("SemiBold"), 13, ASCII), "s15": (INTER.format("SemiBold"), 15, ASCII),
     "s18": (INTER.format("SemiBold"), 18, ASCII), "b24": (INTER.format("Bold"), 24, ASCII), "b34": (INTER.format("Bold"), 34, ASCII),
-    "b52": (INTER.format("Bold"), 52, NUM), "k12": (KORATAKI, 12, UPPER), "k22": (KORATAKI, 22, UPPER), "k34": (KORATAKI, 34, UPPER),
+    "b52": (INTER.format("Bold"), 52, ASCII), "k12": (KORATAKI, 12, UPPER), "k22": (KORATAKI, 22, UPPER), "k34": (KORATAKI, 34, UPPER),
 }
 
 buf = bytearray()

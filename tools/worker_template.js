@@ -326,7 +326,7 @@ export default {
       if (path === "/api/reports" || path === "/api/reports/preview") { // Manage → Reports
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
         if (!user.admin && !(await permsFor(env, user)).includes("reports")) return Response.json({ error: "You don't have permission to see reports." }, { status: 403 });
-        if (path === "/api/reports/preview") return reportCall(env, { op: "preview", month: url.searchParams.get("month"), who: url.searchParams.get("who") || "usec" }).then(async (r) => new Response(r.body, { status: r.status, headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=60" } }));
+        if (path === "/api/reports/preview") return reportCall(env, { op: "preview", month: url.searchParams.get("month"), who: url.searchParams.get("who") || "usec", by: user.name || "", rank: user.rank || "" }).then(async (r) => new Response(r.body, { status: r.status, headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=60" } }));
         if (req.method === "GET") {
           const stats = await (await reportCall(env, { op: "stats", month: url.searchParams.get("month") })).json();
           const runs = JSON.parse((await env.USEC.get("reportRuns")) || "[]"), qid = await env.USEC.get("reportQueue");
@@ -341,7 +341,7 @@ export default {
         if (b.op === "send") {
           const to = ["me", "test-channel", "all"].includes(b.to) ? b.to : "me";
           if (to === "all" && (await env.USEC.get("reportQueue"))) return Response.json({ error: "A report is still being sent. Wait for the DMs to finish." }, { status: 409 });
-          const r = await reportCall(env, { op: "send", to, month: b.month, uid: user.id, by: user.name || "", doc: b.doc === true });
+          const r = await reportCall(env, { op: "send", to, month: b.month, uid: user.id, by: user.name || "", rank: user.rank || "", doc: b.doc === true });
           const j = await r.json().catch(() => ({ error: "The report couldn't be made." }));
           if (r.ok && to !== "me") await audit(env, user, to === "all" ? "Sent the monthly report" : "Sent a test report to the channel", mkName(b.month || mkOf(Date.now())), "people");
           return Response.json(j, { status: r.status });
