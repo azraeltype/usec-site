@@ -253,7 +253,10 @@ export default {
         const signins = JSON.parse((await env.USEC.get("signins")) || "[]");
         // every 10 minutes at most, look the rest of the roster up in the server too
         const lastLink = Number(await env.USEC.get("linkedAt")) || 0;
-        if (Date.now() - lastLink > 600000 && ctx && ctx.waitUntil) { await env.USEC.put("linkedAt", String(Date.now())); ctx.waitUntil(linkByName(env).catch(() => {})); }
+        if (Date.now() - lastLink > 600000 && ctx && ctx.waitUntil) { await env.USEC.put("linkedAt", String(Date.now())); ctx.waitUntil(linkByName(env).catch(() => {}));
+          ctx.waitUntil((async () => { const want = JSON.stringify(COMMANDS); let h = 0; for (let k = 0; k < want.length; k++) h = (h * 31 + want.charCodeAt(k)) | 0; // new slash commands go up by themselves
+            if ((await env.USEC.get("cmdsHash")) === String(h)) return; const r = await fetch(`https://discord.com/api/v10/applications/${CLIENT_ID}/guilds/${GUILD_ID}/commands`, { method: "PUT", headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}`, "Content-Type": "application/json" }, body: want });
+            if (r.ok) await env.USEC.put("cmdsHash", String(h)); })().catch(() => {})); }
         if (!signins.some((m) => m.discordId === user.id && m.discord)) {
           try {
             const r = await discord(env, `/guilds/${GUILD_ID}/members/${user.id}`);
@@ -2662,6 +2665,114 @@ async function deployAct(env, user, perms, body, ctx) {
   return fail("Unknown action.");
 }
 
+// ---------- /deployment: run deployments from Discord (modals for start, logs and the briefing) ----------
+const DEP_LINK = (label, path) => ({ type: 1, components: [{ type: 2, style: 5, label: label || "Open the deployment page", url: SITE_URL + (path || "/deployments") }] });
+const depReply = (content, opts) => ({ type: 4, data: { content: content + "\n-# It's easier to run the deployment from the deployment page.", flags: 64, components: [DEP_LINK(opts && opts.label, opts && opts.path)], allowed_mentions: { parse: [] } } });
+const L18 = (label, component, description) => ({ type: 18, label, ...(description ? { description } : {}), component });
+const TI = (id, style, o) => ({ type: 4, custom_id: id, style, required: !!(o && o.required), ...(o && o.max ? { max_length: o.max } : {}), ...(o && o.ph ? { placeholder: o.ph } : {}), ...(o && o.value ? { value: o.value } : {}) });
+const RADIO = (id, options) => ({ type: 21, custom_id: id, required: true, options: options.map((v) => ({ value: v, label: v })) });
+const USERS = (id) => ({ type: 5, custom_id: id, min_values: 0, max_values: 10, required: false, placeholder: "Pick people from the server" });
+const FILES = (id, required) => ({ type: 19, custom_id: id, min_values: required ? 1 : 0, max_values: 5, required: !!required });
+function modalValues(comps, out) { // custom_id → value(s), from labels, action rows and anything else that nests
+  for (const c of comps || []) { if (c.component) modalValues([c.component], out); if (c.components) modalValues(c.components, out);
+    if (c.custom_id) out[c.custom_id] = c.values !== undefined ? c.values : c.value; }
+  return out;
+}
+async function discordWho(env, mem) { // the site's view of whoever used the command
+  const id = mem.user.id, all = JSON.parse((await env.USEC.get("roster")) || "[]").concat(JSON.parse((await env.USEC.get("signins")) || "[]")), m = all.find((x) => x.discordId === id);
+  const user = { id, name: (m && m.roblox) || mem.nick || mem.user.global_name || mem.user.username, rank: (m && m.rank) || rankOf(mem.roles || []), admin: ADMIN_USER_IDS.includes(id) };
+  return { user, perms: await permsFor(env, user), roster: all };
+}
+function pickDep(list, uid) { const live = list.filter((d) => d.status === "live"); return live.find((d) => isDepLead(d, uid)) || null; }
+function parseDealText(t) { // "Sold to Falconi" / "2x Glock 17 $1500" / anything else is notes
+  const out = { side: "sold", with: "", where: "", items: [], notes: [] };
+  for (const raw of String(t || "").split("\n")) { const line = raw.trim(); if (!line) continue;
+    let m = /^(sold to|bought from)\s*:?\s*(.+)$/i.exec(line); if (m) { out.side = /^bought/i.test(m[1]) ? "bought" : "sold"; out.with = m[2]; continue; }
+    m = /^where\s*:?\s*(.+)$/i.exec(line); if (m) { out.where = m[1]; continue; }
+    m = /^(\d+)\s*x\s+(.+?)\s+(?:at\s+|for\s+|@\s*)?\$?\s*([\d,]+(?:\.\d+)?)\s*(each|ea)?$/i.exec(line) || /^(\d+)\s*x\s+(.+)$/i.exec(line);
+    if (m) { out.items.push({ name: m[2].replace(/\s*[-–—]\s*$/, ""), qty: Number(m[1]), price: m[3] ? Number(String(m[3]).replace(/,/g, "")) : 0 }); continue; }
+    out.notes.push(line); }
+  return { ...out, notes: out.notes.join("\n") };
+}
+async function webhookEdit(i, data) { await fetch(`https://discord.com/api/v10/webhooks/${CLIENT_ID}/${i.token}/messages/@original`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).catch(() => {}); }
+async function deploySlash(i, env, ctx) {
+  const mem = i.member; if (!mem || !mem.user) return { type: 4, data: { content: "Use this in the USEC server.", flags: 64 } };
+  const { user, perms, roster } = await discordWho(env, mem), uid = String(mem.user.id);
+  const list = await liveGet(env, "deployments", []);
+  // ---- the slash command itself ----
+  if (i.type === 2) {
+    const sub = ((i.data.options || [])[0] || {}).name, sOpts = Object.fromEntries((((i.data.options || [])[0] || {}).options || []).map((o) => [o.name, o.value]));
+    if (sub !== "join" && sub !== "leave" && !onRoster(mem.roles || [])) return depReply("Only USEC mercenaries can use this.");
+    if (sub === "start") {
+      if (!user.admin && !perms.includes("deployments")) return depReply("Only Sergeants and up (or people given Deployments) can start deployments.");
+      return { type: 9, data: { custom_id: "dm:start", title: "Start a deployment", components: [
+        L18("Name", TI("title", 1, { required: true, max: 80, ph: "e.g. Convoy escort to Springfield" })),
+        L18("Where", TI("where", 1, { max: 80, ph: "Optional" })),
+        L18("Briefing", TI("brief", 2, { max: 1500, ph: "The plan, who goes where, radio rules…" })),
+        L18("Ping @United Security Mercenary", { type: 23, custom_id: "ping", default: true }, "Tick to ping everyone when the post goes up") ] } };
+    }
+    if (sub === "join" || sub === "leave") {
+      if (sub === "join" && !onRoster(mem.roles || [])) return depReply("Only USEC mercenaries can join deployments.");
+      const live = list.filter((d) => d.status === "live"), d = sub === "leave" ? live.find((x) => x.joined[uid] && !x.joined[uid].left) : live[0];
+      if (!d) return depReply(sub === "leave" ? "You're not in a deployment." : "No deployment is running right now.");
+      const out = await deployAct(env, user, perms, { op: sub, id: d.id }, ctx); if (out.error) return depReply(out.error);
+      if (sub === "join") return depReply("You joined **" + md(d.title) + "**. " + (out.note || "") + " You've got the On Deployment role.");
+      const L = out.left || {}, f = (m) => (m < 1 ? "under a minute" : m < 60 ? m + (m === 1 ? " minute" : " minutes") : Math.floor(m / 60) + "h " + (m % 60) + "m");
+      return depReply("You left **" + md(L.title || d.title) + "** after **" + f(L.inMins || 0) + "**." + (L.shiftMins != null ? " **" + f(L.shiftMins) + "** was added to your shift time." : ""));
+    }
+    const d = pickDep(list, uid) || (user.admin || perms.includes("deployments") ? list.find((x) => x.status === "live") : null);
+    if (!d) return depReply(list.some((x) => x.status === "live") ? "You're not leading a deployment. Only its leads can do that." : "No deployment is running right now. Start one with /deployment start.");
+    if (sub === "end") {
+      const out = await deployAct(env, user, perms, { op: "end", id: d.id }, ctx); if (out.error) return depReply(out.error);
+      const n = (await hubGet(env, "deployLogs")).filter((l) => l.dep === d.id && !l.submitted).length;
+      return n ? depReply("**" + md(d.title) + "** is over and everyone's shift was stopped. You have **" + n + (n === 1 ? " log" : " logs") + "** to submit. The text for each /log form is ready on the site.", { label: "Get the text for the logs", path: "/deployments/logs" }) : depReply("**" + md(d.title) + "** is over and everyone's shift was stopped.");
+    }
+    if (sub === "briefing") {
+      if (!isDepLead(d, uid)) return depReply("Only this deployment's leads can change the briefing.");
+      return { type: 9, data: { custom_id: "dm:brief:" + d.id, title: "Briefing", components: [L18("Where", TI("where", 1, { max: 80, value: d.where || undefined })), L18("Briefing", TI("brief", 2, { max: 1500, value: d.brief || undefined }))] } };
+    }
+    if (sub === "log") {
+      if (!isDepLead(d, uid) && !canAllLogs(user, perms)) return depReply("Only this deployment's leads can log things.");
+      const k = FLOG_KINDS.includes(sOpts.kind) ? sOpts.kind : "deal", others = TI("others", 1, { max: 300, ph: "Anyone not in the server, separated by commas" });
+      const comps = k === "arrest" ? [L18("Arrested members", USERS("members"), "Who was arrested or killed by law enforcement"), L18("Anyone else", others), L18("Crimes committed", TI("crimes", 2, { required: true, max: 1500, ph: "What crime(s) were committed?" })), L18("Evidence", FILES("files", false), "Optional")]
+        : k === "attack" ? [L18("Members involved", USERS("members")), L18("How it started", TI("started", 2, { required: true, max: 1500, ph: "How did the attack start? Add anyone not in the server here too." })), L18("Result", RADIO("result", ["Successful", "Failure"])), L18("Law enforcement", RADIO("le", ["Yes", "No"]), "Was law enforcement involved?"), L18("Evidence", FILES("files", true), "Screenshots or clips of the attack")]
+        : [L18("Members involved", USERS("members")), L18("Deal details", TI("details", 2, { required: true, max: 1500, ph: "Sold to Falconi\n2x Glock 17 $1500\n1x Body armor $2000\nPaid in cash at the docks" }), "One item per line: 2x Glock 17 $1500. Start with Sold to or Bought from."), L18("Result", RADIO("result", ["Successful", "Failure"])), L18("Law enforcement", RADIO("le", ["Yes", "No"]), "Was law enforcement involved?"), L18("Evidence", FILES("files", true), "The in-roleplay messages proving the deal")];
+      return { type: 9, data: { custom_id: "dm:log:" + k + ":" + d.id, title: { arrest: "Arrest log", attack: "Attack log", deal: "Deal log" }[k], components: comps } };
+    }
+    return depReply("Unknown command.");
+  }
+  // ---- a modal was sent ----
+  const cid = String(i.data.custom_id || ""), v = modalValues(i.data.components, {});
+  if (cid === "dm:start") {
+    const out = await deployAct(env, user, perms, { op: "start", title: v.title, where: v.where, brief: v.brief, ping: v.ping !== false }, ctx); if (out.error) return depReply(out.error);
+    return depReply("**" + md(dt(v.title, 80)) + "** is live. You're in, your shift is running, and the post is going up in the deployments channel.");
+  }
+  if (cid.startsWith("dm:brief:")) { const out = await deployAct(env, user, perms, { op: "brief", id: cid.slice(9), brief: v.brief, where: v.where }, ctx); return depReply(out.error || "Briefing saved."); }
+  if (cid.startsWith("dm:log:")) {
+    const [, , kind, depId] = cid.split(":"), res = i.data.resolved || {};
+    const names = (Array.isArray(v.members) ? v.members : []).map((id) => { const m = roster.find((x) => x.discordId === id), rm = (res.members || {})[id], ru = (res.users || {})[id] || {}; return (m && m.roblox) || (rm && rm.nick) || ru.global_name || ru.username || ""; }).filter(Boolean)
+      .concat(String(v.others || "").split(/[,\n]+/).map((x) => x.trim()).filter(Boolean));
+    const atts = (Array.isArray(v.files) ? v.files : []).map((id) => (res.attachments || {})[id]).filter(Boolean).slice(0, 5);
+    const body = { op: "flog", id: depId, kind, members: names, crimes: v.crimes, started: v.started, result: v.result, le: v.le, links: [] };
+    if (kind === "deal") { const p = parseDealText(v.details); Object.assign(body, { side: p.side, with: p.with, where: p.where, items: p.items, total: "", notes: p.notes }); }
+    if (!names.length) return depReply(kind === "arrest" ? "Pick who was arrested, or type their names in Anyone else." : "Pick who was involved.");
+    const work = (async () => { // files can take a while, so answer first and finish here
+      const files = [], skipped = [];
+      for (const a of atts) { const type = String(a.content_type || "").split(";")[0].toLowerCase();
+        if (!/^(image\/(png|jpeg|gif|webp)|video\/(mp4|webm|quicktime))$/.test(type) || Number(a.size) > 24 * 1024 * 1024) { skipped.push(a.filename); continue; }
+        const r = await fetch(a.url).catch(() => null); if (!r || !r.ok) { skipped.push(a.filename); continue; }
+        const buf = await r.arrayBuffer(), id = "e" + [...crypto.getRandomValues(new Uint8Array(15))].map((x) => "abcdefghijklmnopqrstuvwxyz0123456789"[x % 36]).join("");
+        await env.USEC.put("ev:" + id, buf, { expirationTtl: 60 * 60 * 24 * 120 }); files.push({ id, name: dt(a.filename, 80) || "file", type, size: buf.byteLength }); }
+      const out = await factionLogAct(env, user, perms, { ...body, files }, await liveGet(env, "deployments", []), { uid, name: dt(user.name, 60) });
+      const title = { arrest: "Arrest log", attack: "Attack log", deal: "Deal log" }[kind] || "Log";
+      const r = out.error ? depReply("Couldn't save that: " + out.error) : depReply("**" + title + "** saved" + (files.length ? " with " + files.length + (files.length === 1 ? " file" : " files") : "") + "." + (skipped.length ? " Skipped (not a picture or clip, or over 24 MB): " + skipped.map(md).join(", ") + "." : "") + " When the deployment ends you'll get the text for /log " + kind + ".");
+      await webhookEdit(i, { content: r.data.content, components: r.data.components });
+    })();
+    if (ctx && ctx.waitUntil) ctx.waitUntil(work.catch(() => {})); else await work;
+    return { type: 5, data: { flags: 64 } };
+  }
+  return depReply("That form has expired. Try the command again.");
+}
 // ---------- Slash commands ----------
 async function interactions(req, env, ctx) {
   const sig = req.headers.get("X-Signature-Ed25519");
@@ -2670,6 +2781,7 @@ async function interactions(req, env, ctx) {
   if (!sig || !ts || !(await verifyDiscord(env.DISCORD_PUBLIC_KEY, sig, ts + raw))) return new Response("bad signature", { status: 401 });
   const i = JSON.parse(raw);
   if (i.type === 1) return Response.json({ type: 1 }); // Discord's check that the bot is reachable
+  if ((i.type === 2 && (i.data || {}).name === "deployment") || (i.type === 5 && String((i.data || {}).custom_id || "").startsWith("dm:"))) return Response.json(await deploySlash(i, env, ctx));
   if (i.type === 3 && String((i.data || {}).custom_id || "").startsWith("dep:leave:")) { // "Leave" button on the deployment post
     const say = (content) => Response.json({ type: 4, data: { content, flags: 64 } });
     const mem = i.member; if (!mem || !mem.user) return say("Use this in the USEC server.");
@@ -2895,6 +3007,14 @@ function avatarUrl(u) {
 const PRIORITIES = ["low", "medium", "high", "critical"].map((p) => ({ name: p, value: p }));
 const COMMANDS = [
   { name: "roster", description: "Show the USEC roster by rank" },
+  { name: "deployment", description: "Run a USEC deployment", options: [
+    { type: 1, name: "start", description: "Start a deployment (opens a form)" },
+    { type: 1, name: "log", description: "Log an arrest, attack or deal for the deployment you lead", options: [{ type: 3, name: "kind", description: "What to log", required: true, choices: [{ name: "Arrest", value: "arrest" }, { name: "Attack", value: "attack" }, { name: "Deal", value: "deal" }] }] },
+    { type: 1, name: "briefing", description: "Change the briefing and where" },
+    { type: 1, name: "end", description: "End the deployment you lead" },
+    { type: 1, name: "join", description: "Join the live deployment" },
+    { type: 1, name: "leave", description: "Leave your deployment" },
+  ] },
   {
     name: "contract", description: "Post or complete a contract",
     options: [
