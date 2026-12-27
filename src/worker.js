@@ -274,6 +274,7 @@ export default {
       return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user), promotion: await unseenPromotion(env, user.id) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
+    if (path === "/forum-dedupe" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("forumDedupe:v1")) || "{}"); return Response.json({ done: !!st.done, deletedSoFar: st.total || {}, lastRun: st.ran || null, last: st.last || {} }, { headers: { "Cache-Control": "no-store" } }); }
     if (path === "/forum-move" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("forumMove:v1")) || "{}"); return Response.json({ done: !!st.done, deleted: st.deleted || {}, cleared: st.cleared || {}, posts: st.posts || {}, error: st.error || "", postError: st.postError || "", at: st.at || null }, { headers: { "Cache-Control": "no-store" } }); }
     if (path.startsWith("/r/") && req.method === "GET") { // a monthly report, by its link: the page, its PNG and its PDF
       const m = path.match(/^\/r\/([a-z0-9]{16})(\.png|\.pdf)?$/); if (!m) return new Response("Not found", { status: 404 });
@@ -1055,7 +1056,7 @@ export default {
 
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
-    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
+    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
@@ -1812,20 +1813,27 @@ async function commentPost(env, c, g) {
   const by = c.by || {}, e = await emojiOf(env);
   return box(0x3f3f46, [TXT(e("comment") + "**" + md(by.name || "Member") + "**" + (by.rank ? " · " + md(by.rank) : "") + (by.id ? " (<@" + by.id + ">)" : "") + "\n" + md(c.text)), TXT("-# Comment on the website · " + stamp(c.at))], ["Reply on the website", SITE_URL + "/intel/" + groupSlug(g[0])]);
 }
+// The forum state lives in the Durable Object (always current; KV can be a minute behind in another worker, which made
+// two workers both post the same thread). KV keeps a copy for the status pages.
+async function forumGet(env, kind) { const v = await liveGet(env, "forum:" + kind, null); if (v) return v; try { return JSON.parse((await env.USEC.get("forum:" + kind)) || "{}"); } catch (e) { return {}; } }
+async function forumPut(env, kind, st) { await livePut(env, "forum:" + kind, st); await env.USEC.put("forum:" + kind, JSON.stringify(st)); }
+async function liveLock(env, k, ms) { // true if we got it; only one worker at a time holds it
+  if (env.ANALYTICS) { try { const r = await env.ANALYTICS.get(env.ANALYTICS.idFromName("main")).fetch("https://analytics/lock", { method: "POST", body: JSON.stringify({ k, ms }) }); if (r.ok) return (await r.text()) === "ok"; } catch (e) {} }
+  const t = Number(await env.USEC.get("lock:" + k)) || 0; if (Date.now() - t < ms) return false; await env.USEC.put("lock:" + k, String(Date.now())); return true;
+}
+async function liveUnlock(env, k) { if (env.ANALYTICS) { try { await env.ANALYTICS.get(env.ANALYTICS.idFromName("main")).fetch("https://analytics/lock", { method: "POST", body: JSON.stringify({ k, release: true }) }); return; } catch (e) {} } await env.USEC.put("lock:" + k, "0"); }
 async function forumSync(env, kind, budget) {
   budget = budget || 14;
   const ch = (await getFeeds(env))[kind];
-  const st = JSON.parse((await env.USEC.get("forum:" + kind)) || "{}");
-  st.items = st.items || {}; st.comments = st.comments || {};
   if (!ch) return { skipped: true };
+  if (!(await liveLock(env, "forum:" + kind, 60000))) return { busy: true };
+  const st = await forumGet(env, kind);
+  st.items = st.items || {}; st.comments = st.comments || {};
   if (st.channel && st.channel !== ch) { st.items = {}; st.comments = {}; st.tags = null; st.done = false; } // channel changed: start over there
   st.channel = ch;
-  const lock = Number(await env.USEC.get("forumLock:" + kind)) || 0;
-  if (Date.now() - lock < 20000) return { busy: true };
-  await env.USEC.put("forumLock:" + kind, String(Date.now()));
   let calls = 0;
   const call = async (path, init) => { calls++; const r = await discord(env, path, init); return r; };
-  const save = async () => { st.at = new Date().toISOString(); await env.USEC.put("forum:" + kind, JSON.stringify(st)); await env.USEC.put("forumLock:" + kind, "0"); };
+  const save = async () => { st.at = new Date().toISOString(); await forumPut(env, kind, st); await liveUnlock(env, "forum:" + kind); };
   // the forum and its tags (checked every 10 minutes)
   if (!st.tags || !st.tagsAt || Date.now() - st.tagsAt > 600000) {
     const r = await call(`/channels/${ch}`);
@@ -1915,7 +1923,7 @@ async function forumMoveOnce(env) {
     const b = await discord(env, `/channels/${ch}/threads/archived/public?limit=100`); calls++;
     if (b.ok) ((await b.json()).threads || []).forEach((t) => ids.add(t.id));
     else if (b.status !== 429) { st.error = "The bot can't read the threads in " + ch + " (" + b.status + "). It needs View Channel, Read Message History and Manage Threads there."; st.stuck = true; break; }
-    if (!ids.size && a.ok && b.ok) { st.cleared[kind] = true; await env.USEC.put("forum:" + kind, JSON.stringify({ items: {}, comments: {} })); continue; }
+    if (!ids.size && a.ok && b.ok) { st.cleared[kind] = true; await forumPut(env, kind, { items: {}, comments: {} }); continue; }
     for (const id of ids) {
       if (calls >= 38) break;
       const r = await discord(env, `/channels/${id}`, { method: "DELETE" }); calls++;
@@ -1933,8 +1941,42 @@ async function forumMoveOnce(env) {
   st.at = new Date().toISOString(); await env.USEC.put("forumMove:v1", JSON.stringify(st)); await env.USEC.put("forumMoveLock", "0");
   return st;
 }
+// Duplicate posts in a forum feed: every thread the bot made there that the site doesn't track is deleted (the site keeps
+// one thread per contract or group). Runs once now (asked for on Dec 27, 2026), then daily as a safety net. Status: /forum-dedupe
+async function forumDedupe(env, kind) {
+  const ch = (await getFeeds(env))[kind]; if (!ch) return { skipped: true };
+  if (!(await liveLock(env, "forum:" + kind, 60000))) return { busy: true };
+  const out = { kind, deleted: 0, kept: 0, error: "" };
+  try {
+    const st = await forumGet(env, kind), keep = new Set(Object.values(st.items || {}).map((x) => x.thread));
+    if (!keep.size) { out.skipped = "the site isn't tracking any posts yet"; return out; }
+    const threads = new Map();
+    const a = await discord(env, `/guilds/${GUILD_ID}/threads/active`); if (a.ok) ((await a.json()).threads || []).filter((t) => t.parent_id === ch).forEach((t) => threads.set(t.id, t));
+    let before = "", more = true, pages = 0;
+    while (more && pages++ < 5) { const b = await discord(env, `/channels/${ch}/threads/archived/public?limit=100${before ? "&before=" + encodeURIComponent(before) : ""}`); if (!b.ok) { out.error = "Couldn't read the archived posts (" + b.status + ")."; break; }
+      const j = await b.json(); (j.threads || []).forEach((t) => threads.set(t.id, t)); more = !!j.has_more && (j.threads || []).length > 0; before = more ? j.threads[j.threads.length - 1].thread_metadata.archive_timestamp : ""; }
+    let calls = 0;
+    for (const t of threads.values()) {
+      if (t.owner_id !== CLIENT_ID) continue; // only the bot's own posts
+      if (keep.has(t.id)) { out.kept++; continue; }
+      if (calls++ >= 30) { out.more = true; break; }
+      const r = await discord(env, `/channels/${t.id}`, { method: "DELETE" });
+      if (r.ok || r.status === 404) out.deleted++; else if (r.status === 429) { out.more = true; break; } else { out.error = "Couldn't delete a duplicate (" + r.status + "). Give the bot Manage Threads."; break; }
+    }
+  } finally { await liveUnlock(env, "forum:" + kind); }
+  return out;
+}
+async function forumDedupeRun(env) { // the every-minute cron: until both forums are clean; then once a day
+  const st = JSON.parse((await env.USEC.get("forumDedupe:v1")) || "{}");
+  if (st.done && Date.now() - Date.parse(st.at || 0) < 86400000) return st;
+  const res = {}; for (const k of ["bounty", "goi"]) res[k] = await forumDedupe(env, k).catch((e) => ({ error: String(e) }));
+  const total = { bounty: (st.total && st.total.bounty) || 0, goi: (st.total && st.total.goi) || 0 }; total.bounty += res.bounty.deleted || 0; total.goi += res.goi.deleted || 0;
+  const done = ["bounty", "goi"].every((k) => !res[k].more && !res[k].busy);
+  const next = { done, at: done ? new Date().toISOString() : st.at || null, total, last: res, ran: new Date().toISOString() };
+  await env.USEC.put("forumDedupe:v1", JSON.stringify(next)); return next;
+}
 // Is this feed a forum? Then forumSync handles it instead of plain messages.
-async function isForum(env, kind) { const st = JSON.parse((await env.USEC.get("forum:" + kind)) || "{}"); const ch = (await getFeeds(env))[kind]; return !!ch && st.channel === ch && (st.type === 15 || st.type === 16); }
+async function isForum(env, kind) { const st = await forumGet(env, kind); const ch = (await getFeeds(env))[kind]; return !!ch && st.channel === ch && (st.type === 15 || st.type === 16); }
 
 // ---------- USEC emojis → the Discord server (asked for on Dec 23, 2026) ----------
 // A few at a time (Discord limits how fast emojis can be added), until every one is there. Never uploads one twice.
@@ -3463,6 +3505,13 @@ export class Analytics {
       const b = await req.json().catch(() => ({})), row = this.sql.exec(`SELECT v FROM live WHERE k = 'deployments'`).toArray()[0];
       let deploys = []; try { deploys = row ? JSON.parse(row.v) : []; } catch (e) {}
       try { return await reportJob(this.env, this.sql, deploys, b); } catch (e) { return Response.json({ error: "The report couldn't be made: " + String(e && e.message || e).slice(0, 200) }, { status: 500 }); }
+    }
+    if (url.pathname === "/lock") { // one holder at a time: no awaits between the check and the set
+      const b = await req.json().catch(() => ({})), k = "lock:" + String(b.k || "");
+      if (b.release) { this.sql.exec(`DELETE FROM live WHERE k = ?`, k); return new Response("ok"); }
+      const row = this.sql.exec(`SELECT v FROM live WHERE k = ?`, k).toArray()[0], now = Date.now();
+      if (row && now - Number(row.v) < (Number(b.ms) || 60000)) return new Response("busy");
+      this.sql.exec(`INSERT OR REPLACE INTO live (k, v) VALUES (?, ?)`, k, String(now)); return new Response("ok");
     }
     if (url.pathname === "/live-get") { const r = this.sql.exec(`SELECT v FROM live WHERE k = ?`, url.searchParams.get("k") || "").toArray()[0]; return new Response(r ? r.v : ""); }
     if (url.pathname === "/live-put") { const b = await req.json(); this.sql.exec(`INSERT OR REPLACE INTO live (k, v) VALUES (?, ?)`, String(b.k), String(b.v)); return new Response("ok"); }
