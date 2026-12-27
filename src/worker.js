@@ -3002,7 +3002,6 @@ async function promote(env, { userId, rankName, by, byId, announce, limitRank, m
   if (!mRes.ok) return { error: "That member isn't in the Discord server." };
   const m = await mRes.json();
   const from = rankOf(m.roles);
-  if (from === to.name) return { error: "They're already " + to.name + "." };
   if (limitRank) {
     const mine = LADDER.indexOf(limitRank);
     if (LADDER.indexOf(to.name) >= mine || (from && LADDER.indexOf(from) >= mine)) return { error: "You can only promote people to ranks below your own." };
@@ -3013,6 +3012,14 @@ async function promote(env, { userId, rankName, by, byId, announce, limitRank, m
   const allExtra = Object.values(extra).flat(), rankRoles = RANKS.map((r) => r.role);
   // giving someone a rank also makes them a mercenary (except Advisors, who don't need it), so they show on the roster
   const roles = await withDividers(env, [...new Set(m.roles.filter((id) => !rankRoles.includes(id) && !allExtra.includes(id)).concat(to.role, extra[to.name] || [], to.name === "Advisor" ? [] : [MERCENARY_ROLE]))], cfg);
+  if (from === to.name) { // same rank: only fill in roles they're missing (Mercenary, the rank's extras, dividers)
+    if (roles.length === m.roles.length && roles.every((x) => m.roles.includes(x))) return { error: "They're already " + to.name + " and have all its roles." };
+    const fx = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
+    if (!fx.ok) return { error: "Couldn't change their Discord roles. In Server Settings → Roles, drag the bot's role above the rank roles, and give it Manage Roles." };
+    ROLE_CACHE.delete(userId);
+    try { const roster = JSON.parse((await env.USEC.get("roster")) || "[]"); if (!roster.some((x) => x.discordId === userId)) { const a2 = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`); if (a2.ok) { const fresh = await a2.json(); if (onRoster(fresh.roles || [])) { roster.push(memberEntry(fresh, await getOverrides(env))); await env.USEC.put("roster", JSON.stringify(roster)); } } } } catch (e) {}
+    return { error: "They were already " + to.name + ". Gave them the roles they were missing: " + roles.filter((x) => !m.roles.includes(x)).length + " added." };
+  }
   const res = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
   if (!res.ok) return { error: "Couldn't change their Discord roles. In Server Settings → Roles, drag the bot's role above the rank roles, and give it Manage Roles." };
   // update the saved roster right away; the 15-minute sync fills in the rest
