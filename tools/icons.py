@@ -86,6 +86,8 @@ ICONS = {
         f'<path {A} d="M6.2 1.8h4.2l3.2 7.4H9.4L6.2 1.8Z"/><path d="M17.8 1.8h-4.2l-3.2 7.4h4.2l3.2-7.4Z"/><path fill-rule="evenodd" d="M12 8.6a6.8 6.8 0 1 0 0 13.6 6.8 6.8 0 0 0 0-13.6Z{star_points(12, 15.4, 3.9, 1.7, 5)}"/>'),
     "leave": ("Leave", "Leave of absence, time away",
         f'<path {A} d="M8.6 7V4.6c0-1 .8-1.8 1.8-1.8h3.2c1 0 1.8.8 1.8 1.8V7h-2.2V5h-2.4v2H8.6Z"/><path fill-rule="evenodd" d="M5.2 7h13.6c1.2 0 2.2 1 2.2 2.2v10c0 1.2-1 2.2-2.2 2.2H5.2c-1.2 0-2.2-1-2.2-2.2v-10C3 8 4 7 5.2 7Zm1.6 0v14.4h1.6V7H6.8Zm8.8 0v14.4h1.6V7h-1.6Z"/>'),
+    "eraser": ("Eraser", "Erase lines and pins on the map",
+        f'<path d="M14.6 2.9a2 2 0 0 1 2.8 0l4.7 4.7a2 2 0 0 1 0 2.8L13 19.5H6.8l-3.9-3.9a2 2 0 0 1 0-2.8L14.6 2.9Z"/><path {A} d="M8.2 9.3 15.7 16.8 13 19.5H6.8l-3.9-3.9a2 2 0 0 1 0-2.8l5.3-3.5Z"/><rect x="12" y="19.5" width="10" height="2" rx="1"/>'),
     "activity": ("Activity", "Shifts and activity",
         f'<path fill-rule="evenodd" d="M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6Zm0 2.4a7.4 7.4 0 1 1 0 14.8 7.4 7.4 0 0 1 0-14.8Z"/><circle {A} cx="12" cy="12" r="7.4"/><path d="M10.8 6.4h2.4v5l3.6 2.3-1.3 2-4.7-3V6.4Z"/>'),
 }

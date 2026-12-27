@@ -2722,6 +2722,13 @@ async function deployAct(env, user, perms, body, ctx) {
     if ((d.pins || []).length >= 60) return fail("Too many pins. Remove some first.");
     d.pins.push({ id: hubId("p"), x, y, label: dt(body.label, 40), c: PEN_COLORS.includes(body.c) ? body.c : PEN_COLORS[0], by: me.name }); d.v++; await save(); return { ok: true };
   }
+  if (op === "erase") { // the eraser: lines it touched come off, the pieces it left go back on, and pins it touched are removed
+    const rm = new Set((Array.isArray(body.remove) ? body.remove : []).map(String)), pinsOut = new Set((Array.isArray(body.pins) ? body.pins : []).map(String));
+    const add = (Array.isArray(body.add) ? body.add : []).slice(0, 400).map((k) => ({ c: PEN_COLORS.includes(k && k.c) ? k.c : PEN_COLORS[0], w: Math.min(12, Math.max(1, Number(k && k.w) || 3)), pts: (Array.isArray(k && k.pts) ? k.pts : []).slice(0, 600).map((p) => [n01(p && p[0]), n01(p && p[1])]).filter((p) => p[0] != null && p[1] != null) })).filter((k) => k.pts.length >= 2);
+    const by = Object.fromEntries((d.strokes || []).map((k) => [k.id, k.by]));
+    d.strokes = (d.strokes || []).filter((k) => !rm.has(k.id)).concat(add.map((k) => ({ id: hubId("k"), ...k, by: me.name }))).slice(-500);
+    d.pins = (d.pins || []).filter((p) => !pinsOut.has(p.id)); d.v++; await save(); return { ok: true };
+  }
   if (op === "unpin") { d.pins = (d.pins || []).filter((p) => p.id !== String(body.pin || "")); d.v++; await save(); return { ok: true }; }
   if (op === "undo") { const s = (d.strokes || []).pop(); d.v++; await save(); return { ok: true, note: s ? "" : "Nothing to undo." }; }
   if (op === "clear") { d.strokes = []; if (body.pins) d.pins = []; d.v++; await save(); return { ok: true }; }
