@@ -1078,6 +1078,14 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ utAct }}" hint-placeholder-val="{{ false }}">
+<section class="ccard" aria-label="Your monthly statement" style="margin-bottom: 20px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; margin-bottom: 14px"><div><p class="u-k" style="margin: 0">Your monthly statement</p><p style="margin: 4px 0 0; font-size: 20px; font-weight: 700">{{ mr.headline }}</p><p style="margin: 2px 0 0; color: var(--muted); font-size: 14px">{{ mr.sub }}</p></div>
+<label class="lb" style="flex: 0 1 220px">Month<select class="f" aria-label="Month of your statement" value="{{ mr.month }}" onChange="{{ mr.setMonth }}"><sc-for list="{{ mr.months }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select></label></div>
+<sc-if value="{{ mr.hasInf }}" hint-placeholder-val="{{ false }}"><div style="margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border)"><b style="display: block; margin-bottom: 4px">Infractions this month</b><sc-for list="{{ mr.infr }}" as="x" hint-placeholder-count="1"><p style="margin: 2px 0; font-size: 14px"><span style="color: var(--muted)">{{ x.date }}</span> · <b style="color: #B91C1C">{{ x.action }}</b> · {{ x.description }}</p></sc-for></div></sc-if>
+<sc-if value="{{ mr.hasNote }}" hint-placeholder-val="{{ false }}"><div style="margin: 0 0 14px; padding: 12px 16px; border-radius: 14px; background: var(--soft)"><b style="display: block; margin-bottom: 4px">Note from Command</b><p style="margin: 0; font-size: 14px; white-space: pre-wrap">{{ mr.note }}</p><sc-if value="{{ mr.hasNoteBy }}" hint-placeholder-val="{{ false }}"><p style="margin: 6px 0 0; color: var(--muted); font-size: 13px">{{ mr.noteBy }}</p></sc-if></div></sc-if>
+<sc-if value="{{ mr.hasImg }}" hint-placeholder-val="{{ true }}"><details><summary style="cursor: pointer; font-weight: 600; padding: 6px 0">Show the full statement</summary><img src="{{ mr.img }}" alt="Your activity statement" loading="lazy" style="width: 100%; margin-top: 10px; border-radius: 12px; border: 1px solid var(--border); background: #FAFAF8"><p style="margin: 8px 0 0"><a href="{{ mr.img }}" target="_blank" rel="noopener">Open the image</a></p></details></sc-if>
+<sc-if value="{{ mr.none }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted)">{{ mr.noneText }}</p></sc-if>
+</section>
 <div class="u-grid2">
 <section class="ccard u-shift" data-on="{{ onShift }}">
 <p class="u-k">Your shift</p>
@@ -2310,35 +2318,64 @@ Continue with Discord
 </sc-if>
 
 <sc-if value="{{ mReports }}" hint-placeholder-val="{{ false }}">
-<style>.rp-top{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px}.rp-st{margin:0 0 16px;padding:14px 18px;border-radius:16px;background:var(--soft);font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
-.rp-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}@media(max-width:980px){.rp-grid{grid-template-columns:1fr}}
-.rp-pv{width:100%;border-radius:14px;border:1px solid var(--border);background:#0E0E0F;min-height:200px;display:block}.rp-row{display:grid;grid-template-columns:28px 34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:9px 10px;border:0;border-radius:14px;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
-.rp-row:hover,.rp-row[aria-current="true"]{background:var(--soft)}.rp-row img,.rp-av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px}.rp-meta{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rp-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;white-space:nowrap}.rp-dot{width:8px;height:8px;border-radius:50%}.rp-num{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;text-align:right}
-.rp-conf{margin:0 0 16px;padding:18px 20px;border-radius:18px;border:1px solid var(--border);background:var(--surface);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.rp-code{width:100%;max-width:100%;box-sizing:border-box;min-height:160px;white-space:pre;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace}</style>
+<style>.rp-top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}.rp-st{margin:0 0 16px;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.rp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));border:1px solid var(--border);border-radius:18px;background:var(--surface);margin-bottom:20px;overflow:hidden}.rp-kpi{padding:14px 18px;border-right:1px solid var(--border);margin-right:-1px}.rp-kpi span{display:block;color:var(--muted);font-size:12.5px}.rp-kpi b{display:block;font-size:20px;margin-top:2px;font-variant-numeric:tabular-nums}.rp-kpi i{display:block;font-style:normal;color:var(--muted);font-size:12px}
+.rp-main{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:20px;align-items:start}@media(max-width:900px){.rp-main{grid-template-columns:1fr}}
+.rp-list{border:1px solid var(--border);border-radius:18px;background:var(--surface);padding:8px;position:sticky;top:90px;max-height:calc(100vh - 110px);overflow-y:auto}@media(max-width:900px){.rp-list{position:static;max-height:none}}
+.rp-filt{display:flex;gap:4px;padding:4px;margin:0 0 6px;border-radius:999px;background:var(--soft)}.rp-filt button{flex:1;min-height:34px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:600 13px Inter,sans-serif;cursor:pointer}.rp-filt button[aria-pressed="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px var(--shadow)}
+.rp-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:9px 10px;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}.rp-row:hover{background:var(--soft)}.rp-row[aria-current="true"]{background:var(--text);color:var(--bg)}.rp-row[aria-current="true"] .rp-meta{color:inherit;opacity:.7}
+.rp-av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--text)}.rp-meta{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-tags{display:flex;gap:6px;justify-content:flex-end;align-items:center;font-size:12px;font-weight:600;white-space:nowrap}.rp-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.rp-num{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;text-align:right}
+.rp-panel{display:flex;flex-direction:column;gap:16px;min-width:0}.rp-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.rp-head h2{margin:0;font-size:22px}.rp-sub{margin:2px 0 0;color:var(--muted);font-size:14px}
+.rp-pv{width:100%;border-radius:12px;border:1px solid var(--border);background:#FAFAF8;display:block}.rp-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.rp-inf{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}.rp-inf b{color:#B91C1C}.rp-conf{padding:16px 18px;border-radius:16px;border:1px solid var(--border);background:var(--surface);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.rp-code{width:100%;max-width:100%;box-sizing:border-box;min-height:160px;white-space:pre;overflow:auto;font:12px/1.5 ui-monospace,Menlo,monospace}.rp-set{margin-top:28px;border-top:1px solid var(--border);padding-top:8px}.rp-set>summary{cursor:pointer;font-weight:700;font-size:17px;padding:12px 0;list-style-position:inside}</style>
 <div class="rp-top"><label class="lb" style="flex: 0 1 260px">Month<select class="f" aria-label="Month" value="{{ rpMonth }}" onChange="{{ rpSetMonth }}"><sc-for list="{{ rpMonths }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select></label>
-<div class="u-btns" style="flex: 1 1 auto; justify-content: flex-end"><button type="button" class="gb" disabled="{{ rpBusyAttr }}" onClick="{{ rpTestMe }}">Send a test to me</button><button type="button" class="gb" disabled="{{ rpBusyAttr }}" onClick="{{ rpTestCh }}">Send a test to the channel</button><button type="button" class="pb" style="padding: 0 22px" disabled="{{ rpBusyAttr }}" onClick="{{ rpAsk }}">Send the report</button></div></div>
-<sc-if value="{{ rpConfirm }}" hint-placeholder-val="{{ false }}"><div class="rp-conf" role="alertdialog" aria-label="Send the report"><div><b>Send the {{ rpMonthLabel }} report?</b><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">{{ rpConfirmText }}</p></div><div class="u-btns"><button type="button" class="gb" onClick="{{ rpCancel }}">Cancel</button><button type="button" class="pb" style="padding: 0 22px" onClick="{{ rpSend }}">Send it</button></div></div></sc-if>
+<div class="u-btns"><button type="button" class="gb" disabled="{{ rpBusyAttr }}" onClick="{{ rpTestMe }}">Test to me</button><button type="button" class="gb" disabled="{{ rpBusyAttr }}" onClick="{{ rpTestCh }}">Test in the channel</button><button type="button" class="pb" style="padding: 0 22px" disabled="{{ rpBusyAttr }}" onClick="{{ rpAsk }}">Post the USEC report</button></div></div>
+<sc-if value="{{ rpConfirm }}" hint-placeholder-val="{{ false }}"><div class="rp-conf" role="alertdialog" aria-label="Post the report" style="margin-bottom: 16px"><div><b>Post the {{ rpMonthLabel }} report?</b><p style="margin: 4px 0 0; color: var(--muted); font-size: 14px">{{ rpConfirmText }}</p></div><div class="u-btns"><button type="button" class="gb" onClick="{{ rpCancel }}">Cancel</button><button type="button" class="pb" style="padding: 0 22px" onClick="{{ rpSend }}">Post it</button></div></div></sc-if>
 <sc-if value="{{ rpHasBusy }}" hint-placeholder-val="{{ false }}"><p class="rp-st" role="status">{{ rpBusy }}</p></sc-if>
 <sc-if value="{{ rpHasErr }}" hint-placeholder-val="{{ false }}"><p class="rp-st" role="alert">{{ rpErr }}</p></sc-if>
 <sc-if value="{{ rpHasLatest }}" hint-placeholder-val="{{ false }}"><div class="rp-st"><b>{{ rpLatestTitle }}</b><span>{{ rpLatestMeta }}</span><a href="{{ rpLatestLink }}" target="_blank" rel="noopener">View online</a><sc-if value="{{ rpLatestHasDoc }}" hint-placeholder-val="{{ false }}"><a href="{{ rpLatestDoc }}" target="_blank" rel="noopener">Google Doc</a></sc-if><sc-if value="{{ rpLatestHasErrors }}" hint-placeholder-val="{{ false }}"><span style="flex: 1 1 100%; color: var(--muted)">{{ rpLatestErrors }}</span></sc-if></div></sc-if>
 <sc-if value="{{ rpLoading }}" hint-placeholder-val="{{ false }}"><p style="color: var(--muted)">Counting up the month…</p></sc-if>
 <sc-if value="{{ rpReady }}" hint-placeholder-val="{{ true }}">
-<div class="mstats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 12px; margin-bottom: 20px"><sc-for list="{{ rpKpis }}" as="k" hint-placeholder-count="6"><div style="padding: 18px 20px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border)"><span style="display: block; color: var(--muted); font-size: 13px">{{ k.label }}</span><b style="display: block; font-size: 24px; margin-top: 4px">{{ k.value }}</b><span style="display: block; color: var(--muted); font-size: 12.5px">{{ k.sub }}</span></div></sc-for></div>
-<div class="rp-grid">
-<section class="ccard" style="margin: 0"><div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px"><h2 class="u-fh" style="margin: 0">{{ rpPvTitle }}</h2><div class="u-btns"><sc-if value="{{ rpPvIsMerc }}" hint-placeholder-val="{{ false }}"><button type="button" class="gb u-sm" onClick="{{ rpShowUsec }}">Show USEC's report</button></sc-if><a class="gb u-sm" href="{{ rpPvUrl }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; text-decoration: none">Open the image</a></div></div>
-<p style="margin: 0 0 12px; color: var(--muted); font-size: 14px">This is what gets sent. Pick anyone on the right to see their own report.</p>
-<img class="rp-pv" src="{{ rpPvUrl }}" alt="{{ rpPvAlt }}" loading="lazy"></section>
-<section class="ccard" style="margin: 0"><h2 class="u-fh" style="margin: 0 0 4px">Every mercenary</h2><p style="margin: 0 0 10px; color: var(--muted); font-size: 14px">{{ rpPeopleNote }}</p>
-<div role="list" style="display: flex; flex-direction: column; gap: 2px"><sc-for list="{{ rpPeople }}" as="p" hint-placeholder-count="8"><div role="listitem"><button type="button" class="rp-row" aria-current="{{ p.cur }}" aria-label="{{ p.aria }}" onClick="{{ p.pick }}"><span style="color: var(--muted); font-weight: 600; text-align: right">{{ p.place }}</span><sc-if value="{{ p.hasAv }}" hint-placeholder-val="{{ true }}"><img src="{{ p.avatar }}" alt=""></sc-if><sc-if value="{{ p.noAv }}" hint-placeholder-val="{{ false }}"><span class="rp-av">{{ p.initial }}</span></sc-if>
-<span style="min-width: 0"><b style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ p.name }}</b><span class="rp-meta">{{ p.meta }}</span></span><span style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="rp-num">{{ p.score }}</span><span class="rp-pill"><span class="rp-dot" style="{{ p.dot }}"></span>{{ p.standing }}</span></span></button></div></sc-for></div></section>
+<div class="rp-kpis"><sc-for list="{{ rpKpis }}" as="k" hint-placeholder-count="6"><div class="rp-kpi"><span>{{ k.label }}</span><b>{{ k.value }}</b><i>{{ k.sub }}</i></div></sc-for></div>
+<div class="rp-main">
+<nav class="rp-list" aria-label="Reports">
+<button type="button" class="rp-row" aria-current="{{ rpUsecCur }}" onClick="{{ rpShowUsec }}"><span class="rp-av" style="border-radius: 10px">U</span><span style="min-width: 0"><b style="display: block">USEC report</b><span class="rp-meta">The whole unit · {{ rpPeopleCount }} mercenaries</span></span><span></span></button>
+<div class="rp-filt" role="group" aria-label="Show" style="margin-top: 8px"><sc-for list="{{ rpFilters }}" as="f" hint-placeholder-count="3"><button type="button" aria-pressed="{{ f.on }}" onClick="{{ f.go }}">{{ f.label }}</button></sc-for></div>
+<sc-for list="{{ rpPeople }}" as="p" hint-placeholder-count="8"><button type="button" class="rp-row" aria-current="{{ p.cur }}" aria-label="{{ p.aria }}" onClick="{{ p.pick }}"><sc-if value="{{ p.hasAv }}" hint-placeholder-val="{{ true }}"><img class="rp-av" src="{{ p.avatar }}" alt=""></sc-if><sc-if value="{{ p.noAv }}" hint-placeholder-val="{{ false }}"><span class="rp-av">{{ p.initial }}</span></sc-if>
+<span style="min-width: 0"><b style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ p.name }}</b><span class="rp-meta">{{ p.meta }}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px"><span class="rp-num">{{ p.score }}</span><span class="rp-tags"><span class="rp-dot" style="{{ p.dot }}" title="{{ p.standing }}"></span><sc-if value="{{ p.hasInf }}" hint-placeholder-val="{{ false }}"><span title="Infractions this month" style="color: #B91C1C">{{ p.infN }}</span></sc-if><sc-if value="{{ p.isSent }}" hint-placeholder-val="{{ false }}"><span title="Statement sent">Sent</span></sc-if></span></span></button></sc-for>
+<sc-if value="{{ rpNoPeople }}" hint-placeholder-val="{{ false }}"><p style="margin: 12px; color: var(--muted); font-size: 14px">Nobody matches.</p></sc-if>
+</nav>
+<div class="rp-panel">
+<sc-if value="{{ rpIsUsec }}" hint-placeholder-val="{{ true }}">
+<div class="rp-head"><div><h2>USEC report</h2><p class="rp-sub">Posted in the report channel when you press Post. Pick a mercenary on the left to see their statement.</p></div><a class="gb" href="{{ rpPvUrl }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; text-decoration: none">Open the image</a></div>
+<img class="rp-pv" src="{{ rpPvUrl }}" alt="The USEC activity report" loading="lazy">
+</sc-if>
+<sc-if value="{{ rpIsMerc }}" hint-placeholder-val="{{ false }}">
+<div class="rp-head"><div><h2>{{ rpSel.name }}</h2><p class="rp-sub">{{ rpSel.sub }}</p></div><div class="u-btns"><a class="gb" href="{{ rpPvUrl }}" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; text-decoration: none">Open the image</a><button type="button" class="pb" style="padding: 0 20px" disabled="{{ rpBusyAttr }}" onClick="{{ rpDm }}">{{ rpDmLabel }}</button></div></div>
+<sc-if value="{{ rpSel.isSent }}" hint-placeholder-val="{{ false }}"><p class="rp-st" style="margin: 0">{{ rpSel.sentText }}</p></sc-if>
+<div class="rp-two">
+<form class="ccard u-form" style="margin: 0; align-content: flex-start" onSubmit="{{ rpSaveNote }}"><h3 class="u-fh" style="font-size: 17px">Note for {{ rpSel.name }}</h3><p style="flex: 1 1 100%; margin: -6px 0 0; color: var(--muted); font-size: 13.5px">Shown on their statement and their Activity page, signed with your name.</p>
+<label class="lb" style="flex: 1 1 100%">Note<textarea class="f" name="note" rows="4" placeholder="Good work on the Docks deployment. Keep your shifts up.">{{ rpSel.note }}</textarea></label><div class="u-btns"><button type="submit" class="pb" style="padding: 0 20px">Save note</button></div></form>
+<form class="ccard u-form" style="margin: 0; align-content: flex-start" onSubmit="{{ rpAddInf }}"><h3 class="u-fh" style="font-size: 17px">Infractions this month</h3>
+<div style="flex: 1 1 100%"><sc-for list="{{ rpSel.infr }}" as="x" hint-placeholder-count="1"><div class="rp-inf"><span style="color: var(--muted)">{{ x.date }}</span><span><b>{{ x.action }}</b> · {{ x.description }}</span><button type="button" class="gb u-sm" aria-label="{{ x.lRemove }}" onClick="{{ x.remove }}">Remove</button></div></sc-for><sc-if value="{{ rpSel.noInf }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted); font-size: 14px">None this month.</p></sc-if></div>
+<label class="lb" style="flex: 1 1 140px">Infraction<select class="f" name="action"><sc-for list="{{ rpInfKinds }}" as="k" hint-placeholder-count="6"><option value="{{ k }}">{{ k }}</option></sc-for></select></label>
+<label class="lb" style="flex: 2 1 220px">Reason<input class="f" name="description" required maxlength="200" placeholder="e.g. Below the activity minimum"></label>
+<div class="u-btns" style="flex: 1 1 100%"><button type="submit" class="gb" style="padding: 0 20px">Add infraction</button></div>
+<p style="flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 13px">Saved as a record (shown on the Database page) and listed on their statement.</p></form>
+</div>
+<img class="rp-pv" src="{{ rpPvUrl }}" alt="{{ rpPvAlt }}" loading="lazy">
+</sc-if>
+</div>
 </div>
 </sc-if>
-<div class="u-grid2" style="margin-top: 20px">
+<details class="rp-set"><summary>Settings and the Google Doc</summary>
+<div class="u-grid2" style="margin-top: 8px">
 <form class="ccard u-form" style="margin: 0" onSubmit="{{ rpSave }}"><h2 class="u-fh">Where it goes and what counts</h2>
 <label class="lb" style="flex: 1 1 100%">USEC report channel<input class="f" name="channel" value="{{ rpCfg.channel }}" placeholder="1386976942036877331"></label>
 <label class="lb" style="flex: 1 1 100%">Also post in (optional, channel IDs or links, comma between)<input class="f" name="extra" value="{{ rpCfg.extra }}" placeholder="e.g. a Civilian Operations inspectors channel"></label>
-<label class="u-check" style="flex: 1 1 100%"><input type="checkbox" name="dm" checked="{{ rpCfg.dmOn }}"> DM every mercenary their own report when I send it</label>
 <label class="u-check" style="flex: 1 1 100%"><input type="checkbox" name="ping" checked="{{ rpCfg.pingOn }}"> Ping @United Security Mercenary in the channel post</label>
 <label class="lb" style="flex: 1 1 140px">Minimum hours on shift<input class="f" name="minHours" type="number" min="0" max="200" step="0.5" value="{{ rpCfg.minHours }}"></label>
 <label class="lb" style="flex: 1 1 140px">Or minimum deployments<input class="f" name="minDeps" type="number" min="0" max="60" value="{{ rpCfg.minDeps }}"></label>
@@ -2346,7 +2383,7 @@ Continue with Discord
 <label class="u-check" style="flex: 1 1 100%"><input type="checkbox" name="remind" checked="{{ rpCfg.remindOn }}"> DM me on the 1st of every month when the report is ready</label>
 <label class="lb" style="flex: 1 1 100%">Reminder time on the 1st (New York time)<select class="f" name="remindHour" value="{{ rpCfg.remindHour }}"><sc-for list="{{ rpHours }}" as="h" hint-placeholder-count="24"><option value="{{ h.v }}">{{ h.label }}</option></sc-for></select></label>
 <label class="lb" style="flex: 1 1 100%">Highlights (one per line, shown in the USEC report)<textarea class="f" name="highlights" rows="4" placeholder="New deployment system launched&#10;USEC reached full strength">{{ rpCfg.highlights }}</textarea></label>
-<label class="lb" style="flex: 1 1 100%">Note from Command (shown on every mercenary's report)<textarea class="f" name="note" rows="2" placeholder="Optional">{{ rpCfg.note }}</textarea></label>
+<label class="lb" style="flex: 1 1 100%">Note for everyone (shown on every mercenary's statement)<textarea class="f" name="note" rows="2" placeholder="Optional">{{ rpCfg.note }}</textarea></label>
 <div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Save</button></div></form>
 <form class="ccard u-form" style="margin: 0; align-content: flex-start" onSubmit="{{ rpSaveDoc }}"><h2 class="u-fh">Google Doc version</h2>
 <p style="flex: 1 1 100%; margin: -6px 0 0; color: var(--muted); font-size: 14px">When you send the report, a Google Doc of it (and a PDF of the Doc) is made in your Google Drive, in a folder called USEC Reports, and linked in the Discord post. Set it up once:</p>
@@ -2357,7 +2394,7 @@ Continue with Discord
 <label class="lb" style="flex: 1 1 100%">Web app link<input class="f" name="gdocUrl" value="{{ rpCfg.gdocUrl }}" placeholder="https://script.google.com/macros/s/…/exec"></label>
 <div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px">Save</button></div>
 <p style="flex: 1 1 100%; margin: 0; color: var(--muted); font-size: 13px">Test reports only make a Doc when you send the real report. Every report also has its own page on the site, with a PDF and the image, linked in the post.</p></form>
-</div>
+</div></details>
 </sc-if>
 <sc-if value="{{ mAnalytics }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px"><div role="group" aria-label="Time range" style="display: inline-flex; gap: 4px; padding: 5px; border-radius: 28px; background: var(--soft)"><sc-for list="{{ anRange }}" as="c" hint-placeholder-count="3"><button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.go }}" style="{{ c.style }}">{{ c.label }}</button></sc-for></div><button type="button" onClick="{{ anRefresh }}" class="gb">Refresh</button></div>
@@ -3947,7 +3984,7 @@ class Component extends DCLogic {
     const onFrontPage = ['front', 'apply', 'priority', 'status', 'client', 'database', 'about'].includes(s.page);
     const RECS = (onFrontPage ? (s.front && Array.isArray(s.front.records) ? s.front.records : null) : s.records) || (s.records || (LIVEF ? [] : REC_SAMPLE));
     const recCan = onFrontPage ? !!(s.front ? s.front.me && s.front.me.canRecords : !LIVEF) : (isAdmin || (s.perms || []).includes('records'));
-    const REC_ACTIONS = ['Reinstatement', 'Promotion', 'Demotion', 'Strike', 'Warning', 'Blacklist', 'Termination', 'Resignation', 'LOA', 'Misc.'];
+    const REC_ACTIONS = ['Reinstatement', 'Promotion', 'Demotion', 'Strike', 'Warning', 'Suspension', 'Probation', 'Blacklist', 'Termination', 'Resignation', 'LOA', 'Misc.'];
     const recPill = (a) => { const k = String(a || '').toLowerCase(); const c = /blacklist|terminat|strike/.test(k) ? 'background: rgba(185,28,28,.12); color: #b91c1c' : /promot/.test(k) ? 'background: rgba(22,163,74,.13); color: #15803d' : /reinstat|selection/.test(k) ? 'background: rgba(37,99,235,.12); color: #1d4ed8' : /demot|warn|loa/.test(k) ? 'background: rgba(234,179,8,.16); color: #a16207' : 'background: var(--soft); color: var(--text2)'; return 'display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; ' + c; };
     const recDate = (v) => { const t = Date.parse(String(v || '') + 'T12:00:00Z'); return isNaN(t) ? String(v || '') : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); };
     const recToday = (() => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); })();
@@ -4911,57 +4948,82 @@ class Component extends DCLogic {
         dmSaveVc: (e) => { e.preventDefault(); const v = e.target.elements.vcUrl.value.trim(); if (!(LIVED && window.USEC_DEPLOYCFG)) { say2('Saved'); return; } window.USEC_DEPLOYCFG({ vcUrl: v }).then(() => say2('Voice channel saved')).catch((err) => say2(err.message)); } });
       return o;
     })();
+    const myRepUI = (() => {
+      if (!(s.page === 'unit' && s.ut === 'activity')) return { mr: {} };
+      const LIVEM = typeof window !== 'undefined' && !!window.USEC_MYREPORT, D = s.myRep;
+      const nowMk = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(0, 7), month = s.myRepMonth || nowMk;
+      if (LIVEM && this._myRepAsked !== month) { this._myRepAsked = month; setTimeout(() => window.USEC_MYREPORT(month).then((j) => this.setState({ myRep: j }, true)).catch(() => this.setState({ myRep: { none: true, months: [] } }, true)), 0); }
+      const fh = (m) => { m = Math.round(m || 0); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : ''); };
+      const ok = D && !D.none, ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+      const notes = ok ? [D.note, D.commandNote].filter(Boolean) : [];
+      return { mr: { month, months: (D && D.months && D.months.length ? D.months : [{ v: month, label: month }]), setMonth: (e) => this.setState({ myRepMonth: e.target.value }),
+        headline: ok ? D.standing.label + ' · ' + fh(D.shiftMin) + ' on shift' : D ? 'No statement' : 'Loading…', sub: ok ? D.deps + ' deployment' + (D.deps === 1 ? '' : 's') + ' · ' + ord(D.place) + ' of ' + D.of + ' on the activity score' + (D.partial ? ' · month in progress' : '') : '',
+        hasInf: ok && (D.infr || []).length > 0, infr: ok ? (D.infr || []).map((x) => ({ date: x.date ? new Date(x.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '', action: x.action, description: x.description })) : [],
+        hasNote: notes.length > 0, note: notes.join('\n\n'), hasNoteBy: ok && !!D.note && !!D.noteBy, noteBy: ok && D.noteBy ? '— ' + D.noteBy : '',
+        hasImg: ok, img: '/api/my-report.png?month=' + month, none: !!D && !ok, noneText: 'You aren\'t on the roster for this month, so there\'s no statement.' } };
+    })();
     const repUI = (() => {
       const LIVER = typeof window !== 'undefined' && !!window.USEC_REPORTS;
       const on = s.page === 'manage' && s.mt === 'reports' && canArea('reports');
       if (!on) return { mReports: false };
       const R = s.rp || null, say3 = (msg) => { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), msg && msg.length > 60 ? 7000 : 2500); };
-      const nowMk = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(0, 7), prevMk = (() => { let [y, m] = nowMk.split('-').map(Number); m--; if (!m) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); })();
-      const nyDay = Number(new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(8, 10));
-      const month = s.rpMonth || (nyDay <= 10 ? prevMk : nowMk);
-      const load = (mk) => { if (!LIVER) return; this._rpAsked = mk; this.setState({ rpLoading: true, rpErr: '' }, true); window.USEC_REPORTS(mk).then((j) => this.setState({ rp: j, rpLoading: false }, true)).catch((e) => this.setState({ rpLoading: false, rpErr: e.message }, true)); };
+      const nyToday = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), nowMk = nyToday.slice(0, 7), prevMk = (() => { let [y, m] = nowMk.split('-').map(Number); m--; if (!m) { m = 12; y--; } return y + '-' + String(m).padStart(2, '0'); })();
+      const month = s.rpMonth || (Number(nyToday.slice(8, 10)) <= 10 ? prevMk : nowMk);
+      const load = (mk) => { if (!LIVER) return; this._rpAsked = mk; this.setState({ rpLoading: true, rpErr: '' }, true); window.USEC_REPORTS(mk).then((j) => this.setState({ rp: j, rpLoading: false, rpV: Date.now() }, true)).catch((e) => this.setState({ rpLoading: false, rpErr: e.message }, true)); };
       if (LIVER && this._rpAsked !== month && !s.rpLoading) setTimeout(() => load(month), 0);
-      const poll = () => { clearTimeout(this._rpPoll); this._rpPoll = setTimeout(() => { if (!(this.state.page === 'manage' && this.state.mt === 'reports')) return; window.USEC_REPORTPOST({ op: 'status' }).then((j) => { const cur = this.state.rp || {}; this.setState({ rp: { ...cur, latest: j.latest, sending: j.sending } }, true); if (j.sending) poll(); }).catch(() => {}); }, 12000); };
-      if (R && R.sending && !this._rpPoll) poll();
       const st = (R && R.stats) || null, T = (st && st.T) || {}, cfg = (R && R.cfg) || {}, people = (st && st.people) || [];
       const fh = (m) => { m = Math.round(m || 0); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : ''); };
       const fm = (n) => { n = Math.round(n || 0); const a = Math.abs(n); return (n < 0 ? '-$' : '$') + (a >= 1e6 ? (a / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : a >= 1e4 ? (a / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : a.toLocaleString('en-US')); };
-      const who = s.rpWho || 'usec', pick = people.find((p) => p.uid === who);
-      const pvUrl = '/api/reports/preview?month=' + month + '&who=' + (pick ? pick.uid : 'usec') + '&v=' + (s.rpV || 0);
+      const when = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+      const who = s.rpWho || 'usec', sel = people.find((p) => p.uid === who);
+      const pvUrl = '/api/reports/preview?month=' + month + '&who=' + (sel ? sel.uid : 'usec') + '&v=' + (s.rpV || 0);
       const busy = s.rpBusy || '';
-      const send = (to) => { if (!LIVER) { say3('Sent'); return; } this.setState({ rpBusy: to === 'all' ? 'Making the report and sending it… this takes about a minute.' : 'Making the report…', rpConfirm: false, rpErr: '' }, true);
-        window.USEC_REPORTPOST({ op: 'send', to, month }).then((j) => { const run = j.run || {}; this.setState({ rpBusy: '', rp: { ...(this.state.rp || {}), latest: run, sending: !!(run.queue && run.queue.length) } }, true);
-          say3(run.errors && run.errors.length ? 'Sent, with problems: ' + run.errors[0] : to === 'me' ? 'Sent to your DMs' : to === 'all' ? 'Report sent. DMs are going out now.' : 'Test posted in the channel'); if (run.queue && run.queue.length) poll(); })
+      const post = (body, okMsg, after) => { if (!LIVER) { say3(okMsg); return; } window.USEC_REPORTPOST({ ...body, month }).then((j) => { if (after) after(j); say3(okMsg); load(month); }).catch((err) => say3(err.message)); };
+      const send = (to) => { if (!LIVER) { say3('Sent'); return; } this.setState({ rpBusy: 'Making the report…', rpConfirm: false, rpErr: '' }, true);
+        window.USEC_REPORTPOST({ op: 'send', to, month }).then((j) => { const run = j.run || {}; this.setState({ rpBusy: '', rp: { ...(this.state.rp || {}), latest: run } }, true);
+          say3(run.errors && run.errors.length ? 'Sent, with problems: ' + run.errors[0] : to === 'me' ? 'Sent to your DMs' : to === 'all' ? 'The USEC report is posted.' : 'Test posted in the channel'); })
           .catch((e) => this.setState({ rpBusy: '', rpErr: e.message }, true)); };
-      const L = R && R.latest, ST = { active: '#22C55E', low: '#F59E0B', inactive: '#EF4444', leave: '#3B82F6' };
-      const latestMeta = L ? [L.to === 'all' ? 'Sent to ' + (L.posted || []).length + ' channel' + ((L.posted || []).length === 1 ? '' : 's') : L.to === 'me' ? 'Test sent to ' + (L.by || 'you') : 'Test posted in the channel', L.to === 'all' && L.dmTotal ? L.dmDone + ' of ' + L.dmTotal + ' DMs sent' + (L.queue && L.queue.length ? ' (still sending)' : '') : '', new Date(L.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })].filter(Boolean).join(' · ') : '';
-      const ml = ((R && R.months) || []).find((m) => m.v === month);
+      const L = R && R.latest, ST = { active: '#15803D', low: '#B45309', inactive: '#B91C1C', leave: '#1D4ED8' };
+      const latestMeta = L ? [L.to === 'all' ? 'Posted in ' + (L.posted || []).length + ' channel' + ((L.posted || []).length === 1 ? '' : 's') : L.to === 'me' ? 'Test sent to ' + (L.by || 'you') : 'Test posted in the channel', when(L.at)].join(' · ') : '';
+      const ml = ((R && R.months) || []).find((m) => m.v === month), sentN = people.filter((p) => p.sent).length;
+      const filt = s.rpFilt || 'all', shown = people.filter((p) => filt === 'all' || (filt === 'unsent' ? !p.sent : p.standing.key === 'low' || p.standing.key === 'inactive'));
+      const selInfr = sel ? (sel.infr || []) : [];
       return { mReports: true, rpLoading: !!s.rpLoading && !st, rpReady: !!st, rpBusy: busy, rpHasBusy: !!busy, rpBusyAttr: busy ? true : undefined, rpErr: s.rpErr || '', rpHasErr: !!s.rpErr,
         rpMonths: (R && R.months) || [{ v: month, label: month }], rpMonth: month, rpMonthLabel: ml ? ml.label : month,
-        rpSetMonth: (e) => this.setState({ rpMonth: e.target.value, rpWho: 'usec' }),
+        rpSetMonth: (e) => this.setState({ rpMonth: e.target.value }),
         rpTestMe: () => send('me'), rpTestCh: () => send('test-channel'), rpAsk: () => this.setState({ rpConfirm: true }), rpCancel: () => this.setState({ rpConfirm: false }), rpSend: () => send('all'), rpConfirm: !!s.rpConfirm,
-        rpConfirmText: 'The USEC report goes to channel ' + (cfg.channel || 'not set') + (cfg.extra ? ' and ' + cfg.extra : '') + (cfg.dm ? ', and ' + people.length + ' mercenaries get their own report in their DMs.' : '. No DMs (turned off below).') + (st && st.partial ? ' This month isn\'t over yet, so it shows the month so far.' : ''),
+        rpConfirmText: 'It goes to channel ' + (cfg.channel || 'not set') + (cfg.extra ? ' and ' + cfg.extra : '') + ' with the PDF and a link. Mercenaries\' statements are sent one by one from the list.' + (st && st.partial ? ' This month isn\'t over yet, so it shows the month so far.' : ''),
         rpHasLatest: !!L, rpLatestTitle: L ? (L.partial ? 'Last send (month so far)' : 'Last send') : '', rpLatestMeta: latestMeta, rpLatestLink: L ? '/r/' + L.id : '#', rpLatestHasDoc: !!(L && L.doc), rpLatestDoc: L ? L.doc : '#',
         rpLatestHasErrors: !!(L && ((L.errors || []).length || L.docError)), rpLatestErrors: L ? [...(L.errors || []).slice(0, 4), L.docError ? 'Google Doc: ' + L.docError : ''].filter(Boolean).join(' · ') : '',
-        rpKpis: st ? [['Time on shift', fh(T.shiftMin), T.shifts + ' shifts'], ['Deployments', String(T.deps), fh(T.depMin) + ' deployed'], ['Money made (net)', fm(T.mIn - T.mOut), fm(T.mIn) + ' in · ' + fm(T.mOut) + ' out'], ['Civ-ops logs', String(T.cLogs), T.arrests + ' arrests · ' + T.attacks + ' attacks · ' + T.deals + ' deals'], ['Active members', T.active + ' of ' + people.length, T.low + ' low · ' + T.inactive + ' inactive'], ['Site', (T.views || 0).toLocaleString('en-US') + ' views', (T.visits || 0) + ' visits · ' + T.changes + ' changes']].map(([label, value, sub]) => ({ label, value, sub })) : [],
-        rpPvTitle: pick ? pick.name + '\'s report' : 'USEC\'s report', rpPvIsMerc: !!pick, rpPvUrl: pvUrl, rpPvAlt: pick ? pick.name + '\'s activity report' : 'The USEC activity report', rpShowUsec: () => this.setState({ rpWho: 'usec' }),
-        rpPeopleNote: people.length ? people.length + ' mercenaries, by activity score. Advisors aren\'t counted.' : 'Nobody on the roster yet.',
-        rpPeople: people.map((p) => ({ place: String(p.place), name: p.name, avatar: p.avatar, hasAv: !!p.avatar, noAv: !p.avatar, initial: (p.name[0] || '?').toUpperCase(), score: String(p.score), standing: p.standing.label, dot: 'background: ' + (ST[p.standing.key] || '#71717A'),
-          meta: p.rank + ' · ' + fh(p.shiftMin) + ' on shift · ' + p.deps + ' deploy' + (p.deps === 1 ? '' : 's') + ' · ' + (p.tLogs + p.cLogs) + ' logs', cur: who === p.uid ? 'true' : 'false', aria: p.name + ', ' + p.standing.label + ', score ' + p.score + '. Show their report',
-          pick: () => this.setState({ rpWho: p.uid }) })),
-        rpCfg: { channel: cfg.channel || '', extra: cfg.extra || '', dmOn: cfg.dm ? true : undefined, pingOn: cfg.ping ? true : undefined, minHours: String(cfg.minHours ?? 3), minDeps: String(cfg.minDeps ?? 1), inactiveOn: cfg.showInactive ? true : undefined, remindOn: cfg.remind ? true : undefined, remindHour: String(cfg.remindHour ?? 10), highlights: cfg.highlights || '', note: cfg.note || '', gdocKey: cfg.gdocKey || '', gdocUrl: cfg.gdocUrl || '' },
+        rpKpis: st ? [['Time on shift', fh(T.shiftMin), T.shifts + ' shifts'], ['Deployments', String(T.deps), fh(T.depMin) + ' deployed'], ['Net income', fm(T.mIn - T.mOut), fm(T.mIn) + ' in, ' + fm(T.mOut) + ' out'], ['Civ-ops logs', String(T.cLogs), T.arrests + ' / ' + T.attacks + ' / ' + T.deals + ' arrests, attacks, deals'], ['Met the minimum', T.active + ' of ' + people.length, (T.low + T.inactive) + ' below'], ['Statements sent', sentN + ' of ' + people.length, sentN === people.length ? 'Everyone has theirs' : (people.length - sentN) + ' to go']].map(([label, value, sub]) => ({ label, value, sub })) : [],
+        rpUsecCur: sel ? 'false' : 'true', rpIsUsec: !sel, rpIsMerc: !!sel, rpShowUsec: () => this.setState({ rpWho: 'usec' }), rpPeopleCount: String(people.length), rpPvUrl: pvUrl, rpPvAlt: sel ? sel.name + '\'s statement' : '',
+        rpFilters: [['all', 'All'], ['unsent', 'Not sent'], ['below', 'Below min.']].map(([k, label]) => ({ label, on: filt === k ? 'true' : 'false', go: () => this.setState({ rpFilt: k }) })),
+        rpNoPeople: !shown.length,
+        rpPeople: shown.map((p) => ({ name: p.name, avatar: p.avatar, hasAv: !!p.avatar, noAv: !p.avatar, initial: (p.name[0] || '?').toUpperCase(), score: String(p.score), standing: p.standing.label, dot: 'background: ' + (ST[p.standing.key] || '#71717A'),
+          meta: p.rank + ' · ' + fh(p.shiftMin) + ' · ' + p.deps + ' deploy' + (p.deps === 1 ? '' : 's'), cur: who === p.uid ? 'true' : 'false', aria: p.name + ', ' + p.standing.label + ', score ' + p.score + (p.sent ? ', statement sent' : '') + '. Open their statement',
+          hasInf: (p.infr || []).length > 0, infN: (p.infr || []).length + ' infr.', isSent: !!p.sent, pick: () => this.setState({ rpWho: p.uid }) })),
+        rpSel: sel ? { name: sel.name, sub: sel.rank + ' · ' + sel.standing.label + ' · score ' + sel.score + ' (' + sel.place + ' of ' + people.length + ')', note: sel.note || '', isSent: !!sel.sent, sentText: sel.sent ? 'Statement sent ' + when(sel.sent.at) + (sel.sent.by ? ' by ' + sel.sent.by : '') + '. Sending again sends the latest version.' : '',
+          infr: selInfr.map((x) => ({ date: x.date ? new Date(x.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '', action: x.action, description: x.description, lRemove: 'Remove the ' + x.action + ' from ' + sel.name,
+            remove: () => { if (!window.confirm('Remove this ' + x.action + ' from ' + sel.name + '? It also comes off the Database page.')) return; post({ op: 'infraction-remove', id: x.id }, 'Infraction removed'); } })), noInf: !selInfr.length } : { infr: [], noInf: true },
+        rpDmLabel: sel && sel.sent ? 'Send again' : 'Send to ' + (sel ? sel.name : ''),
+        rpDm: () => { if (!sel) return; if (!LIVER) { say3('Sent'); return; } this.setState({ rpBusy: 'Sending ' + sel.name + ' their statement…' }, true); window.USEC_REPORTPOST({ op: 'dm', month, uid: sel.uid, name: sel.name }).then(() => { this.setState({ rpBusy: '' }, true); say3('Sent to ' + sel.name); load(month); }).catch((err) => { this.setState({ rpBusy: '' }, true); say3(err.message); }); },
+        rpSaveNote: (e) => { e.preventDefault(); if (!sel) return; post({ op: 'note', uid: sel.uid, name: sel.name, note: e.target.elements.note.value }, e.target.elements.note.value.trim() ? 'Note saved' : 'Note removed'); },
+        rpInfKinds: ['Warning', 'Strike', 'Suspension', 'Probation', 'Demotion', 'Termination'],
+        rpAddInf: (e) => { e.preventDefault(); if (!sel) return; const f = e.target.elements, action = f.action.value, description = f.description.value.trim(); if (!description) return;
+          post({ op: 'infraction', uid: sel.uid, name: sel.name, action, description }, action + ' added for ' + sel.name, () => { f.description.value = ''; }); },
+        rpCfg: { channel: cfg.channel || '', extra: cfg.extra || '', pingOn: cfg.ping ? true : undefined, minHours: String(cfg.minHours ?? 3), minDeps: String(cfg.minDeps ?? 1), inactiveOn: cfg.showInactive ? true : undefined, remindOn: cfg.remind ? true : undefined, remindHour: String(cfg.remindHour ?? 10), highlights: cfg.highlights || '', note: cfg.note || '', gdocKey: cfg.gdocKey || '', gdocUrl: cfg.gdocUrl || '' },
         rpHours: Array.from({ length: 24 }, (_, h) => ({ v: String(h), label: (h % 12 || 12) + ':00 ' + (h < 12 ? 'AM' : 'PM') })),
         rpScript: String((R && R.script) || '').replace('PASTE_THE_KEY_FROM_MANAGE_REPORTS', cfg.gdocKey || 'PASTE_THE_KEY_FROM_MANAGE_REPORTS'),
-        rpSave: (e) => { e.preventDefault(); const f = e.target.elements; const c = { channel: f.channel.value, extra: f.extra.value, dm: f.dm.checked, ping: f.ping.checked, minHours: f.minHours.value, minDeps: f.minDeps.value, showInactive: f.showInactive.checked, remind: f.remind.checked, remindHour: f.remindHour.value, highlights: f.highlights.value, note: f.note.value };
-          if (!LIVER) { say3('Saved'); return; } window.USEC_REPORTPOST({ op: 'cfg', cfg: c }).then((j) => { this.setState({ rp: { ...(this.state.rp || {}), cfg: j.cfg }, rpV: Date.now() }, true); load(month); say3('Saved. The preview shows the new settings.'); }).catch((err) => say3(err.message)); },
-        rpSaveDoc: (e) => { e.preventDefault(); const u = e.target.elements.gdocUrl.value.trim(); if (!LIVER) { say3('Saved'); return; } window.USEC_REPORTPOST({ op: 'cfg', cfg: { gdocUrl: u } }).then((j) => { this.setState({ rp: { ...(this.state.rp || {}), cfg: j.cfg } }, true); say3(u ? 'Saved. The next report you send makes a Google Doc.' : 'Saved. No Google Doc.'); }).catch((err) => say3(err.message)); },
-        rpNewKey: () => { if (!LIVER) return; window.USEC_REPORTPOST({ op: 'newkey' }).then((j) => { this.setState({ rp: { ...(this.state.rp || {}), cfg: j.cfg } }, true); say3('New key made. Put it in the script\'s KEY line again.'); }).catch((err) => say3(err.message)); },
+        rpSave: (e) => { e.preventDefault(); const f = e.target.elements; const c = { channel: f.channel.value, extra: f.extra.value, ping: f.ping.checked, minHours: f.minHours.value, minDeps: f.minDeps.value, showInactive: f.showInactive.checked, remind: f.remind.checked, remindHour: f.remindHour.value, highlights: f.highlights.value, note: f.note.value };
+          post({ op: 'cfg', cfg: c }, 'Saved. The previews show the new settings.'); },
+        rpSaveDoc: (e) => { e.preventDefault(); const u = e.target.elements.gdocUrl.value.trim(); post({ op: 'cfg', cfg: { gdocUrl: u } }, u ? 'Saved. The next report you post makes a Google Doc.' : 'Saved. No Google Doc.'); },
+        rpNewKey: () => post({ op: 'newkey' }, 'New key made. Put it in the script\'s KEY line again.'),
         rpCopyKey: () => { try { navigator.clipboard.writeText(cfg.gdocKey || ''); say3('Key copied'); } catch (e) {} },
         rpCopyScript: () => { try { navigator.clipboard.writeText(String((R && R.script) || '').replace('PASTE_THE_KEY_FROM_MANAGE_REPORTS', cfg.gdocKey || '')); say3('Script copied, with your key in it'); } catch (e) {} } };
     })();
     const shieldOn = s.shield !== false;
     return {
-      ...repUI, ...depUI, ...unitUI, ...dashUI, ...invListUI, ...guestsUI, ...cpUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
+      ...repUI, ...myRepUI, ...depUI, ...unitUI, ...dashUI, ...invListUI, ...guestsUI, ...cpUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',

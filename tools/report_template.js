@@ -9,6 +9,9 @@
 const REPORT_ASSETS = /*REPORT_ASSETS*/null;
 const REPORT_CHANNEL = "1386976942036877331";
 const NY = "America/New_York";
+const INFRACTIONS = ["Warning", "Strike", "Suspension", "Probation", "Demotion", "Termination"];
+const repModGet = async (env, mk) => { try { return JSON.parse((await env.USEC.get("reportMod:" + mk)) || "{}") || {}; } catch (e) { return {}; } };
+const repModPut = (env, mk, m) => env.USEC.put("reportMod:" + mk, JSON.stringify(m));
 const REPORT_DEFAULTS = { channel: REPORT_CHANNEL, extra: "", dm: true, minHours: 3, minDeps: 1, showInactive: true, highlights: "", remind: true, remindHour: 10, gdocUrl: "", gdocKey: "", ping: false, note: "" };
 
 // ---------- time: months run by New York time ----------
@@ -121,7 +124,8 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys) {
   for (const r of prio) { if (inR(r.at)) T.prioReq++; if (CLOSED.includes(r.status) && inR(r.updated || r.at)) T.prioDone++; }
   T.prioMembers = clients.filter((c) => c.status !== "ended").length; T.prioPaid = clients.filter((c) => (c.months || []).includes(mk)).length;
   T.openContracts = (contracts || SEED.contracts || []).length;
-  for (const r of records) { const t = Date.parse((r.date || "") + "T12:00:00Z"); if (t >= from && t < to) { T.records++; const k = r.action || "Other"; T.recordKinds[k] = (T.recordKinds[k] || 0) + 1; } }
+  for (const r of records) { const t = Date.parse((r.date || "") + "T12:00:00Z"); if (t >= from && t < to) { T.records++; const k = r.action || "Other"; T.recordKinds[k] = (T.recordKinds[k] || 0) + 1;
+    if (INFRACTIONS.includes(r.action)) { const p = byName(r.member); if (p) (p.infr = p.infr || []).push({ id: r.id, date: r.date, action: r.action, description: r.description || "", by: r.issuedBy || r.by || "" }); } } }
   // the website: changes made by staff (the audit log), announcements, leave
   const CAT = { people: "People", operations: "Operations", finance: "Finance", content: "Content", settings: "Settings", signin: "Sign-ins", intel: "Intel", members: "People", applications: "People", other: "Other" };
   for (const a of audits) if (inR(a.at)) { T.changes++; const k = CAT[a.cat] || "Other"; T.changeKinds[k] = (T.changeKinds[k] || 0) + 1; const p = a.by && byUid.get(String(a.by.id)); if (p) p.changes++; }
@@ -167,6 +171,7 @@ async function reportBuild(env, mk, sql, deploys) {
   cur.T.active = n("active"); cur.T.low = n("low"); cur.T.inactive = n("inactive"); cur.T.leaveN = n("leave");
   cur.prevT = prev.T; cur.prevActive = prev.people.filter((p) => reportStanding(p, cfg, false).key === "active").length;
   cur.balance = await bankBalance(env).catch(() => 0);
+  const mod = await repModGet(env, mk); cur.people.forEach((p) => { const m = mod[p.uid] || {}; p.note = m.note || ""; p.noteBy = m.noteBy || ""; p.sent = m.sent || null; p.infr = p.infr || []; });
   cur.cfg = cfg;
   return cur;
 }
@@ -384,7 +389,15 @@ function drawMerc(g, R, p, avatar, link) {
   y = pair(g, y, ["Time and deployments", [["Shifts", fmtN(p.shifts)], ["Average shift", p.shifts ? fmtH(p.shiftMin / p.shifts) : "—"], ["Deployments joined", fmtN(p.deps)], ["Time deployed", fmtH(p.depMin)], ["Deployments led", fmtN(p.led)], ["Deployments supervised", fmtN(p.supd)], ["Approved leave", plural(p.leaveDays, "day")]]],
     ["Logs and record", [["Bank entries logged", fmtN(p.tLogs)], ["Named on other entries", fmtN(p.tAssoc)], ["Civ-ops logs", fmtN(p.cLogs)], ["Requests sent", fmtN(p.requests)], ["Promotion", p.promoted || "None"], ["Days on the site", fmtN(p.siteDays)]]]);
   y = bars(g, y, p.perDay.slice(0, R.days), "Your time on shift by day", R.monthDays, R.mk, 120);
-  if (cfg.note) { g.text("Note from Command", 40, y + 16, "s15", C.ink); g.rect(40, y + 28, g.w - 80, 1, C.ink); y = g.para(cfg.note, 40, y + 58, "r15", C.ink, g.w - 80, 23) + 24; }
+  if (p.infr && p.infr.length) {
+    g.text("Infractions this month", 40, y + 16, "s15", C.ink); g.rect(40, y + 28, g.w - 80, 1, C.ink); y += 28;
+    for (const x of p.infr) { const d = x.date ? MON[Number(x.date.slice(5, 7)) - 1] + " " + Number(x.date.slice(8, 10)) : "";
+      g.text(d, 40, y + 23, "r15", C.sub); g.text(x.action, 120, y + 23, "s15", C.inactive); const ny = g.para(x.description, 260, y + 23, "r15", C.ink, g.w - 300, 22); y = Math.max(y + 34, ny - 10); g.rect(40, y, g.w - 80, 1, C.rule); }
+    y += 40;
+  }
+  const notes = [p.note, cfg.note].filter(Boolean);
+  if (notes.length) { g.text("Note from Command", 40, y + 16, "s15", C.ink); if (p.note && p.noteBy) g.text(p.noteBy, g.w - 40, y + 16, "r13", C.sub, { align: "right" }); g.rect(40, y + 28, g.w - 80, 1, C.ink); y += 58;
+    for (const n of notes) y = g.para(n, 40, y, "r15", C.ink, g.w - 80, 23) + 12; y += 12; }
   return docFooter(g, y, R, link);
 }
 async function renderPic(draw) { // lays out once to find the height, then draws for real
@@ -419,13 +432,13 @@ function usecPayload(R, f, cfg, doc, test) {
   return { flags: 1 << 15, allowed_mentions: cfg.ping ? { parse: [], roles: [MERCENARY_ROLE] } : { parse: [] }, components: [{ type: 17, accent_color: 0xD9A441, components: [
     TXT("### " + (test ? "[Test] " : "") + "Activity report, " + mkName(R.mk) + (R.partial ? " (month in progress)" : "") + "\n" + usecSummary(R) + (cfg.ping && !test ? "\n<@&" + MERCENARY_ROLE + ">" : "")),
     { type: 12, items: [{ media: { url: "attachment://usec-report.png" } }] }, { type: 13, file: { url: "attachment://usec-report.pdf" } },
-    TXT("-# Report " + reportNo(R.mk) + ". Each mercenary has their own statement in their DMs. Questions go to Command."), { type: 1, components: btns }] }] };
+    TXT("-# Report " + reportNo(R.mk) + ". Each mercenary can see their own statement on the Activity page. Questions go to Command."), { type: 1, components: btns }] }] };
 }
 function mercPayload(R, p, f, test) {
   return { flags: 1 << 15, allowed_mentions: { parse: [] }, components: [{ type: 17, accent_color: { active: 0x4ADE80, low: 0xFBBF24, inactive: 0xF87171, leave: 0x60A5FA }[p.standing.key], components: [
     TXT("### " + (test ? "[Test] " : "") + "Your activity statement, " + mkName(R.mk) + (R.partial ? " (month in progress)" : "") + "\nStanding: **" + p.standing.label + "**. " + fmtH(p.shiftMin) + " on shift, " + plural(p.deps, "deployment") + ", " + ord(p.place) + " of " + R.people.length + " on the activity score."),
     { type: 12, items: [{ media: { url: "attachment://my-report.png" } }] },
-    TXT("-# If you'll be away, request leave on the site beforehand."), { type: 1, components: [{ type: 2, style: 5, label: "Full USEC report", url: SITE_URL + "/r/" + f.id }, { type: 2, style: 5, label: "Ask for leave", url: SITE_URL + "/unit" }] }] }] };
+    TXT("-# If you'll be away, request leave on the site beforehand."), { type: 1, components: [{ type: 2, style: 5, label: "Full USEC report", url: SITE_URL + "/r/" + f.id }, { type: 2, style: 5, label: "Open on the site", url: SITE_URL + "/activity" }] }] }] };
 }
 async function googleDoc(env, cfg, R, f) { // the Apps Script on the admin's Google account makes a Doc (and a PDF of it) and gives back links
   if (!cfg.gdocUrl) return null;
@@ -452,7 +465,7 @@ async function reportJob(env, sql, deploys, b) {
   }
   if (b.op === "stats") {
     const R = await reportBuild(env, mk, sql, deploys);
-    return Response.json({ month: mk, label: mkName(mk), partial: R.partial, T: R.T, people: R.people.map((p) => ({ uid: p.uid, name: p.name, rank: p.rank, avatar: p.avatar, score: p.score, place: p.place, standing: p.standing, shiftMin: p.shiftMin, shifts: p.shifts, deps: p.deps, depMin: p.depMin, led: p.led, supd: p.supd, tLogs: p.tLogs, tAssoc: p.tAssoc, cLogs: p.cLogs, siteDays: p.siteDays, visits: p.visits, leaveDays: p.leaveDays, prevScore: p.prev.score })) });
+    return Response.json({ month: mk, label: mkName(mk), partial: R.partial, T: R.T, people: R.people.map((p) => ({ uid: p.uid, name: p.name, rank: p.rank, avatar: p.avatar, score: p.score, place: p.place, standing: p.standing, shiftMin: p.shiftMin, shifts: p.shifts, deps: p.deps, depMin: p.depMin, led: p.led, supd: p.supd, tLogs: p.tLogs, tAssoc: p.tAssoc, cLogs: p.cLogs, siteDays: p.siteDays, visits: p.visits, leaveDays: p.leaveDays, prevScore: p.prev.score, note: p.note, infr: p.infr, sent: p.sent })) });
   }
   if (b.op === "send") { // b.to: "me" (a test DM to whoever pressed it), "test-channel", or "all" (the real thing)
     const R = await reportBuild(env, mk, sql, deploys), cfg = R.cfg, test = b.to !== "all"; R.signer = signer;
@@ -474,12 +487,29 @@ async function reportJob(env, sql, deploys, b) {
       const chans = [cfg.channel, ...(b.to === "all" ? String(cfg.extra || "").split(/[\s,]+/) : [])].filter(isId);
       if (!chans.length) return Response.json({ error: "Set the channel first." }, { status: 400 });
       for (const ch of [...new Set(chans)]) { const r = await sendFiles(env, ch, usecPayload(R, f, test ? { ...cfg, ping: false } : cfg, run.doc, test), files); if (r.ok) run.posted.push(ch); else run.errors.push("Channel " + ch + ": " + r.error); }
-      if (b.to === "all" && cfg.dm) { run.queue = R.people.map((p) => p.uid); run.dmTotal = run.queue.length; }
+      // DMs are sent one by one from Manage → Monthly reports
     }
     await env.USEC.put("reportRun:" + f.id, JSON.stringify(run), { expirationTtl: 400 * 86400 });
     const hist = JSON.parse((await env.USEC.get("reportRuns")) || "[]"); hist.unshift({ id: f.id, mk, to: b.to, by: run.by, at: run.at, partial: R.partial }); await env.USEC.put("reportRuns", JSON.stringify(hist.slice(0, 40)));
     if (run.queue.length) { await env.USEC.put("reportQueue", f.id); await reportStep(env, sql, deploys, f.id, R); }
     return Response.json({ ok: true, run: JSON.parse((await env.USEC.get("reportRun:" + f.id)) || "null") || run });
+  }
+  if (b.op === "dm") { // send one mercenary their statement
+    const R = await reportBuild(env, mk, sql, deploys); R.signer = signer;
+    const p = R.people.find((x) => x.uid === String(b.uid)); if (!p) return Response.json({ error: "They aren't on the roster." }, { status: 404 });
+    const runs = JSON.parse((await env.USEC.get("reportRuns")) || "[]"), last = runs.find((x) => x.mk === mk && x.to === "all"), f = { id: last ? last.id : "" };
+    const av = await fetchAvatar(p.avatar), g = await renderPic((x) => drawMerc(x, R, p, av, f.id ? "usec-orp.com/r/" + f.id : "usec-orp.com"));
+    const ch = await dmChannel(env, p.uid); if (!ch) return Response.json({ error: p.name + " has DMs from the server turned off." }, { status: 400 });
+    const r = await sendFiles(env, ch, mercPayload(R, p, f, false), [["my-report.png", await picPng(g), "image/png"]]);
+    if (r.error) return Response.json({ error: r.error }, { status: 502 });
+    const mod = await repModGet(env, mk); mod[p.uid] = { ...(mod[p.uid] || {}), sent: { at: new Date().toISOString(), by: b.by || "" } }; await repModPut(env, mk, mod);
+    return Response.json({ ok: true, sent: mod[p.uid].sent });
+  }
+  if (b.op === "mine" || b.op === "mine-info") { // a mercenary's own statement, for their Activity page
+    const R = await reportBuild(env, mk, sql, deploys); const p = R.people.find((x) => x.uid === String(b.uid));
+    if (!p) return b.op === "mine" ? new Response("Not found", { status: 404 }) : Response.json({ none: true });
+    if (b.op === "mine-info") return Response.json({ month: mk, label: mkName(mk), partial: R.partial, standing: p.standing, score: p.score, place: p.place, of: R.people.length, shiftMin: p.shiftMin, deps: p.deps, note: p.note, noteBy: p.noteBy, commandNote: R.cfg.note || "", infr: p.infr });
+    const g = await renderPic((x) => drawMerc(x, R, p, null, "usec-orp.com")); return new Response(await picPng(g), { headers: { "Content-Type": "image/png" } });
   }
   if (b.op === "step") { const id = await env.USEC.get("reportQueue"); if (!id) return Response.json({ idle: true }); await reportStep(env, sql, deploys, id); return Response.json({ ok: true }); }
   return Response.json({ error: "Unknown" }, { status: 400 });
@@ -507,7 +537,7 @@ async function reportReminder(env) {
   const last = mkShift(mkOf(Date.now()), -1), key = "reportRemind:" + last; if (await env.USEC.get(key)) return;
   await env.USEC.put(key, new Date().toISOString(), { expirationTtl: 90 * 86400 });
   for (const uid of ADMIN_USER_IDS) await dmDeploy(env, uid, { flags: 1 << 15, allowed_mentions: { parse: [] }, components: [{ type: 17, accent_color: 0xD9A441, components: [
-    TXT("**" + mkName(last) + " activity report**\n" + mkName(last).split(" ")[0] + " has ended. The report is ready to check and send from Manage → Monthly reports. It goes to <#" + (cfg.channel || REPORT_CHANNEL) + ">" + (cfg.dm ? ", with each mercenary's statement sent by DM." : ".")),
+    TXT("**" + mkName(last) + " activity report**\n" + mkName(last).split(" ")[0] + " has ended. The report is ready to check from Manage → Monthly reports: post it to <#" + (cfg.channel || REPORT_CHANNEL) + ">, add notes or infractions, and send each mercenary their statement."),
     { type: 1, components: [{ type: 2, style: 5, label: "Open Monthly reports", url: SITE_URL + "/manage/reports" }] }] }] }).catch(() => {});
 }
 // /r/<id>: the report as a page anyone with the link can open (for Civilian Operations inspectors, too)

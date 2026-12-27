@@ -206,6 +206,7 @@ window.USEC_DEPLOY = (body) => postJSON('/api/deploy', body, "Couldn't do that")
 window.USEC_EVUP = (dep, file) => fetch('/api/deploy-ev?dep=' + encodeURIComponent(dep) + '&name=' + encodeURIComponent(file.name || 'file'), { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file })
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || (r.status === 413 ? 'That file is too big (24 MB at most).' : "Couldn't upload it")); return j.file; }));
 window.USEC_REPORTS = (month) => fetch('/api/reports?month=' + encodeURIComponent(month || '')).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load the report"); return j; }));
+window.USEC_MYREPORT = (month) => fetch('/api/my-report?month=' + encodeURIComponent(month || '')).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load your statement"); return j; }));
 window.USEC_REPORTPOST = (body) => postJSON('/api/reports', body, "That didn't work");
 window.USEC_DEPLOYCFG = (body) => postJSON('/api/manage/deploycfg', body, "Couldn't save that").then((j) => { if (j.deploy) comp.setState({ deploy: j.deploy }, true); return j; });
 // Live deployments: every 4 seconds on the control panel (the shared map), every 30 seconds elsewhere for the banner

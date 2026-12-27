@@ -325,6 +325,13 @@ export default {
         if (url.searchParams.get("dl")) h["Content-Disposition"] = 'attachment; filename="' + (f.name || id).replace(/[^\w.\- ]/g, "_") + '"';
         return new Response(bin, { headers: h });
       }
+      if (path === "/api/my-report" || path === "/api/my-report.png") { // a mercenary's own monthly statement, on their Activity page
+        if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
+        const mk = /^\d{4}-\d{2}$/.test(url.searchParams.get("month") || "") ? url.searchParams.get("month") : mkOf(Date.now());
+        if (path.endsWith(".png")) return reportCall(env, { op: "mine", month: mk, uid: user.id }).then((r) => new Response(r.body, { status: r.status, headers: { "Content-Type": "image/png", "Cache-Control": "private, max-age=60" } }));
+        const info = await (await reportCall(env, { op: "mine-info", month: mk, uid: user.id })).json().catch(() => ({ none: true }));
+        const now = mkOf(Date.now()); return Response.json({ ...info, months: [0, 1, 2, 3].map((n) => { const k = mkShift(now, -n); return { v: k, label: mkName(k) + (n === 0 ? " (so far)" : "") }; }) });
+      }
       if (path === "/api/reports" || path === "/api/reports/preview") { // Manage → Reports
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
         if (!user.admin && !(await permsFor(env, user)).includes("reports")) return Response.json({ error: "You don't have permission to see reports." }, { status: 403 });
@@ -348,6 +355,29 @@ export default {
           if (r.ok && to !== "me") await audit(env, user, to === "all" ? "Sent the monthly report" : "Sent a test report to the channel", mkName(b.month || mkOf(Date.now())), "people");
           return Response.json(j, { status: r.status });
         }
+        const mkOk = /^\d{4}-\d{2}$/.test(b.month || "") ? b.month : mkOf(Date.now());
+        if (b.op === "note") { // a note for one mercenary, shown on their statement
+          const mod = await repModGet(env, mkOk), uid = String(b.uid || ""); if (!isId(uid)) return Response.json({ error: "Pick a mercenary." }, { status: 400 });
+          const note = String(b.note || "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").replace(/\r/g, "").trim().slice(0, 800);
+          mod[uid] = { ...(mod[uid] || {}), note, noteBy: note ? (user.name || "") + (user.rank ? ", " + user.rank : "") : "", noteAt: new Date().toISOString() }; await repModPut(env, mkOk, mod);
+          await audit(env, user, note ? "Wrote a report note" : "Removed a report note", mkName(mkOk) + " · " + (b.name || uid), "people"); return Response.json({ ok: true });
+        }
+        if (b.op === "infraction") { // adds a record (shown on the Database page and on their statement)
+          if (!INFRACTIONS.includes(b.action)) return Response.json({ error: "Pick the infraction." }, { status: 400 });
+          const [y, mo] = mkOk.split("-").map(Number), today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }), inMonth = today.slice(0, 7) === mkOk;
+          const c = cleanRecord({ date: inMonth ? today : mkShift(mkOk, 1) + "-01" > today ? today : new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10), member: b.name, action: b.action, description: b.description, notes: "From the " + mkName(mkOk) + " activity report", issuedBy: user.name || "" });
+          if (c.error) return Response.json({ error: c.error }, { status: 400 });
+          const list = await getRecords(env); if (list.length >= 3000) return Response.json({ error: "There are too many records. Remove some old ones first." }, { status: 400 });
+          const rec = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...c, by: user.name, at: new Date().toISOString() }; list.push(rec); await env.USEC.put("records", JSON.stringify(list));
+          await audit(env, user, "Added a record", c.member + " · " + c.action + " · " + c.description, "members"); return Response.json({ ok: true, record: rec });
+        }
+        if (b.op === "infraction-remove") {
+          let list = await getRecords(env); const r = list.find((x) => x.id === String(b.id || "")); if (!r) return Response.json({ error: "That record is gone." }, { status: 404 });
+          list = list.filter((x) => x !== r); await env.USEC.put("records", JSON.stringify(list)); await trashPut(env, user, "record", r.member + " · " + r.description, r);
+          await audit(env, user, "Removed a record", r.member + " · " + r.action + " · " + r.description, "members"); return Response.json({ ok: true });
+        }
+        if (b.op === "dm") { const r = await reportCall(env, { op: "dm", month: mkOk, uid: String(b.uid || ""), by: user.name || "", rank: user.rank || "" }); const j = await r.json().catch(() => ({ error: "It didn't send." }));
+          if (r.ok) await audit(env, user, "Sent a report DM", mkName(mkOk) + " · " + (b.name || b.uid), "people"); return Response.json(j, { status: r.status }); }
         if (b.op === "status") { const runs = JSON.parse((await env.USEC.get("reportRuns")) || "[]"); return Response.json({ latest: runs[0] ? JSON.parse((await env.USEC.get("reportRun:" + runs[0].id)) || "null") : null, sending: !!(await env.USEC.get("reportQueue")) }); }
         return Response.json({ error: "Unknown request" }, { status: 400 });
       }
