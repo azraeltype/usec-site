@@ -1461,7 +1461,7 @@ const getGuests = async (env) => JSON.parse((await env.USEC.get("guests")) || "[
 async function trackGuest(env, g, signin) {
   const list = await getGuests(env), now = new Date().toISOString();
   let x = list.find((y) => y.id === g.id);
-  if (x && !signin && Date.now() - new Date(x.last).getTime() < 10 * 60000) return; // saves writes: a visit counts once per 10 minutes
+  if (x && !signin && Date.now() - new Date(x.last).getTime() < 60 * 60000) return; // saves writes: a visit counts once an hour (Analytics has the exact visits)
   if (!x) { x = { id: String(g.id), first: now, signins: 0 }; list.unshift(x); }
   Object.assign(x, { name: String(g.name || "").slice(0, 60), handle: String(g.handle || "").slice(0, 40), avatar: String(g.avatar || "").slice(0, 300), inServer: !!g.inServer, last: now });
   if (signin) x.signins = (x.signins || 0) + 1;
@@ -1857,7 +1857,7 @@ async function commentPost(env, c, g) {
 // The forum state lives in the Durable Object (always current; KV can be a minute behind in another worker, which made
 // two workers both post the same thread). KV keeps a copy for the status pages.
 async function forumGet(env, kind) { const v = await liveGet(env, "forum:" + kind, null); if (v) return v; try { return JSON.parse((await env.USEC.get("forum:" + kind)) || "{}"); } catch (e) { return {}; } }
-async function forumPut(env, kind, st) { await livePut(env, "forum:" + kind, st); await env.USEC.put("forum:" + kind, JSON.stringify(st)); }
+async function forumPut(env, kind, st) { await livePut(env, "forum:" + kind, st); await env.USEC.put("forum:" + kind, JSON.stringify({ ...st, at: undefined, tagsAt: undefined })); } // the KV copy only changes when the posts do
 async function liveLock(env, k, ms) { // true if we got it; only one worker at a time holds it
   if (env.ANALYTICS) { try { const r = await env.ANALYTICS.get(env.ANALYTICS.idFromName("main")).fetch("https://analytics/lock", { method: "POST", body: JSON.stringify({ k, ms }) }); if (r.ok) return (await r.text()) === "ok"; } catch (e) {} }
   const t = Number(await env.USEC.get("lock:" + k)) || 0; if (Date.now() - t < ms) return false; await env.USEC.put("lock:" + k, String(Date.now())); return true;
