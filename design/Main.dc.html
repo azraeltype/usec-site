@@ -380,9 +380,9 @@ html.navhide .sitehdr{transform:translateY(-100%);box-shadow:none}
 .dep-col{width:26px;height:26px;border-radius:999px;border:2px solid var(--border);cursor:pointer;padding:0}
 .dep-col[aria-pressed="true"]{outline:3px solid var(--text);outline-offset:1px}
 .dep-zoom{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:13px;font-weight:600}
-.dep-scroll{overflow:auto;max-height:72vh;border-radius:16px;background:#0E0E0F;overscroll-behavior:contain}
+.dep-scroll{overflow:auto;aspect-ratio:1/1;width:100%;max-width:72vh;margin:0 auto;border-radius:16px;background:#0E0E0F;overscroll-behavior:contain} /* a fixed square: zooming changes the map, not the box */
 .dep-map[data-full="true"]{position:fixed;inset:0;z-index:35;border-radius:0;display:flex;flex-direction:column;padding:12px}
-.dep-map[data-full="true"] .dep-scroll{flex:1;max-height:none}
+.dep-map[data-full="true"] .dep-scroll{flex:1;max-height:none;aspect-ratio:auto;max-width:none;width:100%}
 .dep-svg{display:block;max-width:none;user-select:none;-webkit-user-select:none}
 .dep-net[data-dir="in"]{color:#15803d}.dep-net[data-dir="out"]{color:#b91c1c}
 .t-dark .dep-net[data-dir="in"]{color:#4ade80}.t-dark .dep-net[data-dir="out"]{color:#f87171}
