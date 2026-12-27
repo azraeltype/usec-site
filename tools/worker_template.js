@@ -2972,7 +2972,8 @@ async function promote(env, { userId, rankName, by, byId, announce, limitRank, m
   let extra = cfg.extra;
   if (!extra) { const roles = await guildRoles(env); extra = roles ? guessExtra(roles) : {}; }
   const allExtra = Object.values(extra).flat(), rankRoles = RANKS.map((r) => r.role);
-  const roles = [...new Set(m.roles.filter((id) => !rankRoles.includes(id) && !allExtra.includes(id)).concat(to.role, extra[to.name] || []))];
+  // giving someone a rank also makes them a mercenary (except Advisors, who don't need it), so they show on the roster
+  const roles = [...new Set(m.roles.filter((id) => !rankRoles.includes(id) && !allExtra.includes(id)).concat(to.role, extra[to.name] || [], to.name === "Advisor" ? [] : [MERCENARY_ROLE]))];
   const res = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`, { method: "PATCH", body: JSON.stringify({ roles }) });
   if (!res.ok) return { error: "Couldn't change their Discord roles. In Server Settings → Roles, drag the bot's role above the rank roles, and give it Manage Roles." };
   // update the saved roster right away; the 15-minute sync fills in the rest
@@ -2981,6 +2982,9 @@ async function promote(env, { userId, rankName, by, byId, announce, limitRank, m
     let hit = false; list.forEach((x) => { if (x.discordId === userId) { x.rank = to.name; hit = true; } });
     if (hit) await env.USEC.put(key, JSON.stringify(list));
   }
+  ROLE_CACHE.delete(userId);
+  try { const after = await discord(env, `/guilds/${GUILD_ID}/members/${userId}`); if (after.ok) { const roster = JSON.parse((await env.USEC.get("roster")) || "[]"); // someone new to the roster shows up right away
+    if (!roster.some((x) => x.discordId === userId)) { const fresh = await after.json(); if (onRoster(fresh.roles || [])) { roster.push(memberEntry(fresh, await getOverrides(env))); await env.USEC.put("roster", JSON.stringify(roster)); } } } } catch (e) {}
   const name = m.nick || m.user.global_name || m.user.username;
   const up = LADDER.indexOf(to.name) > LADDER.indexOf(from);
   announce = announce && up; // moving someone down is never announced or celebrated
