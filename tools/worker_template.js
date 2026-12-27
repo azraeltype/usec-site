@@ -2725,6 +2725,20 @@ async function deployAct(env, user, perms, body, ctx) {
     return { ok: true, left: { title: d.title, inMins, shiftMins: j.shiftId ? mins : null } };
   }
   const isLead = isDepLead(d, me.uid), isOwner = !!d.lead && d.lead.uid === me.uid;
+  if (op === "transfer") { // hand the deployment lead to someone in it: the lead can, and the site admin can at any time
+    if (!isOwner && !user.admin) return fail("Only " + (d.lead ? d.lead.name : "the deployment lead") + " can hand over the lead.", 403);
+    if (d.status !== "live") return fail("That deployment has ended.");
+    const uid = String(body.uid || ""), j = d.joined[uid]; if (!j || j.left) return fail("They need to be in the deployment first.");
+    if (d.lead && uid === d.lead.uid) return fail("They're already the lead.");
+    const old = d.lead;
+    d.lead = { uid, name: j.name }; if ((d.sups || {})[uid]) delete d.sups[uid]; if ((d.coLeads || {})[uid]) delete d.coLeads[uid];
+    d.v++; await save();
+    if (old && old.uid) later(deployRole(env, old.uid, false, DEPLOY_LEAD_ROLE));
+    later(deployRole(env, uid, true, DEPLOY_LEAD_ROLE));
+    const logs = await hubGet(env, "deployLogs"); let ch = false; logs.forEach((l) => { if (l.dep === d.id && !(l.leads || []).includes(uid)) { l.leads = [...(l.leads || []), uid]; ch = true; } }); if (ch) await hubPut(env, "deployLogs", logs); // the new lead sees its logs
+    await audit(env, user, "Handed over a deployment lead", (old ? old.name : "?") + " → " + j.name + " · " + d.title, "operations");
+    return { ok: true, note: j.name + " is now the deployment lead and has the role." };
+  }
   if (op === "colead" || op === "sup") { // only the lead adds or removes supervisors, who can log money and civ-ops logs
     if (!isOwner && !user.admin) return fail("Only " + (d.lead ? d.lead.name : "the deployment lead") + " can add or remove supervisors.", 403);
     if (d.status !== "live") return fail("That deployment has ended.");
