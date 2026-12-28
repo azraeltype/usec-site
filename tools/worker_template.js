@@ -1751,7 +1751,8 @@ async function feedTransaction(env, row, balance) {
     return "**" + l.qty + " × " + md(l.item) + "**" + (l.cat ? " · " + md(l.cat) : "") + " · " + money(l.unit) + " each" + ((l.atts || []).length ? "\n-# ↳ " + l.atts.map((a) => md(a.n) + " +" + money(a.p || 0)).join(", ") : "") + "\n= **" + money(l.qty * each) + "**"; }).join("\n");
   return postFeed(env, "transactions", box(inc ? 0x22c55e : 0xef4444, [
     TXT("## " + e("treasury") + (inc ? "Income" : "Outcome") + " · " + (inc ? "+" : "−") + money(amount)), TXT("**" + md(name) + "**" + (X.party ? "\n" + md(X.partyLabel || (inc ? "Sold to" : "Bought from")) + ": " + md(X.party) : "")),
-    lines ? HR : null, lines ? TXT(e("inventory") + "**Items** (" + (X.lines || []).length + ")\n" + lines) : null, X.notes ? TXT("> " + md(X.notes).replace(/\n/g, "\n> ")) : null, HR,
+    lines ? HR : null, lines ? TXT(e("inventory") + "**Items** (" + (X.lines || []).length + ")\n" + lines) : null,
+    X.prio ? TXT("**USEC Priority Discount** (10% off)\nSubtotal " + money(X.prio.subtotal) + " · Discount −" + money(X.prio.discount) + " · **Total " + money(amount) + "**") : null, X.notes ? TXT("> " + md(X.notes).replace(/\n/g, "\n> ")) : null, HR,
     TXT("Balance after: **" + money(balance) + "**\n-# Logged by " + md(X.by || "someone") + " · " + stamp())], ["Open the treasury", SITE_URL + "/treasury"]));
 }
 async function feedGroup(env, g, change, by) {
@@ -2305,14 +2306,16 @@ function buildLedgerEntry(b, user) {
     total = num(b.amount, 1e10);
     if (total == null) return { error: "Enter an amount." };
   }
+  let prio = null; // USEC Priority Discount: 10% off item sales to Priority members
+  if (type === "item" && dir === "in" && b.prio === true) { const sub = Math.round(total * 100) / 100; total = Math.round(sub * 0.9 * 100) / 100; prio = { subtotal: sub, discount: Math.round((sub - total) * 100) / 100, pct: 10 }; }
   const delta = {};
   if (type === "item" && (b.stock === "remove" || b.stock === "add")) {
     const sign = b.stock === "remove" ? -1 : 1;
     lines.forEach((ln) => { if (ln.invId) delta[ln.invId] = (delta[ln.invId] || 0) + sign * ln.qty; ln.atts.forEach((a) => { if (a.invId) delta[a.invId] = (delta[a.invId] || 0) + sign * ln.qty; }); });
   }
   const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
-  const row = [name, type === "item" ? lines.length + (lines.length === 1 ? " itemized line" : " itemized lines") : "General report", type, today, dir === "out" ? -1 : 1, Math.round(total * 100) / 100, 0,
-    { at: new Date().toISOString(), party: t(b.party, 80), partyLabel: dir === "in" ? "Sold to" : "Bought from", notes: t(b.notes, 500), lines, by: user.name || "", mercs: [...new Set((Array.isArray(b.mercs) ? b.mercs : String(b.mercs || "").split(/[,\n]+/)).map((x) => t(x, 40)).filter(Boolean))].slice(0, 25) }];
+  const row = [name, (type === "item" ? lines.length + (lines.length === 1 ? " itemized line" : " itemized lines") : "General report") + (prio ? " · USEC Priority Discount" : ""), type, today, dir === "out" ? -1 : 1, Math.round(total * 100) / 100, 0,
+    { at: new Date().toISOString(), party: t(b.party, 80), partyLabel: dir === "in" ? "Sold to" : "Bought from", notes: t(b.notes, 500), lines, ...(prio ? { prio } : {}), by: user.name || "", mercs: [...new Set((Array.isArray(b.mercs) ? b.mercs : String(b.mercs || "").split(/[,\n]+/)).map((x) => t(x, 40)).filter(Boolean))].slice(0, 25) }];
   return { row, delta };
 }
 

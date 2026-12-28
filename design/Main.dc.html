@@ -2631,6 +2631,8 @@ Continue with Discord
 </div>
 </sc-if>
 <label class="lb">Notes<textarea class="f" aria-label="Notes" rows="3" onChange="{{ setDNotes }}" style="padding: 12px 16px; resize: vertical" value="{{ dNotes }}"></textarea></label>
+<sc-if value="{{ dCanPrio }}" hint-placeholder-val="{{ false }}"><label class="u-check" style="padding: 12px 16px; border-radius: 16px; background: var(--soft)"><input type="checkbox" checked="{{ dPrioOn }}" onChange="{{ togglePrio }}"> <span><b>USEC Priority Discount</b><span style="display: block; color: var(--muted); font-size: 13.5px">10% off the total, for USEC Priority members</span></span></label></sc-if>
+<sc-if value="{{ dPrio }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--soft); font-size: 14.5px"><div style="display: flex; justify-content: space-between"><span style="color: var(--muted)">Subtotal</span><span>{{ dSubtotal }}</span></div><div style="display: flex; justify-content: space-between"><span style="color: var(--muted)">USEC Priority Discount (10%)</span><span>{{ dDiscount }}</span></div></div></sc-if>
 <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--soft)"><span style="color: var(--muted)">Total</span><span style="font-size: 22px; font-weight: 700">{{ dSign }}{{ dTotal }}</span></div>
 <div style="display: flex; gap: 10px"><button type="submit" class="pb" style="flex: 1">{{ logBtn }}</button><button type="button" onClick="{{ clearDraft }}" class="gb">Clear</button></div>
 </form>
@@ -2642,7 +2644,7 @@ Continue with Discord
 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px"><div><p style="margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--muted)">Bank entry</p><h2 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.02em">{{ entry.name }}</h2></div><button onClick="{{ closeEntry }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0"><span style="padding: 4px 12px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 600">{{ entry.dirLabel }}</span><span style="padding: 4px 12px; border-radius: 999px; background: var(--soft); font-size: 13px; font-weight: 600">{{ entry.typeLabel }}</span></div>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 20px 0; border-top: 1px solid var(--soft)"><div><p style="margin: 0; color: var(--muted); font-size: 14px">Amount</p><p style="margin: 4px 0 0; font-size: 24px"><span style="{{ entry.amtStyle }}">{{ entry.amt }}</span></p></div><div><p style="margin: 0; color: var(--muted); font-size: 14px">Date</p><p style="margin: 4px 0 0; font-size: 18px; font-weight: 600">{{ entry.date }}</p></div></div>
-<sc-if value="{{ entry.hasParty }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">{{ entry.partyLabel }}</p><p style="margin: 4px 0 0; font-weight: 600">{{ entry.party }}</p></div></sc-if><sc-if value="{{ entry.hasMercs }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">Mercenaries associated</p><p style="margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere">{{ entry.mercs }}</p></div></sc-if>
+<sc-if value="{{ entry.hasParty }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">{{ entry.partyLabel }}</p><p style="margin: 4px 0 0; font-weight: 600">{{ entry.party }}</p></div></sc-if><sc-if value="{{ entry.hasPrio }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">USEC Priority Discount</p><p style="margin: 4px 0 0; font-weight: 600">{{ entry.prioText }}</p></div></sc-if><sc-if value="{{ entry.hasMercs }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)"><p style="margin: 0; color: var(--muted); font-size: 14px">Mercenaries associated</p><p style="margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere">{{ entry.mercs }}</p></div></sc-if>
 <sc-if value="{{ entry.hasLines }}" hint-placeholder-val="{{ true }}"><div style="padding: 16px 0; border-top: 1px solid var(--soft)">
 <p style="margin: 0 0 8px; color: var(--muted); font-size: 14px">Itemized lines</p>
 <sc-for list="{{ entry.lines }}" as="ln" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; padding: 14px 0; border-bottom: 1px solid var(--soft)">
@@ -2891,7 +2893,9 @@ class Component extends DCLogic {
     const priceFor = (it) => (it ? (d.dir === 'in' ? it.sell : it.buy) : null);
     const attPrice = (a) => (a ? (d.dir === 'in' ? a.sell : a.buy) || 0 : 0); // fitted attachments: sale price when selling, buy price when buying
     const lineCalc = (ln) => { const q = Math.max(0, parseInt(ln.qty, 10) || 0), u = parseFloat(String(ln.unit).replace(/[$,]/g, '')) || 0; const a = ln.atts.reduce((t, id) => t + attPrice(attItems.find((x) => x.id === id)), 0); return { q, u, a, total: q * (u + a) }; };
-    const total = d.type === 'general' ? (parseFloat(String(d.amount).replace(/[$,]/g, '')) || 0) : d.lines.reduce((t, ln) => t + lineCalc(ln).total, 0);
+    const prioOn = d.type === 'item' && d.dir === 'in' && !!d.prio; // USEC Priority Discount: 10% off the total for Priority members
+    const subtotal = d.type === 'general' ? (parseFloat(String(d.amount).replace(/[$,]/g, '')) || 0) : d.lines.reduce((t, ln) => t + lineCalc(ln).total, 0);
+    const total = prioOn ? Math.round(subtotal * 0.9 * 100) / 100 : subtotal;
     const stockMode = d.stock === 'auto' ? (d.dir === 'in' ? 'remove' : 'add') : d.stock;
     const builder = {
       ...(() => { const dep = s.logDep ? ((((s.deploy || {}).list) || []).find((x) => x.id === s.logDep)) : null;
@@ -2901,6 +2905,8 @@ class Component extends DCLogic {
           setDMercText: (e) => setD({ mercText: e.target.value }), dMercHelp: people.length ? 'Tap the people from the deployment, and type anyone else below.' : 'Type their Roblox names, separated by commas.' }; })(),
       dName: d.name, dParty: d.party, dNotes: d.notes, dAmount: d.amount, dIsItem: d.type === 'item', dIsGeneral: d.type === 'general',
       dPartyLabel: d.dir === 'in' ? 'Sold to' : 'Bought from', dTotal: money0(total), dSign: d.dir === 'in' ? '+' : '−',
+      dCanPrio: d.type === 'item' && d.dir === 'in', dPrioOn: prioOn ? true : undefined, dPrio: prioOn, dSubtotal: money0(subtotal), dDiscount: '−' + money0(subtotal - total),
+      togglePrio: (e) => setD({ prio: !!e.target.checked }),
       setDName: (e) => setD({ name: e.target.value }), setDParty: (e) => setD({ party: e.target.value }), setDNotes: (e) => setD({ notes: e.target.value }), setDAmount: (e) => setD({ amount: e.target.value }),
       dirChips: [['in', 'Money in'], ['out', 'Money out']].map(([k, label]) => ({ label, style: chip(d.dir === k), go: () => setD({ dir: k, lines: d.lines.map((ln) => { const it = inv.find((x) => x.id === ln.item); return it ? { ...ln, unit: String((k === 'in' ? it.sell : it.buy) ?? '') } : ln; }) }) })),
       typeChips: [['item', 'Item movement'], ['general', 'General report']].map(([k, label]) => ({ label, style: chip(d.type === k), go: () => setD({ type: k }) })),
@@ -2949,7 +2955,7 @@ class Component extends DCLogic {
         if (typeof window !== 'undefined' && window.USEC_LOG) {
           if (this.state.logging) return;
           this.setState({ logging: true });
-          window.USEC_LOG({ name: d.name.trim(), dir: d.dir, type: d.type, party: d.party.trim(), notes: d.notes.trim(), amount: d.type === 'general' ? total : 0, stock: d.type === 'item' ? stockMode : 'none', lines, dep: this.state.logDep || undefined, mercs: [...(d.mercs || []), ...String(d.mercText || '').split(',').map((x) => x.trim()).filter(Boolean)] })
+          window.USEC_LOG({ name: d.name.trim(), dir: d.dir, type: d.type, party: d.party.trim(), notes: d.notes.trim(), amount: d.type === 'general' ? total : 0, stock: d.type === 'item' ? stockMode : 'none', lines, prio: prioOn, dep: this.state.logDep || undefined, mercs: [...(d.mercs || []), ...String(d.mercText || '').split(',').map((x) => x.trim()).filter(Boolean)] })
             .then((res) => { const dep = this.state.logDep; this.setState({ lRaw: res.ledger, invRaw: res.inventory, draft: null, logOpen: false, logging: false, logDep: null }, true); say('Entry logged' + (d.type === 'item' && stockMode !== 'none' ? ' and stock updated' : '') + (dep ? ' and added to the deployment' : ''));
               if (dep && window.USEC_DEPLOY) window.USEC_DEPLOY({ op: 'logref', id: dep, dir: d.dir, name: d.name.trim(), amount: Math.round(total * 100) / 100 }).catch(() => {}); })
             .catch((err) => { this.setState({ logging: false }); say((err && err.message) || "Couldn't log that entry"); });
@@ -2968,7 +2974,7 @@ class Component extends DCLogic {
     const oe = s.openEntry == null ? null : L.find((l) => l.i === s.openEntry);
     const entryView = oe ? (() => { const x = oe.x || {}; const lines = (x.lines || []).map((ln) => { const a = (ln.atts || []).reduce((t, at) => t + (at.p || 0), 0);
         return { name: ln.item, cat: ln.cat || '', qty: String(ln.qty), unitTxt: money0(ln.unit), lineTxt: money0(ln.qty * (ln.unit + a)), atts: (ln.atts || []).map((at) => ({ label: at.n + ' · ' + money0(at.p) })), hasAtts: (ln.atts || []).length > 0 }; });
-      return { name: oe.name, amt: oe.amt, amtStyle: oe.amtBig, date: oe.date, dirLabel: oe.sign > 0 ? 'Money in' : 'Money out', typeLabel: oe.typeLabel, party: x.party || '', hasParty: !!x.party, mercs: (x.mercs || []).join(', '), hasMercs: (x.mercs || []).length > 0, partyLabel: x.partyLabel || (oe.sign > 0 ? 'Sold to' : 'Bought from'),
+      return { name: oe.name, amt: oe.amt, amtStyle: oe.amtBig, date: oe.date, dirLabel: oe.sign > 0 ? 'Money in' : 'Money out', typeLabel: oe.typeLabel, party: x.party || '', hasParty: !!x.party, mercs: (x.mercs || []).join(', '), hasMercs: (x.mercs || []).length > 0, hasPrio: !!x.prio, prioText: x.prio ? 'Subtotal ' + money0(x.prio.subtotal) + ' · 10% off (−' + money0(x.prio.discount) + ')' : '', partyLabel: x.partyLabel || (oe.sign > 0 ? 'Sold to' : 'Bought from'),
         notes: x.notes || '', hasNotes: !!x.notes, by: x.by || '', hasBy: !!x.by, lines, hasLines: lines.length > 0, total: money0(lines.reduce((t, ln, k) => t + (x.lines[k].qty * (x.lines[k].unit + (x.lines[k].atts || []).reduce((q, at) => q + (at.p || 0), 0))), 0)),
         noDetail: !lines.length && oe.type === 'item' }; })() : {};
 
