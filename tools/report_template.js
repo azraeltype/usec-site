@@ -9,7 +9,7 @@
 const REPORT_ASSETS = /*REPORT_ASSETS*/null;
 const REPORT_CHANNEL = "1386976942036877331";
 const NY = "America/New_York";
-const INFRACTIONS = ["Warning", "Strike", "Suspension", "Probation", "Demotion", "Termination"];
+const INFRACTIONS = ["Warning", "Warning II", "Inactivity Warning", "Strike", "Strike II", "Suspension", "Probation", "Demotion", "Termination", "Blacklist"];
 const repModGet = async (env, mk) => { try { return JSON.parse((await env.USEC.get("reportMod:" + mk)) || "{}") || {}; } catch (e) { return {}; } };
 const repModPut = (env, mk, m) => env.USEC.put("reportMod:" + mk, JSON.stringify(m));
 const REPORT_DEFAULTS = { channel: REPORT_CHANNEL, extra: "", dm: true, minHours: 3, minDeps: 1, showInactive: true, highlights: "", remind: true, remindHour: 10, gdocUrl: "", gdocKey: "", ping: false, note: "" };

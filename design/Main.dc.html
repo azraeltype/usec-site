@@ -2317,6 +2317,29 @@ Continue with Discord
 </div>
 </sc-if>
 
+<sc-if value="{{ mPun }}" hint-placeholder-val="{{ false }}">
+<style>.pn-grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}@media(max-width:980px){.pn-grid{grid-template-columns:1fr}}
+.pn-row{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:6px 14px;align-items:baseline;padding:14px 4px;border-bottom:1px solid var(--border)}.pn-row:last-child{border-bottom:0}
+.pn-tag{display:inline-block;font-weight:700;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--soft)}.pn-tag.hard{background:#B91C1C;color:#fff}.pn-meta{color:var(--muted);font-size:13px}
+.pn-sum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.pn-sum button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 12px;font:600 13px Inter,sans-serif;cursor:pointer}.pn-sum button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}</style>
+<div class="pn-grid">
+<form class="ccard u-form" style="margin: 0; align-content: flex-start" onSubmit="{{ pnGive }}"><h2 class="u-fh">Give a punishment</h2>
+<p style="flex: 1 1 100%; margin: -6px 0 0; color: var(--muted); font-size: 14px">It's added to Records (and the public Database page) as soon as you give it.</p>
+<label class="lb" style="flex: 1 1 100%">Member<input class="f" name="member" list="pn-people" required autocomplete="off" placeholder="Start typing a Roblox name" value="{{ pnPre }}"><datalist id="pn-people"><sc-for list="{{ pnPeople }}" as="p" hint-placeholder-count="6"><option value="{{ p.name }}">{{ p.rank }}</option></sc-for></datalist></label>
+<label class="lb" style="flex: 1 1 160px">Punishment<select class="f" name="action" value="{{ pnKind }}" onChange="{{ pnPick }}"><sc-for list="{{ pnKinds }}" as="k" hint-placeholder-count="8"><option value="{{ k }}">{{ k }}</option></sc-for></select></label>
+<label class="lb" style="flex: 1 1 140px">Date<input class="f" name="date" type="date" value="{{ pnToday }}" required></label>
+<label class="lb" style="flex: 1 1 100%">Reason<input class="f" name="description" required maxlength="200" placeholder="e.g. Below the activity minimum for December"></label>
+<label class="lb" style="flex: 1 1 100%">Notes (optional)<textarea class="f" name="notes" rows="2" maxlength="500" placeholder="Anything else for the record"></textarea></label>
+<sc-if value="{{ pnHasRole }}" hint-placeholder-val="{{ true }}"><label class="u-check" style="flex: 1 1 100%"><input type="checkbox" name="role"> Also give them the {{ pnRoleName }} role in Discord</label></sc-if>
+<label class="u-check" style="flex: 1 1 100%"><input type="checkbox" name="dm"> DM them the punishment and the reason</label>
+<div class="u-btns"><button type="submit" class="pb" style="padding: 0 22px" disabled="{{ pnBusyAttr }}">Give punishment</button></div></form>
+<section class="ccard" style="margin: 0"><div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px"><h2 class="u-fh" style="margin: 0">Punishments on record</h2><input class="f" style="flex: 0 1 220px; min-height: 40px" type="search" placeholder="Search name or reason" aria-label="Search punishments" value="{{ pnQ }}" onInput="{{ pnSearch }}"></div>
+<div class="pn-sum" role="group" aria-label="Filter by punishment"><sc-for list="{{ pnFilters }}" as="f" hint-placeholder-count="5"><button type="button" aria-pressed="{{ f.on }}" onClick="{{ f.go }}">{{ f.label }}</button></sc-for></div>
+<sc-for list="{{ pnList }}" as="r" hint-placeholder-count="5"><div class="pn-row"><span class="pn-meta">{{ r.date }}</span><div style="min-width: 0"><p style="margin: 0"><b>{{ r.member }}</b> <span class="{{ r.tagCls }}">{{ r.action }}</span></p><p style="margin: 4px 0 0; font-size: 14.5px">{{ r.description }}</p><sc-if value="{{ r.hasNotes }}" hint-placeholder-val="{{ false }}"><p class="pn-meta" style="margin: 2px 0 0">{{ r.notes }}</p></sc-if><p class="pn-meta" style="margin: 4px 0 0">{{ r.by }}</p></div><button type="button" class="gb u-sm" aria-label="{{ r.lRemove }}" onClick="{{ r.remove }}">Remove</button></div></sc-for>
+<sc-if value="{{ pnEmpty }}" hint-placeholder-val="{{ false }}"><p style="color: var(--muted); margin: 8px 0 0">{{ pnEmptyText }}</p></sc-if>
+</section>
+</div>
+</sc-if>
 <sc-if value="{{ mReports }}" hint-placeholder-val="{{ false }}">
 <style>.rp-top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}.rp-st{margin:0 0 16px;padding:12px 16px;border-radius:14px;background:var(--soft);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .rp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));border:1px solid var(--border);border-radius:18px;background:var(--surface);margin-bottom:20px;overflow:hidden}.rp-kpi{padding:14px 18px;border-right:1px solid var(--border);margin-right:-1px}.rp-kpi span{display:block;color:var(--muted);font-size:12.5px}.rp-kpi b{display:block;font-size:20px;margin-top:2px;font-variant-numeric:tabular-nums}.rp-kpi i{display:block;font-style:normal;color:var(--muted);font-size:12px}
@@ -2711,7 +2734,7 @@ class Component extends DCLogic {
     const pill = (k) => 'display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; text-transform: capitalize; white-space: nowrap; ' + (tone[k] || soft);
     const chip = (on) => 'min-height: 42px; padding: 0 18px; border: 0; border-radius: 999px; font: 600 14px Inter, sans-serif; cursor: pointer; text-transform: capitalize; white-space: nowrap; ' + (on ? 'background: var(--chipOn, var(--surface)); color: var(--text); box-shadow: 0 1px 3px var(--shadow)' : 'background: transparent; color: var(--muted)');
     // Who can open what: admins everything; visitors (shield off) can read pages; everyone else by their permissions
-    const MANAGE_AREAS = ['members', 'records', 'reports', 'deploysettings', 'announcements', 'activity', 'leave', 'promotions', 'promosettings', 'applications', 'clients', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics'];
+    const MANAGE_AREAS = ['members', 'records', 'punishments', 'reports', 'deploysettings', 'announcements', 'activity', 'leave', 'promotions', 'promosettings', 'applications', 'clients', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics'];
     const isAdmin = s.admin !== false;
     const has = (k) => isAdmin || (!!(s.me && s.me.guest) && k.indexOf('view:') === 0) || (s.perms || []).includes(k);
     const anyManage = isAdmin || MANAGE_AREAS.some((a) => (s.perms || []).includes(a));
@@ -3013,7 +3036,7 @@ class Component extends DCLogic {
     const pendingN = (s.requests || []).filter((r) => r.status === 'pending').length;
     const apWaitN = (s.apps || []).filter((a) => a.status === 'pending').length;
     const MGROUPS = [
-      ['People', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly and add people who aren\'t on Discord.'], ['records', 'Records', 'What HR and Command log about members: joins, promotions, blacklists. Shown on the public Database page.'], ['promotions', 'Promotions', 'Promote members with an announcement in Discord and a congrats popup on the site.'], ['applications', 'Applications', 'Applications to join USEC and to USEC Priority, sent from the public site.'], ['guests', 'Guests', 'Everyone who signed in to the public site with Discord: who they are, when they came and what they looked at.']]],
+      ['People', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly and add people who aren\'t on Discord.'], ['records', 'Records', 'What HR and Command log about members: joins, promotions, blacklists. Shown on the public Database page.'], ['punishments', 'Punishments', 'Give warnings, strikes and other punishments. Each one is added to Records automatically.'], ['promotions', 'Promotions', 'Promote members with an announcement in Discord and a congrats popup on the site.'], ['applications', 'Applications', 'Applications to join USEC and to USEC Priority, sent from the public site.'], ['guests', 'Guests', 'Everyone who signed in to the public site with Discord: who they are, when they came and what they looked at.']]],
       ['Unit', [['deployments', 'Deployments', 'The ERLC map, the voice channel and past deployments.'], ['announcements', 'Announcements', 'Post, pin and edit announcements, and send them to Discord.'], ['activity', 'Activity', 'Shift hours, who\'s been quiet, and shifts logged by hand.'], ['reports', 'Monthly reports', 'The monthly activity report: preview it, send it to Discord, and see every mercenary\'s own report.'], ['leave', 'Leave', 'Approve or deny time off.']]],
       ['Operations', [['requests', 'Requests', 'Bounty requests and intel reports from mercenaries, waiting for a decision.'], ['contracts', 'Contracts', 'Post, complete and remove contracts.'], ['intel', 'Intel', 'Groups on the watchlist: threat, activity and details.']]],
       ['Finance', [['treasury', 'Treasury', 'The bank ledger. Entries are logged on the Treasury page; remove them here.'], ['inventory', 'Inventory', 'Items, prices and stock.'], ['priority', 'USEC Priority', 'Who has paid for this month, and the role to ping when a member asks for help.']]],
@@ -3023,7 +3046,7 @@ class Component extends DCLogic {
     const fullAdmin = s.admin !== false;
     const canArea = (k) => fullAdmin || (k !== 'permissions' && (s.perms || []).includes(k));
     const canTab = (k) => k === 'deployments' ? canArea('deploysettings') : k === 'promotions' ? canArea('promotions') || canArea('promosettings') : k === 'guests' ? canArea('applications') : k === 'priority' ? canArea('clients') : canArea(k);
-    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ deployments: 'deployment', announcements: 'announce', events: 'events', activity: 'activity', trainings: 'training', awards: 'award', leave: 'leave', analytics: 'target', reports: 'logs', audit: 'search', members: 'operator', records: 'handbook', promotions: 'promote', applications: 'verified', guests: 'search', priority: 'star', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : k === 'applications' && apWaitN ? ' (' + apWaitN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: (k === 'requests' && pendingN > 0) || (k === 'applications' && apWaitN > 0), badge: String(k === 'applications' ? apWaitN : pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
+    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ deployments: 'deployment', announcements: 'announce', events: 'events', activity: 'activity', trainings: 'training', awards: 'award', leave: 'leave', analytics: 'target', reports: 'logs', punishments: 'eraser', audit: 'search', members: 'operator', records: 'handbook', promotions: 'promote', applications: 'verified', guests: 'search', priority: 'star', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : k === 'applications' && apWaitN ? ' (' + apWaitN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: (k === 'requests' && pendingN > 0) || (k === 'applications' && apWaitN > 0), badge: String(k === 'applications' ? apWaitN : pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
     const curTab = MGROUPS.flatMap(([g, items]) => items.map((x) => [g, ...x])).find((x) => x[1] === s.mt) || ['People', 'members', 'Members & ranks', ''];
     const mmCompute = (rows) => {
         const q = String(s.mmQ || '').trim().toLowerCase(), rk = s.mmRank || 'all', lk = s.mmLink || 'all';
@@ -3674,7 +3697,7 @@ class Component extends DCLogic {
     // ---------- Manage → Permissions (admins only) ----------
     const PERM_RANKS = ['Division Leader', 'High Command', 'Captain', 'Sergeant', 'Corporal', 'Private', 'Advisor']; // ranks with a Discord role
     const PGROUPS = [
-      ['People', 'Members, records, promotions and applications.', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly, add and remove people'], ['reports', 'Monthly reports', 'Preview and send the monthly activity report, and see every mercenary\'s own report'], ['records', 'Records', 'Add, edit and remove records on the Database page'], ['promotions', 'Promotions', 'Promote people below their own rank'], ['promosettings', 'Promotion settings', 'Channel, message and roles for each rank'], ['applications', 'Applications', 'Accept or deny applications and change application settings']]],
+      ['People', 'Members, records, promotions and applications.', [['members', 'Members & ranks', 'Fix Roblox names, change ranks quietly, add and remove people'], ['reports', 'Monthly reports', 'Preview and send the monthly activity report, and see every mercenary\'s own report'], ['punishments', 'Punishments', 'Give warnings, strikes and other punishments (added to Records)'], ['records', 'Records', 'Add, edit and remove records on the Database page'], ['promotions', 'Promotions', 'Promote people below their own rank'], ['promosettings', 'Promotion settings', 'Channel, message and roles for each rank'], ['applications', 'Applications', 'Accept or deny applications and change application settings']]],
       ['Operations', 'Contracts, intel, requests and USEC Priority.', [['requests', 'Requests', 'Approve or deny bounty requests and intel reports'], ['contracts', 'Contracts', 'Post, complete and remove contracts'], ['intel', 'Intel', 'Add, edit and remove groups'], ['clients', 'USEC Priority', 'Add clients and record payments']]],
       ['Deployments', 'Running deployments. Everyone can join one, see the map and use the VC link. Only the lead of a deployment edits its briefing and logs its money.', [['deployments', 'Run deployments', 'Start and end deployments, draw and pin on the map'], ['deploydismiss', 'Dismiss from deployments', 'Take someone out of a deployment and suspend them from joining'], ['deploysettings', 'Deployment settings', 'The map, the VC link, the Discord post, the role and lifting suspensions (Manage → Deployments)'], ['deploylogs', 'Deployment logs', 'See every deployment\'s arrest, attack and deal logs, edit them and mark them submitted. Leads always see their own']]],
       ['Finance', 'Money and stock.', [['treasury', 'Treasury', 'Remove ledger entries'], ['inventory', 'Inventory', 'Edit items, prices and stock']]],
@@ -4954,6 +4977,35 @@ class Component extends DCLogic {
         dmSaveVc: (e) => { e.preventDefault(); const v = e.target.elements.vcUrl.value.trim(); if (!(LIVED && window.USEC_DEPLOYCFG)) { say2('Saved'); return; } window.USEC_DEPLOYCFG({ vcUrl: v }).then(() => say2('Voice channel saved')).catch((err) => say2(err.message)); } });
       return o;
     })();
+    const punUI = (() => {
+      const LIVEP2 = typeof window !== 'undefined' && !!window.USEC_PUNISH;
+      if (!(s.page === 'manage' && s.mt === 'punishments' && canArea('punishments'))) return { mPun: false };
+      const D = s.pun || null, say3 = (msg) => { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), msg && msg.length > 60 ? 7000 : 2500); };
+      const load = () => { this._punAsked = true; window.USEC_PUNISH().then((j) => this.setState({ pun: j }, true)).catch((e) => say3(e.message)); };
+      if (LIVEP2 && !this._punAsked) setTimeout(load, 0);
+      const KINDS = (D && D.kinds) || ['Warning', 'Warning II', 'Inactivity Warning', 'Strike', 'Strike II', 'Suspension', 'Probation', 'Demotion', 'Termination', 'Blacklist'];
+      const ROLES = { 'Warning': 'Warning', 'Warning II': 'Warning II', 'Inactivity Warning': 'Inactivity Warning', 'Strike': 'Strike', 'Strike II': 'Strike II', 'Demotion': 'Demotion', 'Blacklist': 'Blacklisted' };
+      const HARD = ['Strike', 'Strike II', 'Suspension', 'Demotion', 'Termination', 'Blacklist'];
+      const kind = s.pnKind || KINDS[0], filt = s.pnFilt || 'all', q = String(s.pnQ || '').trim().toLowerCase();
+      const recs = ((D && D.records) || []).filter((r) => (filt === 'all' || r.action === filt) && (!q || (r.member + ' ' + r.description + ' ' + (r.notes || '')).toLowerCase().includes(q)));
+      const counts = {}; ((D && D.records) || []).forEach((r) => (counts[r.action] = (counts[r.action] || 0) + 1));
+      return { mPun: true, pnKinds: KINDS, pnPeople: (D && D.people) || [], pnToday: new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), pnPre: s.pnPre || '',
+        pnKind: kind, pnPick: (e) => this.setState({ pnKind: e.target.value }), pnHasRole: !!ROLES[kind], pnRoleName: ROLES[kind] || '', pnBusyAttr: s.pnBusy ? true : undefined,
+        pnQ: s.pnQ || '', pnSearch: (e) => this.setState({ pnQ: e.target.value }),
+        pnFilters: [['all', 'All (' + ((D && D.records) || []).length + ')'], ...KINDS.filter((k) => counts[k]).map((k) => [k, k + ' (' + counts[k] + ')'])].map(([k, label]) => ({ label, on: filt === k ? 'true' : 'false', go: () => this.setState({ pnFilt: k }) })),
+        pnList: recs.map((r) => ({ date: r.date ? new Date(r.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '', member: r.member, action: r.action, tagCls: HARD.includes(r.action) ? 'pn-tag hard' : 'pn-tag', description: r.description, notes: r.notes || '', hasNotes: !!r.notes,
+          by: 'Given by ' + (r.issuedBy || r.by || 'Command'), lRemove: 'Remove the ' + r.action + ' for ' + r.member,
+          remove: () => { if (!window.confirm('Remove this ' + r.action + ' for ' + r.member + '? It also comes off Records.')) return;
+            const role = !!(ROLES[r.action] && r.uid) && window.confirm('Also take the ' + ROLES[r.action] + ' role off ' + r.member + ' in Discord?');
+            if (!LIVEP2) { say3('Removed'); return; } window.USEC_PUNISHPOST({ op: 'remove', id: r.id, role: role === true }).then((j) => { say3('Removed.' + (j.note || '')); load(); }).catch((e) => say3(e.message)); } })),
+        pnEmpty: !recs.length, pnEmptyText: D ? (q || filt !== 'all' ? 'Nothing matches.' : 'No punishments on record yet.') : 'Loading…',
+        pnGive: (e) => { e.preventDefault(); const f = e.target.elements, person = ((D && D.people) || []).find((p) => p.name.toLowerCase() === f.member.value.trim().toLowerCase());
+          const body = { member: f.member.value.trim(), uid: person ? person.uid : '', action: f.action.value, date: f.date.value, description: f.description.value.trim(), notes: f.notes.value.trim(), role: !!(f.role && f.role.checked), dm: f.dm.checked };
+          if (!body.member || !body.description) return; if (!LIVEP2) { say3('Given'); return; }
+          this.setState({ pnBusy: true }, true);
+          window.USEC_PUNISHPOST(body).then((j) => { this.setState({ pnBusy: false }, true); say3(body.action + ' given to ' + (j.record ? j.record.member : body.member) + ' and added to Records.' + (j.note ? ' ' + j.note : '')); f.description.value = ''; f.notes.value = ''; if (f.role) f.role.checked = false; f.dm.checked = false; load(); })
+            .catch((err) => { this.setState({ pnBusy: false }, true); say3(err.message); }); } };
+    })();
     const myRepUI = (() => {
       if (!(s.page === 'unit' && s.ut === 'activity')) return { mr: {} };
       const LIVEM = typeof window !== 'undefined' && !!window.USEC_MYREPORT, D = s.myRep;
@@ -5029,7 +5081,7 @@ class Component extends DCLogic {
     })();
     const shieldOn = s.shield !== false;
     return {
-      ...repUI, ...myRepUI, ...depUI, ...unitUI, ...dashUI, ...invListUI, ...guestsUI, ...cpUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
+      ...repUI, ...punUI, ...myRepUI, ...depUI, ...unitUI, ...dashUI, ...invListUI, ...guestsUI, ...cpUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',

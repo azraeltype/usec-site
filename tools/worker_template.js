@@ -343,6 +343,43 @@ export default {
         if (url.searchParams.get("dl")) h["Content-Disposition"] = 'attachment; filename="' + (f.name || id).replace(/[^\w.\- ]/g, "_") + '"';
         return new Response(bin, { headers: h });
       }
+      if (path === "/api/punish") { // Manage → Punishments: each one is saved as a record (and can give the matching Discord role and a DM)
+        if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
+        if (!user.admin && !(await permsFor(env, user)).includes("punishments")) return Response.json({ error: "You don't have permission to give punishments." }, { status: 403 });
+        const roster = JSON.parse((await env.USEC.get("roster")) || "[]").filter((m) => m.roblox || m.nick);
+        if (req.method === "GET") {
+          const recs = (await getRecords(env)).filter((r) => PUNISHMENTS.includes(r.action)).sort((a, b) => (b.date || "").localeCompare(a.date || "") || String(b.at || "").localeCompare(String(a.at || ""))).slice(0, 300);
+          return Response.json({ kinds: PUNISHMENTS, records: recs, people: roster.map((m) => ({ uid: m.discordId || "", name: m.roblox || m.nick, rank: m.rank || "", avatar: m.discordAvatar || "" })) });
+        }
+        const b = await req.json().catch(() => ({}));
+        if (b.op === "remove") {
+          let list = await getRecords(env); const r = list.find((x) => x.id === String(b.id || "")); if (!r || !PUNISHMENTS.includes(r.action)) return Response.json({ error: "That punishment is gone." }, { status: 404 });
+          list = list.filter((x) => x !== r); await env.USEC.put("records", JSON.stringify(list)); await trashPut(env, user, "record", r.member + " · " + r.description, r);
+          let roleNote = "";
+          if (b.role === true && isId(r.uid) && PUNISH_ROLES[r.action]) { const id = await punishRoleId(env, r.action); if (id) { await deployRoles(env, r.uid, [], [id]); roleNote = " The " + PUNISH_ROLES[r.action] + " role was taken off."; } }
+          await audit(env, user, "Removed a punishment", r.member + " · " + r.action + " · " + r.description, "members"); return Response.json({ ok: true, note: roleNote });
+        }
+        if (!PUNISHMENTS.includes(b.action)) return Response.json({ error: "Pick the punishment." }, { status: 400 });
+        const who = roster.find((m) => m.discordId && m.discordId === String(b.uid || "")) || roster.find((m) => lc(m.roblox) === lc(b.member) || lc(m.nick) === lc(b.member));
+        const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+        const c = cleanRecord({ date: b.date || today, member: who ? who.roblox || who.nick : b.member, action: b.action, description: b.description, notes: b.notes, issuedBy: user.name || "" });
+        if (c.error) return Response.json({ error: c.error === "Add a description." ? "Add the reason." : c.error }, { status: 400 });
+        const list = await getRecords(env); if (list.length >= 3000) return Response.json({ error: "There are too many records. Remove some old ones first." }, { status: 400 });
+        const rec = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...c, uid: who && who.discordId ? who.discordId : "", by: user.name, at: new Date().toISOString() };
+        list.push(rec); await env.USEC.put("records", JSON.stringify(list));
+        await audit(env, user, "Gave a punishment", c.member + " · " + c.action + " · " + c.description, "members");
+        const notes = [];
+        if (b.role === true && PUNISH_ROLES[c.action]) {
+          if (!rec.uid) notes.push("No Discord account is linked, so no role was given.");
+          else { const id = await punishRoleId(env, c.action); if (!id) notes.push("There's no " + PUNISH_ROLES[c.action] + " role in the server."); else { await deployRoles(env, rec.uid, [id], []); notes.push("Gave them the " + PUNISH_ROLES[c.action] + " role."); } }
+        }
+        if (b.dm === true && rec.uid) {
+          const ok = await dmDeploy(env, rec.uid, { flags: 1 << 15, allowed_mentions: { parse: [] }, components: [{ type: 17, accent_color: 0xB91C1C, components: [
+            TXT("**" + c.action + "** · United Security\n**Reason:** " + c.description + (c.notes ? "\n" + c.notes : "") + "\n-# Given by " + (user.name || "Command") + " on " + c.date + ". Questions go to Command.")] }] }).then((x) => !!x).catch(() => false);
+          notes.push(ok ? "Sent them a DM." : "Couldn't DM them.");
+        } else if (b.dm === true) notes.push("No Discord account is linked, so no DM was sent.");
+        return Response.json({ ok: true, record: rec, note: notes.join(" ") });
+      }
       if (path === "/api/my-report" || path === "/api/my-report.png") { // a mercenary's own monthly statement, on their Activity page
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
         const mk = /^\d{4}-\d{2}$/.test(url.searchParams.get("month") || "") ? url.searchParams.get("month") : mkOf(Date.now());
@@ -2220,7 +2257,7 @@ async function clearBoardsOnce(env) {
 // ---------- Manage permissions ----------
 // Areas match the Manage tabs. Admins (ADMIN_USER_IDS) can do everything; the shield and permissions stay admin-only.
 // Everything a rank or person can be given. Manage sections, actions on the site, and pages they can open.
-const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "leave", "deployments", "deploydismiss", "deploysettings", "deploylogs", "reports", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
+const AREAS = ["members", "records", "activity", "events", "trainings", "awards", "announcements", "leave", "deployments", "deploydismiss", "deploysettings", "deploylogs", "reports", "punishments", "promotions", "promosettings", "applications", "requests", "contracts", "intel", "clients", "treasury", "inventory", "handbook", "assets", "settings", "audit", "analytics"];
 const ACTIONS = ["log", "additem", "request", "comment"]; // log bank entries · add inventory items · send requests · comment on intel
 const VIEWS = ["view:contracts", "view:intel", "view:clients", "view:treasury", "view:inventory", "view:handbook"];
 const KEYS = [...AREAS, ...ACTIONS, ...VIEWS];
@@ -2733,6 +2770,10 @@ async function deployCfg(env) {
     mapW: style === "custom" ? Number(c.mapW) || 0 : 5355, mapH: style === "custom" ? Number(c.mapH) || 0 : 5355, mapAt: c.mapAt || "",
     post, msg: { text: String(m.text || DEPLOY_MSG.text).slice(0, 600), ping: m.ping !== false, join: m.join !== false, joinLabel: String(m.joinLabel || DEPLOY_MSG.joinLabel).slice(0, 40), see: m.see !== false, seeLabel: String(m.seeLabel || DEPLOY_MSG.seeLabel).slice(0, 40), vc: m.vc !== false, vcLabel: String(m.vcLabel || DEPLOY_MSG.vcLabel).slice(0, 40) } };
 }
+// Punishments (Manage → Punishments). Each is a record; some have a matching Discord role in the USEC server.
+const PUNISHMENTS = ["Warning", "Warning II", "Inactivity Warning", "Strike", "Strike II", "Suspension", "Probation", "Demotion", "Termination", "Blacklist"];
+const PUNISH_ROLES = { "Warning": "Warning", "Warning II": "Warning II", "Inactivity Warning": "Inactivity Warning", "Strike": "Strike", "Strike II": "Strike II", "Demotion": "Demotion", "Blacklist": "Blacklisted" };
+async function punishRoleId(env, action) { const name = PUNISH_ROLES[action]; if (!name) return ""; const roles = await guildRoles(env); const r = (roles || []).find((x) => x.name.trim().toLowerCase() === name.toLowerCase()); return r && !isAdminRole(r) ? r.id : ""; }
 // The deployment roles, top to bottom: Deployment Lead, Deployment Supervisor, On Deployment
 const DEPLOY_ROLE_Q = new Map();
 async function deployRoles(env, uid, add, remove) { // one change at a time per person, so two changes never undo each other
