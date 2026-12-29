@@ -3305,7 +3305,8 @@ const isDividerName = (n) => { // the server's dividers are names of invisible c
 };
 function dividerPlan(sorted, have) { // a divider only goes between two groups of roles the person has: never at the top or bottom, one per gap
   const idx = new Map(sorted.map((r, i) => [r.id, i])), all = sorted.filter((r) => isDividerName(r.name) && (r.permissions === undefined || r.permissions === "0")).map((r) => r.id), want = new Set(); // blank roles only: no permissions at all
-  const mine = have.filter((id) => !all.includes(id) && idx.has(id)).map((id) => idx.get(id)).sort((a, b) => a - b);
+  const ignored = new Set(sorted.filter((r) => r.name.trim() === ".").map((r) => r.id)); // the "." role doesn't count: no divider for it
+  const mine = have.filter((id) => !all.includes(id) && !ignored.has(id) && idx.has(id)).map((id) => idx.get(id)).sort((a, b) => a - b);
   for (let k = 1; k < mine.length; k++) {
     for (let j = mine[k] - 1; j > mine[k - 1]; j--) if (all.includes(sorted[j].id)) { want.add(sorted[j].id); break; } // the divider just above the lower group
   }
