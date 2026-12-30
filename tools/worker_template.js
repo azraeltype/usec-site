@@ -2521,6 +2521,8 @@ async function hubAct(env, user, perms, body, ctx) {
     const list = await hubGet(env, "shifts"), open = list.find((s) => s.uid === me.uid && !s.end);
     if (op === "shift.start") {
       if (open) return fail("You're already on shift.");
+      // on your own (not through a deployment): Sergeant and up only. Everyone else's shift starts when they join a deployment.
+      if (!user.admin && !SOLO_SHIFT_RANKS.includes(await rankOfUser(env, user))) return fail("Your shift starts when you join a deployment. Starting a shift on your own is for Sergeant and up.", 403);
       list.unshift({ id: hubId("s"), ...me, start: new Date().toISOString(), end: null, note: hubT(body.note, 120) });
     } else {
       if (!open) return fail("You aren't on shift.");
@@ -2531,6 +2533,13 @@ async function hubAct(env, user, perms, body, ctx) {
     }
     await hubPut(env, "shifts", list.slice(0, 5000));
     return { ok: true };
+  }
+  if (op === "shift.end") { // end someone else's running shift now
+    if (!can("activity")) return no();
+    const list = await hubGet(env, "shifts"), sh = list.find((x) => x.id === String(body.id || "")); if (!sh) return fail("That shift is gone.", 404); if (sh.end) return fail("That shift already ended.");
+    const mins = Math.min(12 * 60, Math.max(0, Math.round((Date.now() - Date.parse(sh.start)) / 6e4)));
+    if (mins < 1) list.splice(list.indexOf(sh), 1); else { sh.end = new Date(Date.parse(sh.start) + mins * 6e4).toISOString(); sh.minutes = mins; sh.endedBy = me.name; }
+    await hubPut(env, "shifts", list); await audit(env, user, "Ended a shift", sh.name + " · " + mins + " min", "people"); return { ok: true };
   }
   if (op === "shift.edit") { // fix someone's shift: its start, end and note
     if (!can("activity")) return no();
@@ -2849,6 +2858,8 @@ async function supRoleOnce(env) {
 }
 const isDepLead = (d, uid) => !!d && !!d.lead && d.lead.uid === uid; // one lead: whoever started it
 const isDepSup = (d, uid) => !!d && (!!(d.sups || {})[uid] || !!(d.coLeads || {})[uid]); // supervisors (older deployments called them co-leads)
+const SOLO_SHIFT_RANKS = ["Sergeant", "Deployment Lead", "Captain", "High Command", "Division Leader", "Administration", "Advisor"];
+async function rankOfUser(env, user) { try { const r = JSON.parse((await env.USEC.get("roster")) || "[]").find((m) => m.discordId === String(user.id)); return (r && r.rank) || user.rank || ""; } catch (e) { return user.rank || ""; } }
 const HIGH_RANKS = ["Division Leader", "High Command", "Advisor", "Captain"]; // high ranks and command can log without being supervisors
 async function canDepLog(env, d, user) { const uid = String(user.id); return !!user.admin || isDepLead(d, uid) || isDepSup(d, uid) || HIGH_RANKS.includes(await currentRank(env, user)); }
 // Once: rename the deployment role to "On Deployment" and give it its icon
