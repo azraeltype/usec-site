@@ -284,7 +284,7 @@ export default {
       return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user), promotion: await unseenPromotion(env, user.id) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
-    if (path === "/shift-fix" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("shiftFix:v1")) || "{}"); return Response.json({ done: !!st.done, fixed: st.fixed || 0, minutesRemoved: st.minutesRemoved || 0, at: st.at || null }, { headers: { "Cache-Control": "no-store" } }); }
+    if (path === "/shift-fix" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("shiftFix:v1")) || "{}"), mg = JSON.parse((await env.USEC.get("shiftMerge:v1")) || "{}"); return Response.json({ done: !!st.done, fixed: st.fixed || 0, minutesRemoved: st.minutesRemoved || 0, at: st.at || null, overlaps: { done: !!mg.done, merged: mg.merged || 0, minutesRemoved: mg.minutesRemoved || 0, people: mg.people || 0, at: mg.at || null } }, { headers: { "Cache-Control": "no-store" } }); }
     if (path === "/forum-dedupe" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("forumDedupe:v1")) || "{}"); return Response.json({ done: !!st.done, deletedSoFar: st.total || {}, lastRun: st.ran || null, last: st.last || {} }, { headers: { "Cache-Control": "no-store" } }); }
     if (path === "/forum-move" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("forumMove:v1")) || "{}"); return Response.json({ done: !!st.done, deleted: st.deleted || {}, cleared: st.cleared || {}, posts: st.posts || {}, error: st.error || "", postError: st.postError || "", at: st.at || null }, { headers: { "Cache-Control": "no-store" } }); }
     if (path.startsWith("/r/") && req.method === "GET") { // a monthly report, by its link: the page, its PNG and its PDF
@@ -1135,7 +1135,7 @@ export default {
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
     env = lessWrites(env);
-    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
+    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); if ((await env.USEC.get("shiftFix:v1")) && !(await env.USEC.get("shiftMerge:v1"))) await shiftMergeOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
@@ -2549,6 +2549,7 @@ async function hubAct(env, user, perms, body, ctx) {
     if (s.end && !isFinite(en)) return fail("Pick when the shift ended.");
     if (st > now + 60000) return fail("The start can't be in the future.");
     if (isFinite(en)) { if (en <= st) return fail("The end has to be after the start."); if (en > now + 60000) return fail("The end can't be in the future."); if (en - st > 24 * 3600000) return fail("A shift can't be longer than 24 hours."); }
+    if (overlapsShift(list, s.uid, st, isFinite(en) ? en : Date.now(), s.id)) return fail("That would overlap another of " + s.name + "'s shifts. Change or remove that one first.");
     const before = (s.minutes || 0) + " min";
     s.start = new Date(st).toISOString();
     if (isFinite(en)) { s.end = new Date(en).toISOString(); s.minutes = Math.round((en - st) / 60000); }
@@ -2564,6 +2565,7 @@ async function hubAct(env, user, perms, body, ctx) {
     const w = who(), mins = Math.round(Number(body.minutes)); if (!w) return fail("Pick a member.");
     if (!isDay(body.date)) return fail("Pick a date."); if (!(mins >= 1 && mins <= 720)) return fail("Minutes must be between 1 and 720.");
     const start = new Date(body.date + "T12:00:00Z").toISOString();
+    if (overlapsShift(list, w.uid, Date.parse(start), Date.parse(start) + mins * 6e4)) return fail(w.name + " already has a shift at that time that day. Edit that shift instead.");
     list.unshift({ id: hubId("s"), ...w, start, end: new Date(Date.parse(start) + mins * 6e4).toISOString(), minutes: mins, note: hubT(body.note, 120) || "Added by " + me.name });
     await hubPut(env, "shifts", list.slice(0, 5000)); await audit(env, user, "Logged a shift", w.name + " · " + mins + " min", "people");
     return { ok: true };
@@ -2928,6 +2930,38 @@ async function depShiftsOff(env, uids) {
   return out;
 }
 const depMins = (j) => Math.min(12 * 60, Math.max(0, Math.round((Date.now() - Date.parse(j.at)) / 6e4))); // time in the deployment since they (re)joined
+// Someone can only be on one shift at a time. Overlapping or duplicate shifts are merged into one.
+function mergeShifts(list) {
+  const by = new Map(), out = []; let merged = 0, minutesRemoved = 0; const names = new Set();
+  for (const sh of list) { const k = String(sh.uid); if (!by.has(k)) by.set(k, []); by.get(k).push(sh); }
+  const keep = new Set();
+  for (const arr of by.values()) {
+    arr.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+    let cur = null;
+    for (const sh of arr) {
+      const a = Date.parse(sh.start), b = sh.end ? Date.parse(sh.end) : Infinity;
+      if (cur && a < cur._b) { // starts before the last one ended: fold it in
+        const before = (cur.minutes || 0) + (sh.minutes || 0);
+        if (b > cur._b) { cur._b = b; cur.end = sh.end || null; }
+        if (cur.end) { cur.minutes = Math.round((Date.parse(cur.end) - Date.parse(cur.start)) / 6e4); minutesRemoved += Math.max(0, before - cur.minutes); } else delete cur.minutes;
+        if (!cur.note && sh.note) cur.note = sh.note;
+        cur.merged = (cur.merged || 0) + 1; merged++; names.add(sh.name || cur.name || ""); continue;
+      }
+      cur = sh; cur._b = b; keep.add(sh);
+    }
+  }
+  for (const sh of list) if (keep.has(sh)) { delete sh._b; out.push(sh); }
+  return { list: out, merged, minutesRemoved, people: [...names].filter(Boolean) };
+}
+const overlapsShift = (list, uid, a, b, skipId) => list.some((x) => String(x.uid) === String(uid) && x.id !== skipId && Date.parse(x.start) < b && (x.end ? Date.parse(x.end) : Infinity) > a);
+async function shiftMergeOnce(env) {
+  const st = JSON.parse((await env.USEC.get("shiftMerge:v1")) || "{}"); if (st.done) return st;
+  const list = await hubGet(env, "shifts"); if (!list.length) return st;
+  const r = mergeShifts(list);
+  if (r.merged) { await hubPut(env, "shifts", r.list); await audit(env, { name: "The site" }, "Merged overlapping shifts", r.merged + " shifts folded in · " + r.minutesRemoved + " min of double-counted time removed · " + r.people.join(", "), "people").catch(() => {}); }
+  const res = { done: true, at: new Date().toISOString(), merged: r.merged, minutesRemoved: r.minutesRemoved, people: r.people.length };
+  await env.USEC.put("shiftMerge:v1", JSON.stringify(res)); return res;
+}
 // Once: shifts that kept running after their deployment (or after they left it) are cut back to when they left. Status: /shift-fix
 async function shiftFixOnce(env) {
   const st = JSON.parse((await env.USEC.get("shiftFix:v1")) || "{}"); if (st.done) return st;
