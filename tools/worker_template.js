@@ -284,6 +284,7 @@ export default {
       return Response.json(user ? { id: user.id, name: user.name, handle: user.handle || '', avatar: user.avatar, rank: user.rank, admin: !!user.admin, perms: await permsFor(env, user), promotion: await unseenPromotion(env, user.id) } : { signedIn: false, shield: await shieldOn(env) }, { status: user ? 200 : 401 });
     }
 
+    if (path === "/shift-fix" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("shiftFix:v1")) || "{}"); return Response.json({ done: !!st.done, fixed: st.fixed || 0, minutesRemoved: st.minutesRemoved || 0, at: st.at || null }, { headers: { "Cache-Control": "no-store" } }); }
     if (path === "/forum-dedupe" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("forumDedupe:v1")) || "{}"); return Response.json({ done: !!st.done, deletedSoFar: st.total || {}, lastRun: st.ran || null, last: st.last || {} }, { headers: { "Cache-Control": "no-store" } }); }
     if (path === "/forum-move" && req.method === "GET") { const st = JSON.parse((await env.USEC.get("forumMove:v1")) || "{}"); return Response.json({ done: !!st.done, deleted: st.deleted || {}, cleared: st.cleared || {}, posts: st.posts || {}, error: st.error || "", postError: st.postError || "", at: st.at || null }, { headers: { "Cache-Control": "no-store" } }); }
     if (path.startsWith("/r/") && req.method === "GET") { // a monthly report, by its link: the page, its PNG and its PDF
@@ -1134,7 +1135,7 @@ export default {
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
     env = lessWrites(env);
-    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
+    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
@@ -2901,6 +2902,45 @@ async function shiftOff(env, id) {
   if (mins < 1) list.splice(list.indexOf(s), 1); else { s.end = new Date(Date.parse(s.start) + mins * 6e4).toISOString(); s.minutes = mins; }
   await hubPut(env, "shifts", list); return mins;
 }
+// Leaving a deployment (or the deployment ending) ends the person's shift, whichever shift is running, in one save.
+// (USEC is only on duty during deployments, so a shift left running afterwards only adds time that wasn't served.)
+async function depShiftsOff(env, uids) {
+  const set = new Set(uids.filter(Boolean)); if (!set.size) return {};
+  const list = await hubGet(env, "shifts"), now = Date.now(), out = {}; let changed = false;
+  for (const s of list.slice()) {
+    if (s.end || !set.has(String(s.uid))) continue;
+    const mins = Math.min(12 * 60, Math.max(0, Math.round((now - Date.parse(s.start)) / 6e4)));
+    if (mins < 1) list.splice(list.indexOf(s), 1); else { s.end = new Date(Date.parse(s.start) + mins * 6e4).toISOString(); s.minutes = mins; }
+    out[s.uid] = (out[s.uid] || 0) + mins; changed = true;
+  }
+  if (changed) await hubPut(env, "shifts", list);
+  return out;
+}
+const depMins = (j) => Math.min(12 * 60, Math.max(0, Math.round((Date.now() - Date.parse(j.at)) / 6e4))); // time in the deployment since they (re)joined
+// Once: shifts that kept running after their deployment (or after they left it) are cut back to when they left. Status: /shift-fix
+async function shiftFixOnce(env) {
+  const st = JSON.parse((await env.USEC.get("shiftFix:v1")) || "{}"); if (st.done) return st;
+  const deps = await liveGet(env, "deployments", null), list = await hubGet(env, "shifts"), fixed = [];
+  if (!Array.isArray(deps) || !deps.length || !list.length) return st; // nothing read: try again next minute
+  for (const d of deps) {
+    if (!d.startedAt) continue; const dStart = Date.parse(d.startedAt), dEnd = d.endedAt ? Date.parse(d.endedAt) : null;
+    for (const [uid, j] of Object.entries(d.joined || {})) {
+      const out = j.left ? Date.parse(j.left) : dEnd; if (!out) continue; // still in a live deployment
+      for (const sh of list) {
+        if (String(sh.uid) !== uid) continue;
+        const a = Date.parse(sh.start), b = sh.end ? Date.parse(sh.end) : Date.now();
+        if (a < dStart - 30 * 60000 || a > out) continue; // only shifts that started with this deployment
+        if (b <= out + 15 * 60000) continue; // ended on time (15 minutes' grace)
+        const mins = Math.max(1, Math.round((out - a) / 6e4)), before = sh.end ? sh.minutes || Math.round((b - a) / 6e4) : Math.min(720, Math.round((b - a) / 6e4));
+        sh.end = new Date(a + mins * 6e4).toISOString(); sh.minutes = mins; sh.fixed = { at: new Date().toISOString(), why: "Kept running after " + (d.title || "the deployment") };
+        fixed.push({ name: sh.name || j.name || "", dep: d.title || "", removed: Math.max(0, before - mins) });
+      }
+    }
+  }
+  if (fixed.length) { await hubPut(env, "shifts", list); for (const f of fixed) await audit(env, { name: "The site" }, "Fixed a shift left running", f.name + " · " + f.dep + " · " + f.removed + " min removed", "people").catch(() => {}); }
+  const res = { done: true, at: new Date().toISOString(), fixed: fixed.length, minutesRemoved: fixed.reduce((n, f) => n + f.removed, 0), people: [...new Set(fixed.map((f) => f.name))] };
+  await env.USEC.put("shiftFix:v1", JSON.stringify(res)); return res;
+}
 // ---------- Deployment logs: the arrest, attack and deal logs that go to ORP's /log commands ----------
 const FLOG_KINDS = ["arrest", "attack", "deal"];
 const canAllLogs = (user, perms) => !!user.admin || (perms || []).includes("deploylogs");
@@ -2984,12 +3024,11 @@ async function deployAct(env, user, perms, body, ctx) {
   }
   if (op === "leave") {
     const j = d.joined[me.uid]; if (!j || j.left) return fail("You're not in it.");
-    const mins = await shiftOff(env, j.shiftId); j.left = new Date().toISOString(); j.mins = (j.mins || 0) + mins;
+    const inNow = depMins(j), mins = (await depShiftsOff(env, [me.uid]))[me.uid] || 0; j.left = new Date().toISOString(); j.mins = (j.mins || 0) + inNow;
     if ((d.coLeads || {})[me.uid]) { delete d.coLeads[me.uid]; later(deployRole(env, me.uid, false, DEPLOY_LEAD_ROLE)); }
     if ((d.sups || {})[me.uid]) delete d.sups[me.uid];
     d.v++; await save(); later(deployRole(env, me.uid, false));
-    const inMins = Math.max(0, Math.round((Date.parse(j.left) - Date.parse(j.at)) / 6e4)) + ((j.mins || 0) - mins);
-    return { ok: true, left: { title: d.title, inMins, shiftMins: j.shiftId ? mins : null } };
+    return { ok: true, left: { title: d.title, inMins: j.mins || 0, shiftMins: mins || null } };
   }
   const isLead = isDepLead(d, me.uid), isOwner = !!d.lead && d.lead.uid === me.uid;
   if (op === "transfer") { // hand the deployment lead to someone in it: the lead can, and the site admin can at any time
@@ -3037,8 +3076,8 @@ async function deployAct(env, user, perms, body, ctx) {
     if (!isLead && !user.admin && !(perms || []).includes("deploydismiss")) return fail("You don't have permission to dismiss people from deployments.", 403);
     const uid = String(body.uid || ""), j = d.joined[uid]; if (!j) return fail("They're not in this deployment.");
     if (uid === me.uid) return fail("You can't dismiss yourself.");
-    if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); }
     if (d.lead && uid === d.lead.uid) return fail("You can't dismiss the person who started the deployment.");
+    if (!j.left) { j.mins = (j.mins || 0) + depMins(j); await depShiftsOff(env, [uid]); j.left = new Date().toISOString(); }
     if ((d.coLeads || {})[uid]) { delete d.coLeads[uid]; later(deployRole(env, uid, false, DEPLOY_LEAD_ROLE)); }
     if ((d.sups || {})[uid]) delete d.sups[uid];
     j.dismissed = true; d.v++; await save(); later(deployRole(env, uid, false));
@@ -3051,7 +3090,10 @@ async function deployAct(env, user, perms, body, ctx) {
     if (d.status !== "live") return fail("It already ended.");
     const waiting = (await hubGet(env, "deployLogs")).filter((l) => l.dep === d.id && !l.submitted).length;
     if (waiting) return { ...fail("Submit " + (waiting === 1 ? "the log" : "all " + waiting + " logs") + " in #faction-logs in the Oceanpoint Civilian Operations server first, and mark " + (waiting === 1 ? "it" : "each one") + " as submitted. Then you can end the deployment."), logsWaiting: waiting };
-    let total = 0; for (const [uid, j] of Object.entries(d.joined)) if (!j.left) { j.mins = (j.mins || 0) + (await shiftOff(env, j.shiftId)); j.left = new Date().toISOString(); } Object.values(d.joined).forEach((j) => { total += j.mins || 0; });
+    let total = 0; const stillIn = Object.entries(d.joined).filter(([, j]) => !j.left);
+    for (const [, j] of stillIn) { j.mins = (j.mins || 0) + depMins(j); j.left = new Date().toISOString(); }
+    await depShiftsOff(env, stillIn.map(([uid]) => uid)); // everyone still in: their shift ends now
+    Object.values(d.joined).forEach((j) => { total += j.mins || 0; });
     d.status = "ended"; d.endedAt = new Date().toISOString(); d.endedBy = me.name; d.v++; await save();
     { const supId = await supRoleId(env); // the lead loses Deployment Lead, supervisors lose Deployment Supervisor, everyone loses On Deployment
       [...new Set([d.lead && d.lead.uid, ...Object.keys(d.joined || {}), ...Object.keys(d.coLeads || {}), ...Object.keys(d.sups || {})].filter(Boolean))].forEach((uid) => later(deployRoles(env, uid, [], [DEPLOY_ROLE, DEPLOY_LEAD_ROLE, supId]))); }
