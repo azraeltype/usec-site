@@ -2531,6 +2531,22 @@ async function hubAct(env, user, perms, body, ctx) {
     await hubPut(env, "shifts", list.slice(0, 5000));
     return { ok: true };
   }
+  if (op === "shift.edit") { // fix someone's shift: its start, end and note
+    if (!can("activity")) return no();
+    const list = await hubGet(env, "shifts"), s = list.find((x) => x.id === String(body.id || "")); if (!s) return fail("That shift is gone.", 404);
+    const st = Date.parse(body.start || ""), en = body.end ? Date.parse(body.end) : NaN, now = Date.now();
+    if (!isFinite(st)) return fail("Pick when the shift started.");
+    if (s.end && !isFinite(en)) return fail("Pick when the shift ended.");
+    if (st > now + 60000) return fail("The start can't be in the future.");
+    if (isFinite(en)) { if (en <= st) return fail("The end has to be after the start."); if (en > now + 60000) return fail("The end can't be in the future."); if (en - st > 24 * 3600000) return fail("A shift can't be longer than 24 hours."); }
+    const before = (s.minutes || 0) + " min";
+    s.start = new Date(st).toISOString();
+    if (isFinite(en)) { s.end = new Date(en).toISOString(); s.minutes = Math.round((en - st) / 60000); }
+    if ("note" in body) s.note = hubT(body.note, 120);
+    s.edited = { by: me.name, at: new Date().toISOString() };
+    await hubPut(env, "shifts", list); await audit(env, user, "Edited a shift", s.name + " · " + before + " → " + (s.end ? s.minutes + " min" : "still on shift"), "people");
+    return { ok: true, shift: s };
+  }
   if (op === "shift.add" || op === "shift.remove") {
     if (!can("activity")) return no();
     const list = await hubGet(env, "shifts");
@@ -2771,8 +2787,9 @@ async function deployCfg(env) {
     post, msg: { text: String(m.text || DEPLOY_MSG.text).slice(0, 600), ping: m.ping !== false, join: m.join !== false, joinLabel: String(m.joinLabel || DEPLOY_MSG.joinLabel).slice(0, 40), see: m.see !== false, seeLabel: String(m.seeLabel || DEPLOY_MSG.seeLabel).slice(0, 40), vc: m.vc !== false, vcLabel: String(m.vcLabel || DEPLOY_MSG.vcLabel).slice(0, 40) } };
 }
 // Punishments (Manage → Punishments). Each is a record; some have a matching Discord role in the USEC server.
-const PUNISHMENTS = ["Warning", "Warning II", "Inactivity Warning", "Strike", "Strike II", "Suspension", "Probation", "Demotion", "Termination", "Blacklist"];
-const PUNISH_ROLES = { "Warning": "Warning", "Warning II": "Warning II", "Inactivity Warning": "Inactivity Warning", "Strike": "Strike", "Strike II": "Strike II", "Demotion": "Demotion", "Blacklist": "Blacklisted" };
+// The punishments in the USEC handbook (Policy guide → Command & infractions), lightest first
+const PUNISHMENTS = ["Deployment dismissal", "Warning", "Strike", "Suspension", "Probation", "Termination", "Blacklist"];
+const PUNISH_ROLES = { "Warning": "Warning", "Strike": "Strike", "Termination": "Exiled", "Blacklist": "Blacklisted" };
 async function punishRoleId(env, action) { const name = PUNISH_ROLES[action]; if (!name) return ""; const roles = await guildRoles(env); const r = (roles || []).find((x) => x.name.trim().toLowerCase() === name.toLowerCase()); return r && !isAdminRole(r) ? r.id : ""; }
 // The deployment roles, top to bottom: Deployment Lead, Deployment Supervisor, On Deployment
 const DEPLOY_ROLE_Q = new Map();
