@@ -2647,7 +2647,7 @@ Continue with Discord
 </div>
 </sc-if>
 <sc-if value="{{ logOpenNow }}" hint-placeholder-val="{{ false }}">
-<div style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
+<div class="keep-scroll" style="position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; background: rgba(0,0,0,0.45); backdrop-filter: blur(6px)">
 <form onSubmit="{{ logEntry }}" role="dialog" aria-modal="true" aria-label="Log a bank entry" class="pop" style="width: 100%; max-width: 680px; box-sizing: border-box; box-shadow: 0 24px 80px var(--shadow); display: flex; flex-direction: column; gap: 18px; padding: 32px; border-radius: 28px; background: var(--surface); border: 1px solid var(--border)">
 <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px"><h2 style="margin: 0; font-size: 24px; font-weight: 700">Log a bank entry</h2><button type="button" onClick="{{ closeLog }}" aria-label="Close" class="gb" style="width: 44px; padding: 0">✕</button></div>
 <p style="margin: -10px 0 0; color: var(--muted); font-size: 14px">Tell a Captain or higher about a sale before logging it (policy 3.8).</p>
@@ -2761,6 +2761,18 @@ class Component extends DCLogic {
     requestAnimationFrame(step);
   }
   renderVals() {
+    // Popups that scroll (the bank entry form, deployment logs) are redrawn on every change; keep their scroll position so
+    // picking an item or editing a line doesn't jump back to the top. A popup that's newly opened still starts at the top.
+    if (typeof window !== 'undefined' && !window.__usecKeepScroll && typeof MutationObserver !== 'undefined') {
+      window.__usecKeepScroll = true; const SEL = '.keep-scroll, .deppop-bg', last = { top: 0, t: 0 };
+      document.addEventListener('scroll', (e) => { const el = e.target; if (el && el.matches && el.matches(SEL)) { last.top = el.scrollTop; last.t = Date.now(); } }, true);
+      const has = (nodes) => [...nodes].some((n) => n.nodeType === 1 && (n.matches(SEL) || n.querySelector(SEL)));
+      new MutationObserver((muts) => {
+        const removed = muts.some((m) => has(m.removedNodes)), added = muts.some((m) => has(m.addedNodes));
+        if (removed && added && last.top > 0) { const el = document.querySelector(SEL); if (el && el.scrollTop !== last.top) { const top = last.top; el.scrollTop = top; requestAnimationFrame(() => { if (el.isConnected && el.scrollTop < top) el.scrollTop = top; }); } }
+        else if (removed && !document.querySelector(SEL)) last.top = 0; // closed: the next one opens at the top
+      }).observe(document.body, { childList: true, subtree: true });
+    }
     const s = this.state, set = (o) => () => { this.setState(o); try { window.scrollTo(0, 0); } catch (e) {} };
     const solid = 'background: var(--text); color: var(--bg)', line = 'background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--text)', soft = 'background: var(--soft); color: var(--text2)';
     const tone = { critical: solid, severe: solid, active: solid, high: line, open: line, inactive: line, pending: line, approved: solid };
