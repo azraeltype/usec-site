@@ -396,6 +396,10 @@ export default {
         const info = await (await reportCall(env, { op: "mine-info", month: mk, uid: user.id })).json().catch(() => ({ none: true }));
         const now = mkOf(Date.now()); return Response.json({ ...info, months: [0, 1, 2, 3].map((n) => { const k = mkShift(now, -n); return { v: k, label: mkName(k) + (n === 0 ? " (so far)" : "") }; }) });
       }
+      if (path === "/api/year-stats" && req.method === "GET") { // the year in review as text, for the admin
+        if (!user || !user.admin) return Response.json({ error: "Only the admin can see this." }, { status: 403 });
+        return reportCall(env, { op: "year", year: Number(url.searchParams.get("year")) || new Date().getUTCFullYear() - 1 }).then((r) => new Response(r.body, { status: r.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }));
+      }
       if (path === "/api/reports" || path === "/api/reports/preview") { // Manage → Reports
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
         if (!user.admin && !(await permsFor(env, user)).includes("reports")) return Response.json({ error: "You don't have permission to see reports." }, { status: 403 });
@@ -3844,8 +3848,8 @@ async function discordMsgCounts(env, sql, mk, uids, from, to) { // { uid: messag
 const discordPts = (p) => Math.min(40, (p.dMsgs || 0) / 2) + Math.min(40, (p.vcMin || 0) / 15);
 // ---------- gathering the numbers ----------
 const lc = (s) => String(s || "").trim().toLowerCase();
-async function reportData(env, mk, sqlAnalytics, liveDeploys) {
-  const [from, end] = mkRange(mk), now = Date.now(), to = Math.min(end, now), partial = now < end;
+async function reportData(env, mk, sqlAnalytics, liveDeploys, range) { // range: { from, end, noDiscord } for a span other than a month (the year in review)
+  const [from, end] = range ? [range.from, range.end] : mkRange(mk), now = Date.now(), to = Math.min(end, now), partial = now < end;
   const inR = (iso) => { const t = Date.parse(iso || ""); return t >= from && t < to; };
   const days = Math.max(1, Math.ceil((to - from) / 86400000)), monthDays = Math.round((end - from) / 86400000);
   const J = async (k, d) => { try { return JSON.parse((await env.USEC.get(k)) || "null") || d; } catch (e) { return d; } };
@@ -3931,7 +3935,7 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys) {
   }
   for (const g of guests) if (inR(g.first)) T.newGuests++;
   // Discord: messages sent and time in voice channels
-  { const uids = people.map((p) => p.uid), counts = await discordMsgCounts(env, sqlAnalytics, mk, uids, from, to).catch(() => ({})), vc = sqlGet(sqlAnalytics, "vcmin:" + mk) || {};
+  if (!range || !range.noDiscord) { const uids = people.map((p) => p.uid), counts = await discordMsgCounts(env, sqlAnalytics, mk, uids, from, to).catch(() => ({})), vc = sqlGet(sqlAnalytics, "vcmin:" + mk) || {};
     for (const p of people) { p.dMsgs = counts[p.uid] || 0; p.vcMin = vc[p.uid] || 0; T.dMsgs += p.dMsgs; T.vcMin += p.vcMin; }
     T.dKnown = Object.keys(counts).length > 0; }
   // the analytics: page views, visits (each time someone comes to the site) and days active
@@ -4261,6 +4265,7 @@ async function reportJob(env, sql, deploys, b) {
     if (b.who && b.who !== "usec") { const p = R.people.find((x) => x.uid === String(b.who)); if (!p) return new Response("Not found", { status: 404 }); const g = await renderPic((g) => drawMerc(g, R, p, null, "usec-orp.com")); return new Response(await picPng(g), { headers: { "Content-Type": "image/png" } }); }
     return new Response(await picPng(await renderPic((g) => drawUsec(g, R, "usec-orp.com"))), { headers: { "Content-Type": "image/png" } });
   }
+  if (b.op === "year") return new Response(yearText(await yearStats(env, sql, deploys, Number(b.year) || 2026)));
   if (b.op === "stats") {
     const R = await reportBuild(env, mk, sql, deploys);
     return Response.json({ month: mk, label: mkName(mk), partial: R.partial, T: R.T, people: R.people.map((p) => ({ uid: p.uid, name: p.name, rank: p.rank, avatar: p.avatar, score: p.score, place: p.place, standing: p.standing, shiftMin: p.shiftMin, shifts: p.shifts, deps: p.deps, depMin: p.depMin, led: p.led, supd: p.supd, tLogs: p.tLogs, tAssoc: p.tAssoc, cLogs: p.cLogs, siteDays: p.siteDays, visits: p.visits, dMsgs: p.dMsgs, vcMin: p.vcMin, leaveDays: p.leaveDays, prevScore: p.prev.score, note: p.note, infr: p.infr, sent: p.sent })) });
@@ -4376,3 +4381,77 @@ function doPost(e) {
   return out({ url: doc.getUrl(), pdf: pdf.getUrl() });
 }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }`;
+
+// ---------- the year in review: one year of the site and the Discord server, as text to post ----------
+async function yearStats(env, sql, deploys, year) {
+  const from = nyMidnight(year, 1), end = nyMidnight(year + 1, 1), now = Date.now(), to = Math.min(end, now);
+  const R = await reportData(env, year + "-12", sql, deploys, { from, end, noDiscord: true });
+  const T = R.T, people = R.people, J = async (k, d) => { try { return JSON.parse((await env.USEC.get(k)) || "null") || d; } catch (e) { return d; } };
+  const inY = (iso) => { const t = Date.parse(iso || ""); return t >= from && t < to; };
+  const roster = await J("roster", []), clients = await J("clients", []), records = await J("records", []);
+  const mercs = roster.filter((m) => m.rank && m.rank !== "Advisor");
+  const ranks = {}; for (const m of mercs) ranks[m.rank] = (ranks[m.rank] || 0) + 1;
+  const yDeps = (deploys || []).filter((d) => inY(d.startedAt));
+  const depLen = (d) => Math.max(0, ((d.endedAt ? Date.parse(d.endedAt) : now) - Date.parse(d.startedAt)) / 60000);
+  const longest = yDeps.reduce((a, d) => (!a || depLen(d) > depLen(a) ? d : a), null), biggest = yDeps.reduce((a, d) => (!a || Object.keys(d.joined || {}).length > Object.keys(a.joined || {}).length ? d : a), null);
+  const top = (k, n = 3) => people.filter((p) => p[k] > 0).sort((a, b) => b[k] - a[k]).slice(0, n).map((p) => ({ name: p.name, v: p[k] }));
+  people.forEach((p) => (p.logsAll = p.tLogs + p.cLogs));
+  const out = { year, partial: now < end, asOf: new Date(to).toISOString(),
+    site: { mercenariesNow: mercs.length, ranks, newMercenaries: mercs.filter((m) => inY(m.joined)).length,
+      shifts: T.shifts, shiftHours: Math.round(T.shiftMin / 60), deployments: T.deps, deploymentHours: Math.round(T.depMin / 60), deploymentJoins: T.depJoins, peopleDeployed: T.depPeople,
+      longestDeployment: longest ? { hours: Math.round(depLen(longest) / 6) / 10, date: longest.startedAt.slice(0, 10) } : null,
+      biggestDeployment: biggest ? { people: Object.keys(biggest.joined || {}).length, date: biggest.startedAt.slice(0, 10) } : null,
+      moneyIn: T.mIn, moneyOut: T.mOut, net: T.mIn - T.mOut, bankEntries: T.entries, biggestEntry: T.biggest, balance: await bankBalance(env).catch(() => 0), deploymentMoney: T.depMoney,
+      civOpsLogs: T.cLogs, arrests: T.arrests, attacks: T.attacks, deals: T.deals, dealValue: T.dealValue, submittedToCivOps: T.submitted,
+      promotions: T.promos, demotions: T.demotions, records: T.records, recordKinds: T.recordKinds, allRecords: records.length,
+      announcements: T.announcements, leaveRequests: T.leaveReq, siteChanges: T.changes, changeKinds: T.changeKinds, newGuests: T.newGuests,
+      pageViews: T.views, visits: T.visits, visitors: T.visitors, memberVisitors: T.memberVisitors, guestVisitors: T.guestVisitors,
+      priorityMembersNow: clients.filter((c) => c.status !== "ended").length, priorityMembersEver: clients.length, openContracts: T.openContracts,
+      topShift: top("shiftMin").map((x) => ({ name: x.name, hours: Math.round(x.v / 60) })), topDeps: top("deps"), topLed: top("led"), topLogs: top("logsAll") },
+    discord: {} };
+  // Discord: the server, its members, messages sent this year, and what its audit log still holds (Discord keeps about 45 days)
+  const D = out.discord, get = async (path) => { const r = await discord(env, path).catch(() => null); if (!r) return { status: 0 }; const j = await r.json().catch(() => null); return { status: r.status, j }; };
+  D.serverCreated = new Date(Number(BigInt(GUILD_ID) >> 22n) + 1420070400000).toISOString().slice(0, 10);
+  const g = await get(`/guilds/${GUILD_ID}?with_counts=true`); if (g.j) { D.members = g.j.approximate_member_count; D.online = g.j.approximate_presence_count; D.roles = (g.j.roles || []).length; D.boosts = g.j.premium_subscription_count || 0; D.emojis = (g.j.emojis || []).length; }
+  const ch = await get(`/guilds/${GUILD_ID}/channels`); if (Array.isArray(ch.j)) { D.textChannels = ch.j.filter((c) => c.type === 0 || c.type === 5).length; D.voiceChannels = ch.j.filter((c) => c.type === 2 || c.type === 13).length; D.forums = ch.j.filter((c) => c.type === 15).length; }
+  let after = "0", joined = 0, all = 0, bots = 0; for (let i = 0; i < 5; i++) { const r = await get(`/guilds/${GUILD_ID}/members?limit=1000&after=${after}`); if (!Array.isArray(r.j) || !r.j.length) break;
+    for (const m of r.j) { all++; if (m.user && m.user.bot) bots++; else if (inY(m.joined_at)) joined++; } after = r.j[r.j.length - 1].user.id; if (r.j.length < 1000) break; }
+  if (all) { D.humans = all - bots; D.bots = bots; D.joinedThisYear = joined; }
+  const search = async (q) => { for (let i = 0; i < 3; i++) { const r = await get(`/guilds/${GUILD_ID}/messages/search?min_id=${snowAt(from)}&max_id=${snowAt(to)}&limit=1&include_nsfw=true${q}`);
+    if (r.status === 202) { await new Promise((s) => setTimeout(s, 3000)); continue; } return r.j && typeof r.j.total_results === "number" ? r.j.total_results : r.status === 403 ? "no access" : null; } return "still indexing"; };
+  D.messages = await search(""); D.messagesWithFiles = await search("&has=file"); D.messagesWithLinks = await search("&has=link");
+  D.messagesByMonth = {}; if (typeof D.messages === "number") for (let m = 1; m <= 12; m++) { const a = nyMidnight(year, m), b = Math.min(nyMidnight(m === 12 ? year + 1 : year, m === 12 ? 1 : m + 1), to); if (a >= to) break;
+    const r = await get(`/guilds/${GUILD_ID}/messages/search?min_id=${snowAt(a)}&max_id=${snowAt(b)}&limit=1&include_nsfw=true`); if (r.j && typeof r.j.total_results === "number") D.messagesByMonth[MON[m - 1]] = r.j.total_results; }
+  const AL = { 1: "Server settings changed", 10: "Channels created", 11: "Channels changed", 12: "Channels deleted", 20: "Kicks", 22: "Bans", 23: "Unbans", 24: "Member changes (nicknames, timeouts)", 25: "Role changes on members", 30: "Roles created", 31: "Roles changed", 32: "Roles deleted", 40: "Invites created", 50: "Webhooks created", 72: "Messages deleted", 73: "Bulk deletes", 74: "Messages pinned", 110: "Threads created", 112: "Threads deleted", 121: "Commands' permissions changed", 140: "AutoMod rules created", 143: "AutoMod blocks", 145: "AutoMod timeouts" };
+  const kinds = {}; let before = "", oldest = null, entries = 0;
+  for (let i = 0; i < 20; i++) { const r = await get(`/guilds/${GUILD_ID}/audit-logs?limit=100${before ? "&before=" + before : ""}`); if (!r.j || !Array.isArray(r.j.audit_log_entries)) { if (r.status === 403) D.auditLog = "no access"; break; }
+    const es = r.j.audit_log_entries; if (!es.length) break;
+    for (const e of es) { const t = Number(BigInt(e.id) >> 22n) + 1420070400000; if (t < from) { i = 99; break; } entries++; oldest = t; const k = AL[e.action_type] || "Other"; kinds[k] = (kinds[k] || 0) + 1; }
+    before = es[es.length - 1].id; if (es.length < 100) break; }
+  if (entries) D.auditLog = { entries, since: new Date(oldest).toISOString().slice(0, 10), kinds };
+  return out;
+}
+function yearText(S) {
+  const n = (x) => (typeof x === "number" ? x.toLocaleString("en-US") : x == null ? "unknown" : String(x)), $ = (x) => "$" + Math.round(x || 0).toLocaleString("en-US");
+  const s = S.site, d = S.discord, L = [], kv = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + " " + n(v)).join(", ") || "none";
+  const who = (a, u = "") => a.map((x) => x.name + " (" + n(x.hours != null ? x.hours : x.v) + u + ")").join(", ") || "none";
+  L.push("USEC " + S.year + " in review" + (S.partial ? " (so far)" : "") + " — as of " + S.asOf.slice(0, 16).replace("T", " ") + " UTC", "");
+  L.push("PEOPLE", "Mercenaries now: " + n(s.mercenariesNow), "New mercenaries (joined the server in " + S.year + ", on the roster now): " + n(s.newMercenaries), "By rank: " + kv(s.ranks),
+    "Promotions: " + n(s.promotions) + " · Demotions: " + n(s.demotions), "Records logged: " + n(s.records) + " (" + kv(s.recordKinds) + ")", "Leave requests: " + n(s.leaveRequests), "");
+  L.push("OPERATIONS", "Shifts: " + n(s.shifts) + " · Hours on shift: " + n(s.shiftHours), "Deployments: " + n(s.deployments) + " · Hours deployed: " + n(s.deploymentHours),
+    "Times mercenaries joined a deployment: " + n(s.deploymentJoins) + " · Different people deployed: " + n(s.peopleDeployed),
+    "Longest deployment: " + (s.longestDeployment ? s.longestDeployment.hours + "h on " + s.longestDeployment.date : "none") + " · Biggest: " + (s.biggestDeployment ? s.biggestDeployment.people + " people on " + s.biggestDeployment.date : "none"),
+    "Civ-ops logs: " + n(s.civOpsLogs) + " (arrests " + n(s.arrests) + ", attacks " + n(s.attacks) + ", deals " + n(s.deals) + ") · Sent to Civ Ops: " + n(s.submittedToCivOps), "Value of deals: " + $(s.dealValue),
+    "Contracts on the board: " + n(s.openContracts), "");
+  L.push("TREASURY", "Money in: " + $(s.moneyIn) + " · Money out: " + $(s.moneyOut) + " · Net: " + $(s.net), "Bank entries: " + n(s.bankEntries) + (s.biggestEntry ? " · Largest: " + s.biggestEntry.name + " " + $(s.biggestEntry.amt) : ""),
+    "Made on deployments: " + $(s.deploymentMoney) + " · Bank balance now: " + $(s.balance), "Priority members now: " + n(s.priorityMembersNow) + " (ever: " + n(s.priorityMembersEver) + ")", "");
+  L.push("WEBSITE", "Page views: " + n(s.pageViews) + " · Visits: " + n(s.visits) + " · Visitors: " + n(s.visitors), "Members who used the site: " + n(s.memberVisitors) + " · Guests who signed in: " + n(s.guestVisitors) + " · New guests: " + n(s.newGuests),
+    "Changes made by staff: " + n(s.siteChanges) + " (" + kv(s.changeKinds) + ")", "Announcements: " + n(s.announcements), "");
+  L.push("TOP MERCENARIES", "Most time on shift: " + who(s.topShift, "h"), "Most deployments: " + who(s.topDeps), "Led the most deployments: " + who(s.topLed), "Most logs: " + who(s.topLogs), "");
+  L.push("DISCORD", "Server made: " + d.serverCreated, "Members: " + n(d.members) + (d.humans != null ? " (" + n(d.humans) + " people, " + n(d.bots) + " bots)" : "") + " · Joined in " + S.year + ": " + n(d.joinedThisYear),
+    "Messages sent in " + S.year + ": " + n(d.messages) + " · With files: " + n(d.messagesWithFiles) + " · With links: " + n(d.messagesWithLinks),
+    "By month: " + (Object.entries(d.messagesByMonth || {}).map(([m, v]) => m + " " + n(v)).join(", ") || "unknown"),
+    "Channels: " + n(d.textChannels) + " text, " + n(d.voiceChannels) + " voice, " + n(d.forums) + " forums · Roles: " + n(d.roles) + " · Emojis: " + n(d.emojis) + " · Boosts: " + n(d.boosts),
+    "Audit log (Discord keeps ~45 days): " + (d.auditLog && d.auditLog.entries ? n(d.auditLog.entries) + " actions since " + d.auditLog.since + " — " + kv(d.auditLog.kinds) : n(d.auditLog)));
+  return L.join("\n");
+}

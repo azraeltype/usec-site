@@ -388,6 +388,10 @@ export default {
         const info = await (await reportCall(env, { op: "mine-info", month: mk, uid: user.id })).json().catch(() => ({ none: true }));
         const now = mkOf(Date.now()); return Response.json({ ...info, months: [0, 1, 2, 3].map((n) => { const k = mkShift(now, -n); return { v: k, label: mkName(k) + (n === 0 ? " (so far)" : "") }; }) });
       }
+      if (path === "/api/year-stats" && req.method === "GET") { // the year in review as text, for the admin
+        if (!user || !user.admin) return Response.json({ error: "Only the admin can see this." }, { status: 403 });
+        return reportCall(env, { op: "year", year: Number(url.searchParams.get("year")) || new Date().getUTCFullYear() - 1 }).then((r) => new Response(r.body, { status: r.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }));
+      }
       if (path === "/api/reports" || path === "/api/reports/preview") { // Manage → Reports
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
         if (!user.admin && !(await permsFor(env, user)).includes("reports")) return Response.json({ error: "You don't have permission to see reports." }, { status: 403 });
