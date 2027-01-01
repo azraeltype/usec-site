@@ -120,8 +120,7 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys) {
   for (const x of promos) if (inR(x.at)) { if (x.up === false) T.demotions++; else T.promos++; const p = byUid.get(String(x.discordId)); if (p && x.up !== false) p.promoted = x.to; }
   // people coming in, requests, Priority
   // applications (received, accepted, denied) are confidential: not counted in reports
-  for (const r of reqs) if (inR(r.at)) { if (r.kind === "bounty") T.bountyReq++; else T.intelReq++; const p = r.by && byUid.get(String(r.by.id)); if (p) p.requests++; }
-  for (const r of prio) { if (inR(r.at)) T.prioReq++; if (CLOSED.includes(r.status) && inR(r.updated || r.at)) T.prioDone++; }
+  // bounty, intel and Priority requests are left out of the reports
   T.prioMembers = clients.filter((c) => c.status !== "ended").length; T.prioPaid = clients.filter((c) => (c.months || []).includes(mk)).length;
   T.openContracts = (contracts || SEED.contracts || []).length;
   for (const r of records) { const t = Date.parse((r.date || "") + "T12:00:00Z"); if (t >= from && t < to) { T.records++; const k = r.action || "Other"; T.recordKinds[k] = (T.recordKinds[k] || 0) + 1;
@@ -151,7 +150,7 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys) {
   return { mk, from, to, end, partial, days, monthDays, T: { ...T, depPeople: T.depPeople.size }, people, rosterSize: roster.filter((m) => m.rank && m.rank !== "Advisor").length };
 }
 // The score: one number to rank people by. Time on shift counts most, then deployments, logging and the rest.
-const reportScore = (p) => Math.round(p.shiftMin / 6 + p.deps * 15 + p.led * 20 + p.supd * 8 + (p.tLogs + p.cLogs) * 5 + p.tAssoc * 2 + p.requests * 3 + p.siteDays);
+const reportScore = (p) => Math.round(p.shiftMin / 6 + p.deps * 15 + p.led * 20 + p.supd * 8 + (p.tLogs + p.cLogs) * 5 + p.tAssoc * 2 + p.siteDays);
 function reportStanding(p, cfg, partial) {
   const hours = p.shiftMin / 60, meets = hours >= cfg.minHours || p.deps >= cfg.minDeps;
   if (meets) return { key: "active", label: "Active", text: partial ? "Meets the minimum so far this month." : "Met the activity minimum." };
@@ -354,7 +353,7 @@ function drawUsec(g, R, link) {
   y = g.para(usecSummary(R), 40, y + 112, "r15", C.ink, 780, 24) + 18;
   y = figures(g, y, [["Time on shift", fmtH(T.shiftMin), prevMon + ": " + fmtH(P.shiftMin)], ["Deployments", fmtN(T.deps), prevMon + ": " + fmtN(P.deps)],
     ["Net income", fmtMoney(T.mIn - T.mOut), prevMon + ": " + fmtMoney(P.mIn - P.mOut)], ["Met the minimum", T.active + " of " + R.people.length, prevMon + ": " + R.prevActive]]);
-  y = pair(g, y, ["Operations", [["Deployments hosted", fmtN(T.deps)], ["Time deployed", fmtH(T.depMin)], ["Average turnout", T.deps ? (T.depJoins / T.deps).toFixed(1) + " people" : "—"], ["Shifts logged", fmtN(T.shifts)], ["Average shift", T.shifts ? fmtH(T.shiftMin / T.shifts) : "—"], ["Arrests logged", fmtN(T.arrests)], ["Attacks logged", fmtN(T.attacks)], ["Deals logged", fmtN(T.deals)], ["Logs submitted to Civ Ops", T.cLogs ? T.submitted + " of " + T.cLogs : "—"], ["Bounty and intel requests", fmtN(T.bountyReq + T.intelReq)], ["Priority requests", fmtN(T.prioReq)]]],
+  y = pair(g, y, ["Operations", [["Deployments hosted", fmtN(T.deps)], ["Time deployed", fmtH(T.depMin)], ["Average turnout", T.deps ? (T.depJoins / T.deps).toFixed(1) + " people" : "—"], ["Shifts logged", fmtN(T.shifts)], ["Average shift", T.shifts ? fmtH(T.shiftMin / T.shifts) : "—"], ["Arrests logged", fmtN(T.arrests)], ["Attacks logged", fmtN(T.attacks)], ["Deals logged", fmtN(T.deals)], ["Logs submitted to Civ Ops", T.cLogs ? T.submitted + " of " + T.cLogs : "—"]]],
     ["Treasury", [["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(R.balance)], ["Bank entries", fmtN(T.entries)], ["Largest entry", T.biggest ? fmtMoney(Math.abs(T.biggest.amt)) : "—"], ["Logged during deployments", fmtMoney(T.depMoney)], ["Civ-ops deal value", fmtMoney(T.dealValue)], ["Priority members paid", T.prioPaid + " of " + T.prioMembers]]]);
   y = pair(g, y, ["People", [["Mercenaries", fmtN(R.people.length)], ["Met the minimum", fmtN(T.active)], ["Below the minimum", fmtN(T.low + T.inactive)], ["On leave", fmtN(T.leaveN)], ["Promotions", fmtN(T.promos)], ["Records logged", fmtN(T.records)]]],
     ["Website", [["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Members who visited", fmtN(T.memberVisitors)], ["Guests who visited", fmtN(T.guestVisitors)], ["New guest sign-ins", fmtN(T.newGuests)], ["Changes made on the site", fmtN(T.changes)], ["Announcements posted", fmtN(T.announcements)], ["Leave requests", fmtN(T.leaveReq)]]]);
@@ -387,7 +386,7 @@ function drawMerc(g, R, p, avatar, link) {
   y = g.para(sent, 40, y, "r15", C.ink, 780, 24) + 18;
   y = figures(g, y, [["Time on shift", fmtH(p.shiftMin), prevMon + ": " + fmtH(p.prev.shiftMin)], ["Deployments", fmtN(p.deps), prevMon + ": " + fmtN(p.prev.deps)], ["Activity score", fmtN(p.score), ord(p.place) + " of " + R.people.length], ["Standing", p.standing.label, met ? "Minimum met" : "Minimum not met", standCol(st)]]);
   y = pair(g, y, ["Time and deployments", [["Shifts", fmtN(p.shifts)], ["Average shift", p.shifts ? fmtH(p.shiftMin / p.shifts) : "—"], ["Deployments joined", fmtN(p.deps)], ["Time deployed", fmtH(p.depMin)], ["Deployments led", fmtN(p.led)], ["Deployments supervised", fmtN(p.supd)], ["Approved leave", plural(p.leaveDays, "day")]]],
-    ["Logs and record", [["Bank entries logged", fmtN(p.tLogs)], ["Named on other entries", fmtN(p.tAssoc)], ["Civ-ops logs", fmtN(p.cLogs)], ["Requests sent", fmtN(p.requests)], ["Promotion", p.promoted || "None"], ["Days on the site", fmtN(p.siteDays)]]]);
+    ["Logs and record", [["Bank entries logged", fmtN(p.tLogs)], ["Named on other entries", fmtN(p.tAssoc)], ["Civ-ops logs", fmtN(p.cLogs)], ["Promotion", p.promoted || "None"], ["Days on the site", fmtN(p.siteDays)]]]);
   y = bars(g, y, p.perDay.slice(0, R.days), "Your time on shift by day", R.monthDays, R.mk, 120);
   if (p.infr && p.infr.length) {
     g.text("Infractions this month", 40, y + 16, "s15", C.ink); g.rect(40, y + 28, g.w - 80, 1, C.ink); y += 28;
@@ -444,7 +443,7 @@ async function googleDoc(env, cfg, R, f) { // the Apps Script on the admin's Goo
   if (!cfg.gdocUrl) return null;
   try {
     const T = R.T, b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); };
-    const sections = [["Summary", [usecSummary(R)]], ["Operations", [fmtH(T.depMin) + " deployed across " + plural(T.deps, "deployment"), plural(T.cLogs, "civ-ops log") + ": " + T.arrests + " arrests, " + T.attacks + " attacks, " + T.deals + " deals (" + fmtMoney(T.dealValue) + ")", plural(T.bountyReq, "bounty request") + ", " + plural(T.intelReq, "intel report"), plural(T.prioReq, "Priority request") + ", " + T.prioDone + " handled"]],
+    const sections = [["Summary", [usecSummary(R)]], ["Operations", [fmtH(T.depMin) + " deployed across " + plural(T.deps, "deployment"), plural(T.cLogs, "civ-ops log") + ": " + T.arrests + " arrests, " + T.attacks + " attacks, " + T.deals + " deals (" + fmtMoney(T.dealValue) + ")"]],
       ["Treasury", ["Money in: " + fmtMoney(T.mIn), "Money out: " + fmtMoney(T.mOut), "Bank balance: " + fmtMoney(R.balance), plural(T.entries, "bank entry", "bank entries")]],
       ["People", [R.people.length + " mercenaries: " + T.active + " active, " + T.low + " low, " + T.inactive + " inactive", plural(T.promos, "promotion")]],
       ["Website", [fmtN(T.views) + " page views, " + fmtN(T.visits) + " visits", plural(T.changes, "site change"), plural(T.newGuests, "new guest")]],
