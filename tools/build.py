@@ -207,6 +207,7 @@ window.USEC_EVUP = (dep, file) => fetch('/api/deploy-ev?dep=' + encodeURICompone
   .then((r) => r.json().catch(() => ({})).then((j) => { if (!r.ok) throw new Error(j.error || (r.status === 413 ? 'That file is too big (24 MB at most).' : "Couldn't upload it")); return j.file; }));
 window.USEC_REPORTS = (month) => fetch('/api/reports?month=' + encodeURIComponent(month || '')).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load the report"); return j; }));
 window.USEC_MYREPORT = (month) => fetch('/api/my-report?month=' + encodeURIComponent(month || '')).then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load your statement"); return j; }));
+window.USEC_YEAR = (y, fresh) => fetch('/api/year-stats?year=' + encodeURIComponent(y) + (fresh ? '&fresh=1' : '')).then((r) => r.text().then((t) => { if (!r.ok) { let m = "Couldn't load the yearly stats"; try { m = JSON.parse(t).error || m; } catch (e) {} throw new Error(m); } return t; }));
 window.USEC_PUNISH = () => fetch('/api/punish').then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || "Couldn't load punishments"); return j; }));
 window.USEC_PUNISHPOST = (body) => postJSON('/api/punish', body, "That didn't work");
 window.USEC_REPORTPOST = (body) => postJSON('/api/reports', body, "That didn't work");
@@ -336,7 +337,7 @@ const BOOT_AT = Date.now();
 const PAGE_IDS = ['home', 'contracts', 'intel', 'clients', 'treasury', 'inventory', 'handbook', 'roster', 'profile', 'manage', 'unit', 'deploy'];
 const UNIT_TABS = ['announcements', 'activity', 'leave'];
 const FRONT_IDS = ['front', 'apply', 'priority', 'status', 'client', 'database', 'about']; // the public side: '/' is its home, the portal's home is /portal
-const MANAGE_TABS = ['members', 'records', 'promotions', 'deployments', 'announcements', 'activity', 'reports', 'punishments', 'leave', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'permissions'];
+const MANAGE_TABS = ['members', 'records', 'promotions', 'deployments', 'announcements', 'activity', 'reports', 'punishments', 'leave', 'applications', 'guests', 'priority', 'requests', 'contracts', 'intel', 'treasury', 'inventory', 'handbook', 'assets', 'settings', 'audit', 'analytics', 'yearstats', 'permissions'];
 const TAB_AREAS = { deployments: ['deploysettings'], promotions: ['promotions', 'promosettings'], guests: ['applications'], priority: ['clients'], permissions: [] }; // which permissions open each Manage tab (default: its own name)
 function routeFromPath(path) {
   const seg = path.toLowerCase().split('/').filter(Boolean);

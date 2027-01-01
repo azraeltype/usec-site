@@ -2348,6 +2348,15 @@ Continue with Discord
 </div>
 </sc-if>
 
+<sc-if value="{{ mYear }}" hint-placeholder-val="{{ false }}">
+<section class="ccard" style="margin: 0"><div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 6px"><h2 class="u-fh" style="margin: 0">Year in review</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center"><select class="f" aria-label="Year" style="width: auto" value="{{ yrYearV }}" onChange="{{ yrSetYear }}"><sc-for list="{{ yrYears }}" as="y" hint-placeholder-count="2"><option value="{{ y.v }}">{{ y.l }}</option></sc-for></select>
+<button type="button" class="gb" style="padding: 0 18px" onClick="{{ yrRefresh }}" disabled="{{ yrBusy }}">Recount</button><button type="button" class="pb" style="padding: 0 18px" onClick="{{ yrCopy }}" disabled="{{ yrWait }}">Copy text</button></div></div>
+<p style="margin: 0 0 16px; color: var(--muted); font-size: 14px; line-height: 1.6">Everything from the site and the Discord server for the year, ready to paste into a post. Only you can see this page. Applications are left out: they're confidential. Discord's audit log only keeps about 45 days, and message counts need the bot's Message Content Intent.</p>
+<sc-if value="{{ yrWait }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: var(--muted)">{{ yrWaitText }}</p></sc-if>
+<sc-if value="{{ yrHas }}" hint-placeholder-val="{{ true }}"><pre style="margin: 0; padding: 20px; border-radius: 16px; background: var(--soft); font: 14px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere">{{ yrText }}</pre></sc-if>
+</section>
+</sc-if>
 <sc-if value="{{ mPun }}" hint-placeholder-val="{{ false }}">
 <style>.pn-grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}@media(max-width:980px){.pn-grid{grid-template-columns:1fr}}
 .pn-row{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:6px 14px;align-items:baseline;padding:14px 4px;border-bottom:1px solid var(--border)}.pn-row:last-child{border-bottom:0}
@@ -3087,12 +3096,12 @@ class Component extends DCLogic {
       ['Operations', [['requests', 'Requests', 'Bounty requests and intel reports from mercenaries, waiting for a decision.'], ['contracts', 'Contracts', 'Post, complete and remove contracts.'], ['intel', 'Intel', 'Groups on the watchlist: threat, activity and details.']]],
       ['Finance', [['treasury', 'Treasury', 'The bank ledger. Entries are logged on the Treasury page; remove them here.'], ['inventory', 'Inventory', 'Items, prices and stock.'], ['priority', 'USEC Priority', 'Who has paid for this month, and the role to ping when a member asks for help.']]],
       ['Content', [['handbook', 'Handbook', 'Policies and regulations, edited right on the Handbook page.'], ['assets', 'Assets', 'Every image, icon, font and colour the site uses, ready to download or link.']]],
-      ['Admin', [['settings', 'Site settings', 'The sign-in shield, syncing ranks from Discord, and the Discord channels the site posts to.'], ['audit', 'Audit log', 'Everything that changed on the site: who did it and when. Also posted to your website-audit channel.'], ['analytics', 'Analytics', 'How people use the site: visits, the pages they open, when they come and from where.'], ['permissions', 'Permissions', 'Choose what each rank, or one person, can manage, do and open.']]],
+      ['Admin', [['settings', 'Site settings', 'The sign-in shield, syncing ranks from Discord, and the Discord channels the site posts to.'], ['audit', 'Audit log', 'Everything that changed on the site: who did it and when. Also posted to your website-audit channel.'], ['analytics', 'Analytics', 'How people use the site: visits, the pages they open, when they come and from where.'], ['yearstats', 'Yearly stats', 'The whole year in numbers, from the site and the Discord server, as text ready to post.'], ['permissions', 'Permissions', 'Choose what each rank, or one person, can manage, do and open.']]],
     ];
     const fullAdmin = s.admin !== false;
-    const canArea = (k) => fullAdmin || (k !== 'permissions' && (s.perms || []).includes(k));
+    const canArea = (k) => fullAdmin || (k !== 'permissions' && k !== 'yearstats' && (s.perms || []).includes(k));
     const canTab = (k) => k === 'deployments' ? canArea('deploysettings') : k === 'promotions' ? canArea('promotions') || canArea('promosettings') : k === 'guests' ? canArea('applications') : k === 'priority' ? canArea('clients') : canArea(k);
-    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ deployments: 'deployment', announcements: 'announce', events: 'events', activity: 'activity', trainings: 'training', awards: 'award', leave: 'leave', analytics: 'target', reports: 'logs', punishments: 'eraser', audit: 'search', members: 'operator', records: 'handbook', promotions: 'promote', applications: 'verified', guests: 'search', priority: 'star', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : k === 'applications' && apWaitN ? ' (' + apWaitN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: (k === 'requests' && pendingN > 0) || (k === 'applications' && apWaitN > 0), badge: String(k === 'applications' ? apWaitN : pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
+    const mGroups = MGROUPS.map(([label, items]) => ({ label, items: items.filter(([k]) => canTab(k)).map(([k, name]) => ({ key: k, label: name, icon: ({ deployments: 'deployment', announcements: 'announce', events: 'events', activity: 'activity', trainings: 'training', awards: 'award', leave: 'leave', analytics: 'target', yearstats: 'activity', reports: 'logs', punishments: 'eraser', audit: 'search', members: 'operator', records: 'handbook', promotions: 'promote', applications: 'verified', guests: 'search', priority: 'star', requests: 'ticket', contracts: 'bounty', intel: 'intel', treasury: 'treasury', inventory: 'inventory', handbook: 'handbook', assets: 'image', settings: 'settings', permissions: 'shield' })[k] || 'arrow', selLabel: name + (k === 'requests' && pendingN ? ' (' + pendingN + ')' : k === 'applications' && apWaitN ? ' (' + apWaitN + ')' : ''), current: s.mt === k ? 'page' : 'false', hasBadge: (k === 'requests' && pendingN > 0) || (k === 'applications' && apWaitN > 0), badge: String(k === 'applications' ? apWaitN : pendingN), go: () => this.setState({ mt: k }) })) })).filter((g) => g.items.length);
     const curTab = MGROUPS.flatMap(([g, items]) => items.map((x) => [g, ...x])).find((x) => x[1] === s.mt) || ['People', 'members', 'Members & ranks', ''];
     const mmCompute = (rows) => {
         const q = String(s.mmQ || '').trim().toLowerCase(), rk = s.mmRank || 'all', lk = s.mmLink || 'all';
@@ -5056,6 +5065,22 @@ class Component extends DCLogic {
         dmSaveVc: (e) => { e.preventDefault(); const v = e.target.elements.vcUrl.value.trim(); if (!(LIVED && window.USEC_DEPLOYCFG)) { say2('Saved'); return; } window.USEC_DEPLOYCFG({ vcUrl: v }).then(() => say2('Voice channel saved')).catch((err) => say2(err.message)); } });
       return o;
     })();
+    const yrUI = (() => {
+      if (!(s.page === 'manage' && s.mt === 'yearstats' && fullAdmin)) return { mYear: false };
+      const LIVEY = typeof window !== 'undefined' && !!window.USEC_YEAR, now = new Date(), cy = now.getFullYear();
+      const year = Number(s.yrYear) || (now.getMonth() === 11 ? cy : cy - 1), key = String(year), got = (s.yrText || {})[key];
+      const sayY = (msg) => { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: '' }), 2500); };
+      const load = (fresh) => { this._yrAsked = { ...(this._yrAsked || {}), [key]: true }; this.setState({ yrBusy: true }, !fresh);
+        window.USEC_YEAR(year, fresh).then((t) => this.setState({ yrBusy: false, yrText: { ...(this.state.yrText || {}), [key]: t } })).catch((e) => { this.setState({ yrBusy: false }); sayY(e.message); }); };
+      if (LIVEY && !got && !(this._yrAsked || {})[key]) setTimeout(() => load(false), 0);
+      const SAMPLE = 'USEC ' + year + ' in review\n\nPEOPLE\nMercenaries now: 24\nNew mercenaries: 17\n\nOPERATIONS\nShifts: 412 · Hours on shift: 980\nDeployments: 61\n\nDISCORD\nMessages sent in ' + year + ': 48,210';
+      const text = got || (LIVEY ? '' : SAMPLE);
+      return { mYear: true, yrText: text, yrHas: !!text, yrWait: !text, yrWaitText: s.yrBusy ? 'Counting the whole year… this takes up to a minute (it asks Discord about every month).' : 'Loading…', yrBusy: !!s.yrBusy,
+        yrYears: [cy, cy - 1].map((y) => ({ v: String(y), l: String(y), sel: y === year })), yrYearV: key,
+        yrSetYear: (e) => this.setState({ yrYear: Number(e.target.value) }),
+        yrRefresh: () => { if (LIVEY) load(true); },
+        yrCopy: () => { try { navigator.clipboard.writeText(text).then(() => sayY('Copied')); } catch (e) { sayY("Couldn't copy"); } } };
+    })();
     const punUI = (() => {
       const LIVEP2 = typeof window !== 'undefined' && !!window.USEC_PUNISH;
       if (!(s.page === 'manage' && s.mt === 'punishments' && canArea('punishments'))) return { mPun: false };
@@ -5172,7 +5197,7 @@ class Component extends DCLogic {
     })();
     const shieldOn = s.shield !== false;
     return {
-      ...repUI, ...punUI, ...myRepUI, ...depUI, ...unitUI, ...dashUI, ...invListUI, ...guestsUI, ...cpUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
+      ...repUI, ...yrUI, ...punUI, ...myRepUI, ...depUI, ...unitUI, ...dashUI, ...invListUI, ...guestsUI, ...cpUI, ...frontUI, ...clientsUI, ...appsUI, ...manage, ...promoUI, ...assetsUI, ...auditUI, ...searchUI, ...contractUI, ...anUI, ...inventory, ...builder, ...requestsUI, ...permsUI, ...emptyTexts, ...handbookUI, ...homeUI,
       isGuest: !!(s.me && s.me.guest), notGuest: !(s.me && s.me.guest),
       shieldState: shieldOn ? 'On' : 'Off', shieldPressed: shieldOn ? 'true' : 'false',
       shieldHelp: shieldOn ? 'Only people in the USEC server with the Mercenary role can open the site.' : 'Anyone with the link can view the site without signing in. Manage still needs an admin sign-in.',

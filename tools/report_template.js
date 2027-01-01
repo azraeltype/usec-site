@@ -488,7 +488,11 @@ async function reportJob(env, sql, deploys, b) {
     if (b.who && b.who !== "usec") { const p = R.people.find((x) => x.uid === String(b.who)); if (!p) return new Response("Not found", { status: 404 }); const g = await renderPic((g) => drawMerc(g, R, p, null, "usec-orp.com")); return new Response(await picPng(g), { headers: { "Content-Type": "image/png" } }); }
     return new Response(await picPng(await renderPic((g) => drawUsec(g, R, "usec-orp.com"))), { headers: { "Content-Type": "image/png" } });
   }
-  if (b.op === "year") return new Response(yearText(await yearStats(env, sql, deploys, Number(b.year) || 2026)));
+  if (b.op === "year") { // cached 15 minutes: it makes ~40 Discord calls
+    const y = Number(b.year) || 2026, k = "year:" + y, c = sqlGet(sql, k);
+    if (c && !b.fresh && Date.now() - c.at < 900000) return new Response(c.text);
+    const text = yearText(await yearStats(env, sql, deploys, y)); sqlPut(sql, k, { text, at: Date.now() }); return new Response(text);
+  }
   if (b.op === "stats") {
     const R = await reportBuild(env, mk, sql, deploys);
     return Response.json({ month: mk, label: mkName(mk), partial: R.partial, T: R.T, people: R.people.map((p) => ({ uid: p.uid, name: p.name, rank: p.rank, avatar: p.avatar, score: p.score, place: p.place, standing: p.standing, shiftMin: p.shiftMin, shifts: p.shifts, deps: p.deps, depMin: p.depMin, led: p.led, supd: p.supd, tLogs: p.tLogs, tAssoc: p.tAssoc, cLogs: p.cLogs, siteDays: p.siteDays, visits: p.visits, dMsgs: p.dMsgs, vcMin: p.vcMin, leaveDays: p.leaveDays, prevScore: p.prev.score, note: p.note, infr: p.infr, sent: p.sent })) });
@@ -642,12 +646,12 @@ async function yearStats(env, sql, deploys, year) {
   if (all) { D.humans = all - bots; D.bots = bots; D.joinedThisYear = joined; }
   const search = async (q) => { for (let i = 0; i < 3; i++) { const r = await get(`/guilds/${GUILD_ID}/messages/search?min_id=${snowAt(from)}&max_id=${snowAt(to)}&limit=1&include_nsfw=true${q}`);
     if (r.status === 202) { await new Promise((s) => setTimeout(s, 3000)); continue; } return r.j && typeof r.j.total_results === "number" ? r.j.total_results : r.status === 403 ? "no access" : null; } return "still indexing"; };
-  D.messages = await search(""); D.messagesWithFiles = await search("&has=file"); D.messagesWithLinks = await search("&has=link");
+  D.messages = await search(""); D.messagesWithFiles = await search("&has=file");
   D.messagesByMonth = {}; if (typeof D.messages === "number") for (let m = 1; m <= 12; m++) { const a = nyMidnight(year, m), b = Math.min(nyMidnight(m === 12 ? year + 1 : year, m === 12 ? 1 : m + 1), to); if (a >= to) break;
     const r = await get(`/guilds/${GUILD_ID}/messages/search?min_id=${snowAt(a)}&max_id=${snowAt(b)}&limit=1&include_nsfw=true`); if (r.j && typeof r.j.total_results === "number") D.messagesByMonth[MON[m - 1]] = r.j.total_results; }
   const AL = { 1: "Server settings changed", 10: "Channels created", 11: "Channels changed", 12: "Channels deleted", 20: "Kicks", 22: "Bans", 23: "Unbans", 24: "Member changes (nicknames, timeouts)", 25: "Role changes on members", 30: "Roles created", 31: "Roles changed", 32: "Roles deleted", 40: "Invites created", 50: "Webhooks created", 72: "Messages deleted", 73: "Bulk deletes", 74: "Messages pinned", 110: "Threads created", 112: "Threads deleted", 121: "Commands' permissions changed", 140: "AutoMod rules created", 143: "AutoMod blocks", 145: "AutoMod timeouts" };
   const kinds = {}; let before = "", oldest = null, entries = 0;
-  for (let i = 0; i < 20; i++) { const r = await get(`/guilds/${GUILD_ID}/audit-logs?limit=100${before ? "&before=" + before : ""}`); if (!r.j || !Array.isArray(r.j.audit_log_entries)) { if (r.status === 403) D.auditLog = "no access"; break; }
+  for (let i = 0; i < 10; i++) { const r = await get(`/guilds/${GUILD_ID}/audit-logs?limit=100${before ? "&before=" + before : ""}`); if (!r.j || !Array.isArray(r.j.audit_log_entries)) { if (r.status === 403) D.auditLog = "no access"; break; }
     const es = r.j.audit_log_entries; if (!es.length) break;
     for (const e of es) { const t = Number(BigInt(e.id) >> 22n) + 1420070400000; if (t < from) { i = 99; break; } entries++; oldest = t; const k = AL[e.action_type] || "Other"; kinds[k] = (kinds[k] || 0) + 1; }
     before = es[es.length - 1].id; if (es.length < 100) break; }
@@ -672,7 +676,7 @@ function yearText(S) {
     "Changes made by staff: " + n(s.siteChanges) + " (" + kv(s.changeKinds) + ")", "Announcements: " + n(s.announcements), "");
   L.push("TOP MERCENARIES", "Most time on shift: " + who(s.topShift, "h"), "Most deployments: " + who(s.topDeps), "Led the most deployments: " + who(s.topLed), "Most logs: " + who(s.topLogs), "");
   L.push("DISCORD", "Server made: " + d.serverCreated, "Members: " + n(d.members) + (d.humans != null ? " (" + n(d.humans) + " people, " + n(d.bots) + " bots)" : "") + " · Joined in " + S.year + ": " + n(d.joinedThisYear),
-    "Messages sent in " + S.year + ": " + n(d.messages) + " · With files: " + n(d.messagesWithFiles) + " · With links: " + n(d.messagesWithLinks),
+    "Messages sent in " + S.year + ": " + n(d.messages) + " · With files: " + n(d.messagesWithFiles),
     "By month: " + (Object.entries(d.messagesByMonth || {}).map(([m, v]) => m + " " + n(v)).join(", ") || "unknown"),
     "Channels: " + n(d.textChannels) + " text, " + n(d.voiceChannels) + " voice, " + n(d.forums) + " forums · Roles: " + n(d.roles) + " · Emojis: " + n(d.emojis) + " · Boosts: " + n(d.boosts),
     "Audit log (Discord keeps ~45 days): " + (d.auditLog && d.auditLog.entries ? n(d.auditLog.entries) + " actions since " + d.auditLog.since + " — " + kv(d.auditLog.kinds) : n(d.auditLog)));

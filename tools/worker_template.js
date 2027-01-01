@@ -390,7 +390,7 @@ export default {
       }
       if (path === "/api/year-stats" && req.method === "GET") { // the year in review as text, for the admin
         if (!user || !user.admin) return Response.json({ error: "Only the admin can see this." }, { status: 403 });
-        return reportCall(env, { op: "year", year: Number(url.searchParams.get("year")) || new Date().getUTCFullYear() - 1 }).then((r) => new Response(r.body, { status: r.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }));
+        return reportCall(env, { op: "year", year: Number(url.searchParams.get("year")) || new Date().getUTCFullYear() - 1, fresh: !!url.searchParams.get("fresh") }).then((r) => new Response(r.body, { status: r.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }));
       }
       if (path === "/api/reports" || path === "/api/reports/preview") { // Manage → Reports
         if (!user || user.guest) return Response.json({ error: "Sign in as a member first." }, { status: 401 });
