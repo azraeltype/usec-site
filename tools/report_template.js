@@ -48,7 +48,7 @@ function cleanReportCfg(b, old) {
   return { cfg: c };
 }
 
-// ---------- Discord activity: messages (Discord's message search) ----------
+// ---------- Discord activity: messages (Discord's message search) and time in voice (sampled every 5 minutes) ----------
 const snowAt = (ms) => ((BigInt(Math.max(0, ms - 1420070400000))) << 22n).toString();
 const sqlGet = (sql, k) => { try { const row = sql && sql.exec(`SELECT v FROM live WHERE k = ?`, k).toArray()[0]; return row ? JSON.parse(row.v) : null; } catch (e) { return null; } };
 const sqlPut = (sql, k, v) => { try { sql && sql.exec(`INSERT OR REPLACE INTO live (k, v) VALUES (?, ?)`, k, JSON.stringify(v)); } catch (e) {} };
@@ -68,7 +68,7 @@ async function discordMsgCounts(env, sql, mk, uids, from, to) { // { uid: messag
   return out;
 }
 // Discord points: small next to deployments and shifts, unless Discord is all someone did that month
-const discordPts = (p) => Math.min(40, (p.dMsgs || 0) / 2);
+const discordPts = (p) => Math.min(40, (p.dMsgs || 0) / 2) + Math.min(40, (p.vcMin || 0) / 15);
 // ---------- gathering the numbers ----------
 const lc = (s) => String(s || "").trim().toLowerCase();
 async function reportData(env, mk, sqlAnalytics, liveDeploys, range) { // range: { from, end, noDiscord } for a span other than a month (the year in review)
@@ -157,9 +157,9 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys, range) { // range:
     const n = Math.max(1, Math.round((b - a) / 86400000)); T.onLeave++; const p = byUid.get(String(l.uid)); if (p) p.leaveDays += n;
   }
   for (const g of guests) if (inR(g.first)) T.newGuests++;
-  // Discord: messages sent
-  if (!range || !range.noDiscord) { const uids = people.map((p) => p.uid), counts = await discordMsgCounts(env, sqlAnalytics, mk, uids, from, to).catch(() => ({}));
-    for (const p of people) { p.dMsgs = counts[p.uid] || 0; T.dMsgs += p.dMsgs; }
+  // Discord: messages sent and time in voice channels
+  if (!range || !range.noDiscord) { const uids = people.map((p) => p.uid), counts = await discordMsgCounts(env, sqlAnalytics, mk, uids, from, to).catch(() => ({})), vc = sqlGet(sqlAnalytics, "vcl:" + mk) || {};
+    for (const p of people) { p.dMsgs = counts[p.uid] || 0; p.vcMin = vc[p.uid] || 0; T.dMsgs += p.dMsgs; T.vcMin += p.vcMin; }
     T.dKnown = Object.keys(counts).length > 0; }
   // the analytics: page views, visits (each time someone comes to the site) and days active
   if (sqlAnalytics) {
@@ -382,7 +382,7 @@ function drawUsec(g, R, link) {
   y = pair(g, y, ["Operations", [["Deployments hosted", fmtN(T.deps)], ["Time deployed", fmtH(T.depMin)], ["Average turnout", T.deps ? (T.depJoins / T.deps).toFixed(1) + " people" : "—"], ["Shifts logged", fmtN(T.shifts)], ["Average shift", T.shifts ? fmtH(T.shiftMin / T.shifts) : "—"], ["Arrests logged", fmtN(T.arrests)], ["Attacks logged", fmtN(T.attacks)], ["Deals logged", fmtN(T.deals)], ["Logs submitted to Civ Ops", T.cLogs ? T.submitted + " of " + T.cLogs : "—"]]],
     ["Treasury", [["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(R.balance)], ["Bank entries", fmtN(T.entries)], ["Largest entry", T.biggest ? fmtMoney(Math.abs(T.biggest.amt)) : "—"], ["Logged during deployments", fmtMoney(T.depMoney)], ["Civ-ops deal value", fmtMoney(T.dealValue)], ["Priority members paid", T.prioPaid + " of " + T.prioMembers]]]);
   y = pair(g, y, ["People", [["Mercenaries", fmtN(R.people.length)], ["Met the minimum", fmtN(T.active)], ["Below the minimum", fmtN(T.low + T.inactive)], ["On leave", fmtN(T.leaveN)], ["Promotions", fmtN(T.promos)], ["Records logged", fmtN(T.records)]]],
-    ["Website and Discord", [["Discord messages", T.dKnown ? fmtN(T.dMsgs) : "—"], ["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Members who visited", fmtN(T.memberVisitors)], ["Guests who visited", fmtN(T.guestVisitors)], ["New guest sign-ins", fmtN(T.newGuests)], ["Changes made on the site", fmtN(T.changes)], ["Announcements posted", fmtN(T.announcements)], ["Leave requests", fmtN(T.leaveReq)]]]);
+    ["Website and Discord", [["Discord messages", T.dKnown ? fmtN(T.dMsgs) : "—"], ["Time in voice channels", fmtH(T.vcMin)], ["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Members who visited", fmtN(T.memberVisitors)], ["Guests who visited", fmtN(T.guestVisitors)], ["New guest sign-ins", fmtN(T.newGuests)], ["Changes made on the site", fmtN(T.changes)], ["Announcements posted", fmtN(T.announcements)], ["Leave requests", fmtN(T.leaveReq)]]]);
   y = bars(g, y, T.perDay.slice(0, R.days), "Time on shift by day", R.monthDays, R.mk);
   // the whole roster
   g.text("Members", 40, y + 16, "s15", C.ink); g.text("Ordered by activity score", g.w - 40, y + 16, "r13", C.sub, { align: "right" }); g.rect(40, y + 28, g.w - 80, 1, C.ink); y += 28;
@@ -412,7 +412,7 @@ function drawMerc(g, R, p, avatar, link) {
   y = g.para(sent, 40, y, "r15", C.ink, 780, 24) + 18;
   y = figures(g, y, [["Time on shift", fmtH(p.shiftMin), prevMon + ": " + fmtH(p.prev.shiftMin)], ["Deployments", fmtN(p.deps), prevMon + ": " + fmtN(p.prev.deps)], ["Activity score", fmtN(p.score), ord(p.place) + " of " + R.people.length], ["Standing", p.standing.label, met ? "Minimum met" : "Minimum not met", standCol(st)]]);
   y = pair(g, y, ["Time and deployments", [["Shifts", fmtN(p.shifts)], ["Average shift", p.shifts ? fmtH(p.shiftMin / p.shifts) : "—"], ["Deployments joined", fmtN(p.deps)], ["Time deployed", fmtH(p.depMin)], ["Deployments led", fmtN(p.led)], ["Deployments supervised", fmtN(p.supd)], ["Approved leave", plural(p.leaveDays, "day")]]],
-    ["Logs and record", [["Bank entries logged", fmtN(p.tLogs)], ["Named on other entries", fmtN(p.tAssoc)], ["Civ-ops logs", fmtN(p.cLogs)], ["Promotion", p.promoted || "None"], ["Days on the site", fmtN(p.siteDays)], ["Discord messages", R.T.dKnown ? fmtN(p.dMsgs) : "—"]]]);
+    ["Logs and record", [["Bank entries logged", fmtN(p.tLogs)], ["Named on other entries", fmtN(p.tAssoc)], ["Civ-ops logs", fmtN(p.cLogs)], ["Promotion", p.promoted || "None"], ["Days on the site", fmtN(p.siteDays)], ["Discord messages", R.T.dKnown ? fmtN(p.dMsgs) : "—"], ["Time in voice channels", fmtH(p.vcMin)]]]);
   y = bars(g, y, p.perDay.slice(0, R.days), "Your time on shift by day", R.monthDays, R.mk, 120);
   if (p.infr && p.infr.length) {
     g.text("Infractions this month", 40, y + 16, "s15", C.ink); g.rect(40, y + 28, g.w - 80, 1, C.ink); y += 28;
@@ -472,7 +472,7 @@ async function googleDoc(env, cfg, R, f) { // the Apps Script on the admin's Goo
     const sections = [["Summary", [usecSummary(R)]], ["Operations", [fmtH(T.depMin) + " deployed across " + plural(T.deps, "deployment"), plural(T.cLogs, "civ-ops log") + ": " + T.arrests + " arrests, " + T.attacks + " attacks, " + T.deals + " deals (" + fmtMoney(T.dealValue) + ")"]],
       ["Treasury", ["Money in: " + fmtMoney(T.mIn), "Money out: " + fmtMoney(T.mOut), "Bank balance: " + fmtMoney(R.balance), plural(T.entries, "bank entry", "bank entries")]],
       ["People", [R.people.length + " mercenaries: " + T.active + " active, " + T.low + " low, " + T.inactive + " inactive", plural(T.promos, "promotion")]],
-      ["Website and Discord", [fmtN(T.dMsgs) + " Discord messages", fmtN(T.views) + " page views, " + fmtN(T.visits) + " visits", plural(T.changes, "site change"), plural(T.newGuests, "new guest")]],
+      ["Website and Discord", [fmtN(T.dMsgs) + " Discord messages, " + fmtH(T.vcMin) + " in voice channels", fmtN(T.views) + " page views, " + fmtN(T.visits) + " visits", plural(T.changes, "site change"), plural(T.newGuests, "new guest")]],
       ["Highlights", String(R.cfg.highlights || "").split("\n").filter(Boolean)]].filter((s) => s[1].length);
     const table = [["#", "Name", "Rank", "On shift", "Deployments", "Logs", "Score", "Standing"], ...R.people.map((p) => [String(p.place), p.name, p.rank, fmtH(p.shiftMin), String(p.deps), String(p.tLogs + p.cLogs), String(p.score), p.standing.label])];
     const r = await fetch(cfg.gdocUrl, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ key: cfg.gdocKey, title: "USEC Activity Report · " + mkName(R.mk) + (R.partial ? " (so far)" : ""), sections, table, png: b64(f.png), pw: (f.png[16] << 24) | (f.png[17] << 16) | (f.png[18] << 8) | f.png[19], ph: (f.png[20] << 24) | (f.png[21] << 16) | (f.png[22] << 8) | f.png[23], link: SITE_URL + "/r/" + f.id }) });
@@ -488,6 +488,7 @@ async function reportJob(env, sql, deploys, b) {
     if (b.who && b.who !== "usec") { const p = R.people.find((x) => x.uid === String(b.who)); if (!p) return new Response("Not found", { status: 404 }); const g = await renderPic((g) => drawMerc(g, R, p, null, "usec-orp.com")); return new Response(await picPng(g), { headers: { "Content-Type": "image/png" } }); }
     return new Response(await picPng(await renderPic((g) => drawUsec(g, R, "usec-orp.com"))), { headers: { "Content-Type": "image/png" } });
   }
+  if (b.op === "vclog") return Response.json(await vcLogScan(env, sql));
   if (b.op === "year") { // cached 15 minutes: it makes ~40 Discord calls
     const y = Number(b.year) || 2026, k = "year:" + y, c = sqlGet(sql, k);
     if (c && !b.fresh && Date.now() - c.at < 900000) return new Response(c.text);
@@ -495,7 +496,7 @@ async function reportJob(env, sql, deploys, b) {
   }
   if (b.op === "stats") {
     const R = await reportBuild(env, mk, sql, deploys);
-    return Response.json({ month: mk, label: mkName(mk), partial: R.partial, T: R.T, people: R.people.map((p) => ({ uid: p.uid, name: p.name, rank: p.rank, avatar: p.avatar, score: p.score, place: p.place, standing: p.standing, shiftMin: p.shiftMin, shifts: p.shifts, deps: p.deps, depMin: p.depMin, led: p.led, supd: p.supd, tLogs: p.tLogs, tAssoc: p.tAssoc, cLogs: p.cLogs, siteDays: p.siteDays, visits: p.visits, dMsgs: p.dMsgs, vcMin: 0, leaveDays: p.leaveDays, prevScore: p.prev.score, note: p.note, infr: p.infr, sent: p.sent })) });
+    return Response.json({ month: mk, label: mkName(mk), partial: R.partial, T: R.T, people: R.people.map((p) => ({ uid: p.uid, name: p.name, rank: p.rank, avatar: p.avatar, score: p.score, place: p.place, standing: p.standing, shiftMin: p.shiftMin, shifts: p.shifts, deps: p.deps, depMin: p.depMin, led: p.led, supd: p.supd, tLogs: p.tLogs, tAssoc: p.tAssoc, cLogs: p.cLogs, siteDays: p.siteDays, visits: p.visits, dMsgs: p.dMsgs, vcMin: p.vcMin, leaveDays: p.leaveDays, prevScore: p.prev.score, note: p.note, infr: p.infr, sent: p.sent })) });
   }
   if (b.op === "send") { // b.to: "me" (a test DM to whoever pressed it), "test-channel", or "all" (the real thing)
     const R = await reportBuild(env, mk, sql, deploys), cfg = R.cfg, test = b.to !== "all"; R.signer = signer;
@@ -583,7 +584,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 <body><main><h1>United Security activity report, ${e(d.label)}${d.partial ? " (month in progress)" : ""}</h1><p>Issued ${e(shortDate(Date.parse(d.at)))}. Figures are taken from the USEC website's records.</p>
 <div class=acts><a href="/r/${e(d.id)}.pdf">Download PDF</a><a class=g href="/r/${e(d.id)}.png">Download image</a>${d.doc ? `<a class=g href="${e(d.doc)}" rel="noopener">Google Doc</a>` : ""}</div>
 <img src="/r/${e(d.id)}.png" alt="The ${e(d.label)} report">
-<h2>Figures</h2><div class=grid>${[["Time on shift", fmtH(T.shiftMin)], ["Shifts", fmtN(T.shifts)], ["Deployments", fmtN(T.deps)], ["Deployment time", fmtH(T.depMin)], ["Civ-ops logs", fmtN(T.cLogs)], ["Arrests", fmtN(T.arrests)], ["Attacks", fmtN(T.attacks)], ["Deals", fmtN(T.deals)], ["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(d.balance)], ["Bank entries", fmtN(T.entries)], ["Promotions", fmtN(T.promos)], ["Discord messages", fmtN(T.dMsgs)], ["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Site changes", fmtN(T.changes)], ["Active members", T.active + " of " + (d.people || []).length]].map(([l, v]) => row(l, v)).join("")}</div>
+<h2>Figures</h2><div class=grid>${[["Time on shift", fmtH(T.shiftMin)], ["Shifts", fmtN(T.shifts)], ["Deployments", fmtN(T.deps)], ["Deployment time", fmtH(T.depMin)], ["Civ-ops logs", fmtN(T.cLogs)], ["Arrests", fmtN(T.arrests)], ["Attacks", fmtN(T.attacks)], ["Deals", fmtN(T.deals)], ["Money in", fmtMoney(T.mIn)], ["Money out", fmtMoney(T.mOut)], ["Net", fmtMoney(T.mIn - T.mOut)], ["Bank balance", fmtMoney(d.balance)], ["Bank entries", fmtN(T.entries)], ["Promotions", fmtN(T.promos)], ["Discord messages", fmtN(T.dMsgs)], ["Time in voice", fmtH(T.vcMin)], ["Page views", fmtN(T.views)], ["Visits", fmtN(T.visits)], ["Site changes", fmtN(T.changes)], ["Active members", T.active + " of " + (d.people || []).length]].map(([l, v]) => row(l, v)).join("")}</div>
 ${d.highlights ? "<h2>Notes from Command</h2><ol>" + String(d.highlights).split("\n").map((l) => "<li>" + e(l) + "</li>").join("") + "</ol>" : ""}
 <h2>Members</h2><div class=wrap><table><thead><tr><th>#</th><th>Name</th><th>Rank</th><th>On shift</th><th>Deployments</th><th>Logs</th><th>Score</th><th>Standing</th></tr></thead><tbody>${people}</tbody></table></div></main></body></html>`;
 }
@@ -622,7 +623,8 @@ async function yearStats(env, sql, deploys, year) {
   const depLen = (d) => Math.max(0, ((d.endedAt ? Date.parse(d.endedAt) : now) - Date.parse(d.startedAt)) / 60000);
   const longest = yDeps.reduce((a, d) => (!a || depLen(d) > depLen(a) ? d : a), null), biggest = yDeps.reduce((a, d) => (!a || Object.keys(d.joined || {}).length > Object.keys(a.joined || {}).length ? d : a), null);
   const top = (k, n = 3) => people.filter((p) => p[k] > 0).sort((a, b) => b[k] - a[k]).slice(0, n).map((p) => ({ name: p.name, v: p[k] }));
-  people.forEach((p) => (p.logsAll = p.tLogs + p.cLogs));
+  people.forEach((p) => (p.logsAll = p.tLogs + p.cLogs, p.vcY = 0)); let vcAll = 0;
+  for (let m = 1; m <= 12; m++) { const v = sqlGet(sql, "vcl:" + year + "-" + String(m).padStart(2, "0")) || {}; for (const [uid, min] of Object.entries(v)) { vcAll += min; const p = people.find((x) => x.uid === uid); if (p) p.vcY += min; } }
   const out = { year, partial: now < end, asOf: new Date(to).toISOString(),
     site: { mercenariesNow: mercs.length, ranks, newMercenaries: mercs.filter((m) => inY(m.joined)).length,
       shifts: T.shifts, shiftHours: Math.round(T.shiftMin / 60), deployments: T.deps, deploymentHours: Math.round(T.depMin / 60), deploymentJoins: T.depJoins, peopleDeployed: T.depPeople,
@@ -634,7 +636,7 @@ async function yearStats(env, sql, deploys, year) {
       announcements: T.announcements, leaveRequests: T.leaveReq, siteChanges: T.changes, changeKinds: T.changeKinds, newGuests: T.newGuests,
       pageViews: T.views, visits: T.visits, visitors: T.visitors, memberVisitors: T.memberVisitors, guestVisitors: T.guestVisitors,
       priorityMembersNow: clients.filter((c) => c.status !== "ended").length, priorityMembersEver: clients.length, openContracts: T.openContracts,
-      topShift: top("shiftMin").map((x) => ({ name: x.name, hours: Math.round(x.v / 60) })), topDeps: top("deps"), topLed: top("led"), topLogs: top("logsAll") },
+      topShift: top("shiftMin").map((x) => ({ name: x.name, hours: Math.round(x.v / 60) })), topDeps: top("deps"), topLed: top("led"), topLogs: top("logsAll"), voiceHours: Math.round(vcAll / 60), topVoice: top("vcY").map((x) => ({ name: x.name, hours: Math.round(x.v / 60) })), voiceLog: vcLogStatus(sql) },
     discord: {} };
   // Discord: the server, its members, messages sent this year, and what its audit log still holds (Discord keeps about 45 days)
   const D = out.discord, get = async (path) => { const r = await discord(env, path).catch(() => null); if (!r) return { status: 0 }; const j = await r.json().catch(() => null); return { status: r.status, j }; };
@@ -674,11 +676,61 @@ function yearText(S) {
     "Made on deployments: " + $(s.deploymentMoney) + " · Bank balance now: " + $(s.balance), "Priority members now: " + n(s.priorityMembersNow) + " (ever: " + n(s.priorityMembersEver) + ")", "");
   L.push("WEBSITE", "Page views: " + n(s.pageViews) + " · Visits: " + n(s.visits) + " · Visitors: " + n(s.visitors), "Members who used the site: " + n(s.memberVisitors) + " · Guests who signed in: " + n(s.guestVisitors) + " · New guests: " + n(s.newGuests),
     "Changes made by staff: " + n(s.siteChanges) + " (" + kv(s.changeKinds) + ")", "Announcements: " + n(s.announcements), "");
-  L.push("TOP MERCENARIES", "Most time on shift: " + who(s.topShift, "h"), "Most deployments: " + who(s.topDeps), "Led the most deployments: " + who(s.topLed), "Most logs: " + who(s.topLogs), "");
+  L.push("TOP MERCENARIES", "Most time on shift: " + who(s.topShift, "h"), "Most deployments: " + who(s.topDeps), "Led the most deployments: " + who(s.topLed), "Most logs: " + who(s.topLogs), "Most time in voice: " + who(s.topVoice, "h"), "");
   L.push("DISCORD", "Server made: " + d.serverCreated, "Members: " + n(d.members) + (d.humans != null ? " (" + n(d.humans) + " people, " + n(d.bots) + " bots)" : "") + " · Joined in " + S.year + ": " + n(d.joinedThisYear),
+    "Time in voice channels: " + n(s.voiceHours) + " hours (from the misc voice logs: " + s.voiceLog + ")",
     "Messages sent in " + S.year + ": " + n(d.messages) + " · With files: " + n(d.messagesWithFiles),
     "By month: " + (Object.entries(d.messagesByMonth || {}).map(([m, v]) => m + " " + n(v)).join(", ") || "unknown"),
     "Channels: " + n(d.textChannels) + " text, " + n(d.voiceChannels) + " voice, " + n(d.forums) + " forums · Roles: " + n(d.roles) + " · Emojis: " + n(d.emojis) + " · Boosts: " + n(d.boosts),
     "Audit log (Discord keeps ~45 days): " + (d.auditLog && d.auditLog.entries ? n(d.auditLog.entries) + " actions since " + d.auditLog.since + " — " + kv(d.auditLog.kinds) : n(d.auditLog)));
   return L.join("\n");
 }
+
+// ---------- Time in voice channels, from the voice logs a logging bot posts in the misc channel ----------
+// Reads the channel forward from Jan 1, a few pages a minute (Discord keeps these messages, so past months count too), pairs each
+// person's join with their next leave and adds the minutes to vcl:<month>. A session with no "left" message is cut at 12 hours.
+const VC_LOG_CH = "1386976942221295722", VC_LOG_FROM = Date.UTC(2026, 0, 1), VC_CAP = 12 * 3600000;
+function vcLogEvent(msg) { // { uid, kind: "join" | "leave" | "move" } or null
+  const e = msg.embeds || [], parts = [msg.content || ""];
+  for (const x of e) parts.push(x.title || "", x.description || "", (x.author && x.author.name) || "", (x.footer && x.footer.text) || "", ...(x.fields || []).flatMap((f) => [f.name || "", f.value || ""]));
+  const text = parts.join("\n"), low = text.toLowerCase();
+  if (!/voice|\bvc\b|🔊|stage/.test(low)) return null;
+  if (/joined the server|left the server|member joined$|member left$/m.test(low) && !/voice/.test(low)) return null;
+  const id = (text.match(/<@!?(\d{17,20})>/) || text.match(/\b(?:user\s*)?id[:\s]*`?(\d{17,20})/i) || [])[1]; if (!id) return null;
+  const kind = /\b(switched|moved|changed)\b/.test(low) ? "move" : /\b(left|leave|disconnected|disconnect)\b/.test(low) ? "leave" : /\b(joined|join|connected)\b/.test(low) ? "join" : null;
+  return kind ? { uid: id, kind } : null;
+}
+function vcAdd(sql, uid, a, b) { // add the minutes of [a, b) to each month they fall in
+  b = Math.min(b, a + VC_CAP); if (b <= a) return;
+  while (a < b) { const mk = mkOf(a), [, end] = mkRange(mk), upto = Math.min(b, end), k = "vcl:" + mk, tally = sqlGet(sql, k) || {};
+    tally[uid] = Math.round(((tally[uid] || 0) + (upto - a) / 60000) * 10) / 10; sqlPut(sql, k, tally); a = upto; }
+}
+async function vcLogScan(env, sql, pages = 4) {
+  const busy = sqlGet(sql, "vclog:busy"); if (busy && Date.now() - busy < 50000) return { busy: true };
+  sqlPut(sql, "vclog:busy", Date.now());
+  const st = sqlGet(sql, "vclog:state") || { after: snowAt(VC_LOG_FROM), open: {}, read: 0, joins: 0, leaves: 0, moves: 0, skipped: 0, hidden: 0 };
+  try {
+    for (let i = 0; i < pages; i++) {
+      const r = await discord(env, `/channels/${VC_LOG_CH}/messages?limit=100&after=${st.after}`).catch(() => null);
+      if (!r || !r.ok) { st.error = !r ? "Couldn't reach Discord" : r.status === 403 || r.status === 50001 ? "The bot can't read the misc channel (it needs View Channel and Read Message History there)" : "Discord answered " + r.status; break; }
+      const list = (await r.json()).sort((x, y) => (BigInt(x.id) < BigInt(y.id) ? -1 : 1)); if (!list.length) { st.caughtUp = true; break; }
+      st.error = "";
+      for (const m of list) {
+        st.after = m.id; st.read++; const at = Date.parse(m.timestamp);
+        if (!m.content && !(m.embeds || []).length && !(m.attachments || []).length) { st.hidden++; continue; } // Message Content Intent off: Discord hides what bots post
+        const ev = vcLogEvent(m); if (!ev) { st.skipped++; continue; }
+        const open = st.open[ev.uid];
+        if (ev.kind === "leave") { st.leaves++; if (open) { vcAdd(sql, ev.uid, open, at); delete st.open[ev.uid]; } }
+        else { ev.kind === "join" ? st.joins++ : st.moves++; if (open && ev.kind === "join") vcAdd(sql, ev.uid, open, at); if (!open || ev.kind === "join") st.open[ev.uid] = at; }
+        st.upTo = m.timestamp;
+      }
+      st.caughtUp = list.length < 100; if (st.caughtUp) break;
+    }
+    for (const [uid, at] of Object.entries(st.open)) if (Date.now() - at > VC_CAP) { vcAdd(sql, uid, at, at + VC_CAP); delete st.open[uid]; } // never saw them leave
+    st.at = Date.now(); sqlPut(sql, "vclog:state", st);
+    return { read: st.read, joins: st.joins, leaves: st.leaves, moves: st.moves, skipped: st.skipped, hidden: st.hidden, upTo: st.upTo || null, caughtUp: !!st.caughtUp, error: st.error || "" };
+  } finally { sqlPut(sql, "vclog:busy", 0); }
+}
+function vcLogStatus(sql) { const st = sqlGet(sql, "vclog:state"); if (!st) return "not started yet";
+  if (st.error) return st.error; if (st.hidden && !st.joins && !st.leaves) return "the log messages are hidden from the bot — turn on Message Content Intent in the Discord Developer Portal";
+  return "read " + st.read.toLocaleString("en-US") + " messages (" + st.joins + " joins, " + st.leaves + " leaves, " + st.moves + " moves)" + (st.upTo ? ", up to " + String(st.upTo).slice(0, 10) : "") + (st.caughtUp ? "" : " — still catching up"); }
