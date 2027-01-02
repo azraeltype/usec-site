@@ -2498,7 +2498,7 @@ async function infractionChannel(env) {
 function infractionCard(r) {
   const hard = ["Strike", "Suspension", "Probation", "Termination", "Blacklist"].includes(r.action), d = r.date ? new Date(r.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
   return box(r.removedBy ? 0x71717a : hard ? 0xb91c1c : 0xca8a04, [TXT("## " + (r.removedBy ? "~~" + md(r.action) + "~~ · removed" : md(r.action))), TXT("**" + md(r.member) + "**" + (isId(r.uid) ? " (<@" + r.uid + ">)" : "")),
-    TXT("**Reason**\n> " + md(r.description || "").replace(/\n/g, "\n> ")), // notes stay on the Records page only TXT("-# Given by " + md(r.issuedBy || r.by || "Command") + (d ? " on " + d : "") + (r.removedBy ? " · removed by " + md(r.removedBy) : ""))]);
+    TXT("**Reason**\n> " + md(r.description || "").replace(/\n/g, "\n> ")), TXT("-# Given by " + md(r.issuedBy || r.by || "Command") + (d ? " on " + d : "") + (r.removedBy ? " · removed by " + md(r.removedBy) : ""))]);
 }
 async function infractionPost(env, id, force) {
   const list = await getRecords(env), r = list.find((x) => x.id === id);
