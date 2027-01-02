@@ -957,7 +957,7 @@ export default {
           const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
           const channels = cr.ok ? (await cr.json()).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).map((c) => ({ id: c.id, name: c.name })) : [];
           const saved = await env.USEC.get("feeds"), cfg = await getFeeds(env);
-          const guess = { transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i, priority: /priority|client/i, events: /event|calendar|schedul|training/i, deployments: /deploy|operation|op-|mission/i, announcements: /announce|news|update/i };
+          const guess = { leave: /leave|loa\b|absen/i, transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i, priority: /priority|client/i, events: /event|calendar|schedul|training/i, deployments: /deploy|operation|op-|mission/i, announcements: /announce|news|update/i };
           if (!saved) FEED_KINDS.forEach((k) => { const g = channels.find((c) => guess[k].test(c.name)); if (g) cfg[k] = g.id; });
           return Response.json({ channels, config: cfg, saved: !!saved, channelsOk: cr.ok, errors: JSON.parse((await env.USEC.get("feedErrors")) || "{}") });
         }
@@ -1141,6 +1141,7 @@ export default {
     env = lessWrites(env);
     if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); await reportCall(env, { op: "vclog" }).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); if ((await env.USEC.get("shiftFix:v1")) && !(await env.USEC.get("shiftMerge:v1"))) await shiftMergeOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
+    await leaveRoleSync(env).catch(() => {});
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
     await setRoleIconsOnce(env).catch(() => {});
@@ -1610,7 +1611,7 @@ async function threadOldAppsOnce(env) {
   st.done = !st.error && st.opened.length > 0; await env.USEC.put("appThreads:v2", JSON.stringify(st));
   return st;
 }
-const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority", "events", "announcements", "deployments"];
+const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority", "events", "announcements", "deployments", "leave"];
 async function getFeeds(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("feeds")) || "{}"); } catch (e) {}
@@ -2103,7 +2104,7 @@ async function uploadEmojis(env) {
 // Words in a nickname that could be a Roblox username
 function nameTokens(member) {
   const nick = member.nick || member.user.global_name || member.user.username;
-  return [...new Set(nick.split(/[^A-Za-z0-9_]+/).filter((t) => /^[A-Za-z0-9_]{3,20}$/.test(t)))];
+  return [...new Set(nick.replace(/^\s*\[LEAVE\]\s*/i, "").split(/[^A-Za-z0-9_]+/).filter((t) => /^[A-Za-z0-9_]{3,20}$/.test(t)))];
 }
 // Roblox name: an admin's override, else the nickname word that matches their Discord name, else the first word
 function pickRoblox(member, overrides) {
@@ -2200,9 +2201,10 @@ async function syncNicknames(env) {
   const people = roster.concat(si.filter((x) => !roster.some((m) => m.discordId === x.discordId))).filter((m) => m && m.rank && m.rank !== "Cadet" && isId(m.discordId));
   const g = await discord(env, `/guilds/${GUILD_ID}`); const owner = g.ok ? (await g.json()).owner_id : "";
   const out = { changed: 0, same: 0, unconfirmed: 0, blocked: 0, failed: 0, names: [] };
+  const onLeave = new Set(JSON.parse((await env.USEC.get("onLeaveHolders")) || "[]"));
   for (const m of people.slice(0, 80)) {
-    const name = String(ov[m.discordId] || m.roblox || "").trim();
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(name) || (!m.robloxId && !m.robloxProfile && !ov[m.discordId])) { out.unconfirmed++; continue; } // only real Roblox names
+    const base = String(ov[m.discordId] || m.roblox || "").trim(), name = onLeave.has(m.discordId) && /^[A-Za-z0-9_]{3,20}$/.test(base) ? LEAVE_TAG + base : base;
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(base) || (!m.robloxId && !m.robloxProfile && !ov[m.discordId])) { out.unconfirmed++; continue; } // only real Roblox names
     if (m.discordId === owner) { out.blocked++; continue; } // Discord never lets a bot rename the server owner
     let cur = m.nick;
     if (cur == null || !roster.includes(m)) { const r = await discord(env, `/guilds/${GUILD_ID}/members/${m.discordId}`); if (r.status === 404) continue; if (r.ok) { const x = await r.json(); cur = x.nick || ""; } }
@@ -2467,6 +2469,59 @@ async function loadAll(env, user, perms) {
   };
 }
 
+// ---------- Leave requests in Discord: posted to the leave channel with Approve and Deny, and the On Leave role while it runs ----------
+async function leaveChannel(env) {
+  const cfg = await getFeeds(env); if (cfg.leave) return cfg.leave;
+  const found = await env.USEC.get("leaveCh"); if (found) return found;
+  const r = await discord(env, `/guilds/${GUILD_ID}/channels`); if (!r.ok) return "";
+  const chs = (await r.json()).filter((c) => c.type === 0), c = chs.find((x) => /leave.?req/i.test(x.name)) || chs.find((x) => /leave|loa\b|absen/i.test(x.name));
+  if (c) await env.USEC.put("leaveCh", c.id); return c ? c.id : "";
+}
+const LEAVE_TAG = "[LEAVE] "; // nickname while on leave: [LEAVE] RobloxName
+const LEAVE_LOOK = { pending: [0xca8a04, "Waiting for a decision"], approved: [0x15803d, "Approved"], denied: [0xb91c1c, "Denied"], cancelled: [0x71717a, "Cancelled by them"] };
+function leaveCard(l) {
+  const [accent, word] = LEAVE_LOOK[l.status] || LEAVE_LOOK.pending, days = Math.round((Date.parse(l.to) - Date.parse(l.from)) / 864e5) + 1;
+  const d = (s) => new Date(s + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const out = box(accent, [TXT("## Leave request · " + word), TXT("**" + md(l.name) + "**" + (l.rank ? " · " + md(l.rank) : "") + (isId(l.uid) ? " (<@" + l.uid + ">)" : "")),
+    TXT("**From** " + d(l.from) + "\n**To** " + d(l.to) + "\n**Length** " + days + (days === 1 ? " day" : " days")), l.reason ? TXT("**Reason**\n> " + md(l.reason).replace(/\n/g, "\n> ")) : null,
+    l.status !== "pending" && l.decidedBy ? TXT("-# " + word + " by " + md(l.decidedBy) + (l.note ? " · " + md(l.note) : "")) : TXT("-# Asked " + stamp(l.at) + " · also on " + SITE_URL + "/manage/leave")]);
+  out.allowed_mentions = { parse: [] };
+  if (l.status === "pending") out.components[0].components.push({ type: 1, components: [{ type: 2, style: 3, label: "Approve", custom_id: "lv:a:" + l.id }, { type: 2, style: 4, label: "Deny", custom_id: "lv:d:" + l.id }] });
+  return out;
+}
+async function leavePost(env, id) {
+  const ch = await leaveChannel(env); if (!ch) return;
+  const list = await hubGet(env, "leave"), l = list.find((x) => x.id === id); if (!l || l.msg) return;
+  const r = await discord(env, `/channels/${ch}/messages`, { method: "POST", body: JSON.stringify(leaveCard(l)) }); if (!r.ok) return;
+  const m = await r.json(), now = await hubGet(env, "leave"), x = now.find((y) => y.id === id); if (x) { x.msg = { ch, id: m.id }; await hubPut(env, "leave", now); }
+}
+// after a decision (on the site or in Discord): update the post, DM them, and put the On Leave role on or off
+async function leaveSettle(env, l, dm) {
+  if (l.msg) await discord(env, `/channels/${l.msg.ch}/messages/${l.msg.id}`, { method: "PATCH", body: JSON.stringify(leaveCard(l)) }).catch(() => {});
+  if (dm && isId(l.uid) && (l.status === "approved" || l.status === "denied")) { const st = l.status; const c = await discord(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: l.uid }) }); if (c.ok) { const ch = await c.json(); await discord(env, `/channels/${ch.id}/messages`, { method: "POST", body: JSON.stringify(box(st === "approved" ? 0x15803d : 0xb91c1c, [TXT("## United Security · leave " + (st === "approved" ? "approved" : "not approved")), TXT("Your leave from **" + l.from + "** to **" + l.to + "** was " + (st === "approved" ? "approved. Enjoy your time off." : "not approved.") + (l.note ? "\n\n**Reader note:**\n> " + md(l.note) : ""))])) }); } }
+  await leaveRoleSync(env).catch(() => {});
+}
+async function onLeaveRole(env) {
+  const saved = await env.USEC.get("onLeaveRole"); if (saved) return saved;
+  const rr = await discord(env, `/guilds/${GUILD_ID}/roles`); if (!rr.ok) return "";
+  const found = (await rr.json()).find((r) => r.name === "On Leave"); if (found) { await env.USEC.put("onLeaveRole", found.id); return found.id; }
+  const c = await discord(env, `/guilds/${GUILD_ID}/roles`, { method: "POST", body: JSON.stringify({ name: "On Leave", permissions: "0", color: 0x94a3b8, hoist: false, mentionable: false }) }); // no permissions: a plain label
+  if (!c.ok) return ""; const role = await c.json(); await env.USEC.put("onLeaveRole", role.id); return role.id;
+}
+// Who should hold On Leave right now: approved leave that covers today (New York). Adds and removes only the difference.
+async function leaveRoleSync(env) {
+  const role = await onLeaveRole(env); if (!role) return;
+  const p = nyParts(Date.now()), today = p.year + "-" + String(p.month).padStart(2, "0") + "-" + String(p.day).padStart(2, "0");
+  const want = new Set((await hubGet(env, "leave")).filter((l) => l.status === "approved" && isId(l.uid) && l.from <= today && l.to >= today).map((l) => l.uid));
+  const had = new Set(JSON.parse((await env.USEC.get("onLeaveHolders")) || "[]")), now = new Set(had);
+  const roster = JSON.parse((await env.USEC.get("roster")) || "[]").concat(JSON.parse((await env.USEC.get("signins")) || "[]")), ov = await getOverrides(env);
+  const rbx = (uid) => { const m = roster.find((x) => x.discordId === uid); const n = String(ov[uid] || (m && m.roblox) || "").trim(); return /^[A-Za-z0-9_]{3,20}$/.test(n) ? n : ""; };
+  const nick = async (uid, name) => { if (name) await discord(env, `/guilds/${GUILD_ID}/members/${uid}`, { method: "PATCH", body: JSON.stringify({ nick: name.slice(0, 32) }) }).catch(() => {}); }; // the server owner can't be renamed: Discord refuses, and that's fine
+  for (const uid of want) if (!had.has(uid)) { const r = await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${role}`, { method: "PUT" }); if (r.ok || r.status === 204) { now.add(uid); const n = rbx(uid); await nick(uid, n && LEAVE_TAG + n); } }
+  for (const uid of had) if (!want.has(uid)) { const r = await discord(env, `/guilds/${GUILD_ID}/members/${uid}/roles/${role}`, { method: "DELETE" }); if (r.ok || r.status === 204 || r.status === 404) { now.delete(uid); if (r.status !== 404) await nick(uid, rbx(uid)); } }
+  await env.USEC.put("onLeaveHolders", JSON.stringify([...now]));
+}
+
 // ---------- Hub: shifts, events, trainings, awards, leave, announcements, and the undo bin ----------
 const HUB_KEYS = ["shifts", "events", "trainings", "certs", "awards", "awardsGiven", "leave", "announcements", "trash"];
 const AWARD_ICONS = ["star", "shield", "medal", "target", "bolt", "heart", "crown", "flag"];
@@ -2644,18 +2699,19 @@ async function hubAct(env, user, perms, body, ctx) {
     if (body.to < new Date().toISOString().slice(0, 10)) return fail("That leave is already over.");
     const list = await hubGet(env, "leave");
     if (list.filter((l) => l.uid === me.uid && l.status === "pending").length >= 2) return fail("You already have leave waiting for a decision.");
-    const l = { id: hubId("l"), ...me, from: body.from, to: body.to, reason: hubT(body.reason, 400), status: "pending", at: new Date().toISOString() };
+    const l = { id: hubId("l"), ...me, rank: String(user.rank || "").slice(0, 40), from: body.from, to: body.to, reason: hubT(body.reason, 400), status: "pending", at: new Date().toISOString() };
     list.unshift(l); await hubPut(env, "leave", list.slice(0, 1000)); await audit(env, user, "Asked for leave", l.from + " to " + l.to, "people");
+    later(leavePost(env, l.id));
     return { ok: true };
   }
   if (op === "leave.cancel" || op === "leave.decide") {
     const list = await hubGet(env, "leave"), l = list.find((x) => x.id === String(body.id || "")); if (!l) return fail("That leave is gone.", 404);
-    if (op === "leave.cancel") { if (l.uid !== me.uid) return no(); await hubPut(env, "leave", list.filter((x) => x !== l)); return { ok: true }; }
+    if (op === "leave.cancel") { if (l.uid !== me.uid) return no(); await hubPut(env, "leave", list.filter((x) => x !== l)); l.status = "cancelled"; later(leaveSettle(env, l, false)); return { ok: true }; }
     if (!can("leave")) return no();
     const st = ["approved", "denied", "pending"].includes(body.status) ? body.status : ""; if (!st) return fail("Pick approve or deny.");
     l.status = st; l.decidedBy = st === "pending" ? null : me.name; l.note = hubT(body.note, 300);
     await hubPut(env, "leave", list); await audit(env, user, st === "approved" ? "Approved leave" : st === "denied" ? "Denied leave" : "Reopened leave", l.name + " · " + l.from + " to " + l.to, "people");
-    if (st !== "pending" && isId(l.uid)) later((async () => { const c = await discord(env, "/users/@me/channels", { method: "POST", body: JSON.stringify({ recipient_id: l.uid }) }); if (!c.ok) return; const ch = await c.json(); await discord(env, `/channels/${ch.id}/messages`, { method: "POST", body: JSON.stringify(box(st === "approved" ? 0x15803d : 0xb91c1c, [TXT("## United Security · leave " + (st === "approved" ? "approved" : "not approved")), TXT("Your leave from **" + l.from + "** to **" + l.to + "** was " + (st === "approved" ? "approved. Enjoy your time off." : "not approved.") + (l.note ? "\n\n**Reader note:**\n> " + md(l.note) : ""))])) }); })());
+    later(leaveSettle(env, l, st !== "pending"));
     return { ok: true };
   }
   // ---- announcements ----
@@ -3337,6 +3393,19 @@ async function interactions(req, env, ctx) {
   if (i.type === 1) return Response.json({ type: 1 }); // Discord's check that the bot is reachable
   if ((i.type === 2 && (i.data || {}).name === "contract") || (i.type === 5 && String((i.data || {}).custom_id || "").startsWith("cr:"))) return Response.json(await contractSlash(i, env, ctx));
   if ((i.type === 2 && (i.data || {}).name === "deployment") || (i.type === 5 && String((i.data || {}).custom_id || "").startsWith("dm:"))) return Response.json(await deploySlash(i, env, ctx));
+  if (i.type === 3 && /^lv:[ad]:/.test(String((i.data || {}).custom_id || ""))) { // Approve / Deny on a leave request in the leave channel
+    const mem = i.member, say = (content) => Response.json({ type: 4, data: { content, flags: 64 } }); if (!mem || !mem.user) return say("Use this in the USEC server.");
+    const u = { id: mem.user.id, name: mem.nick || mem.user.global_name || mem.user.username, rank: rankOf(mem.roles || []), admin: ADMIN_USER_IDS.includes(mem.user.id) };
+    if (!(await permsFor(env, u)).includes("leave")) return say("You don't have permission to decide leave.");
+    const st = i.data.custom_id[3] === "a" ? "approved" : "denied", id = i.data.custom_id.slice(5);
+    const list = await hubGet(env, "leave"), l = list.find((x) => x.id === id); if (!l) return say("That leave request is gone.");
+    if (l.status !== "pending") return say("That's already been " + l.status + (l.decidedBy ? " by " + l.decidedBy : "") + ".");
+    if (l.uid === u.id && !u.admin) return say("You can't decide your own leave.");
+    l.status = st; l.decidedBy = u.name; l.note = ""; await hubPut(env, "leave", list);
+    await audit(env, { ...u, discord: mem.user.username }, st === "approved" ? "Approved leave" : "Denied leave", l.name + " · " + l.from + " to " + l.to + " (in Discord)", "people");
+    if (ctx && ctx.waitUntil) ctx.waitUntil((async () => { const x = { ...l, msg: null }; await leaveSettle(env, x, true); })().catch(() => {}));
+    return Response.json({ type: 7, data: leaveCard(l) });
+  }
   if (i.type === 3 && String((i.data || {}).custom_id || "").startsWith("dep:stay:")) { // "Still in deployment" in the VC DM: keeps them in, shift running
     const u = (i.member && i.member.user) || i.user || {}, depId = i.data.custom_id.slice(9);
     const list = await liveGet(env, "deployments", []), d = list.find((x) => x.id === depId), j = d && (d.joined || {})[u.id];

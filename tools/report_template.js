@@ -92,7 +92,7 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys, range) { // range:
     prioReq: 0, prioDone: 0, records: 0, recordKinds: {}, changes: 0, changeKinds: {}, announcements: 0, leaveReq: 0, onLeave: 0, newGuests: 0, guestSignins: 0, views: 0, visits: 0, visitors: 0, memberVisitors: 0, guestVisitors: 0, prioMembers: 0, prioPaid: 0, openContracts: 0, dMsgs: 0, vcMin: 0, dKnown: false };
   // shifts (on-shift time: the shift clock, deployments start it too)
   for (const s of shifts) {
-    const st = Date.parse(s.start), en = s.end ? Date.parse(s.end) : Math.min(now, st + 12 * 3600000);
+    const st = Date.parse(s.start), en = s.end ? Date.parse(s.end) : now - st <= 12 * 3600000 ? now : st; // a shift never ended and over 12 hours old was forgotten: it counts for nothing
     const a = Math.max(st, from), b = Math.min(en, to); if (!(b > a)) continue;
     const mins = Math.round((b - a) / 60000); if (mins < 1) continue;
     const d = Math.min(monthDays, nyDay(a)) - 1, p = byUid.get(String(s.uid));
@@ -106,7 +106,8 @@ async function reportData(env, mk, sqlAnalytics, liveDeploys, range) { // range:
     for (const [uid, j] of Object.entries(d.joined || {})) {
       T.depPeople.add(uid); T.depJoins++;
       const p = byUid.get(uid); if (!p) continue;
-      p.deps++; p.depMin += Math.round((j.mins || 0) + (!j.left && d.status === "live" ? (now - Date.parse(j.at)) / 60000 : 0));
+      const m = Math.round((j.mins || 0) + (!j.left && d.status === "live" ? (now - Date.parse(j.at)) / 60000 : 0)); p.depMin += m;
+      if (m >= 15 || (d.status === "live" && !j.left)) p.deps++; // joining for a minute doesn't count as a deployment
     }
     const lead = d.lead && byUid.get(String(d.lead.uid)); if (lead) lead.led++;
     for (const uid of Object.keys({ ...(d.sups || {}), ...(d.coLeads || {}) })) { const p = byUid.get(uid); if (p) p.supd++; }
