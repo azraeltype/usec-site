@@ -1139,7 +1139,7 @@ export default {
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
     env = lessWrites(env);
-    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); await voiceSample(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); if ((await env.USEC.get("shiftFix:v1")) && !(await env.USEC.get("shiftMerge:v1"))) await shiftMergeOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
+    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); if ((await env.USEC.get("shiftFix:v1")) && !(await env.USEC.get("shiftMerge:v1"))) await shiftMergeOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
     await clearBoardsOnce(env);
     await uploadEmojis(env).catch(() => {});
@@ -2765,22 +2765,6 @@ async function dmDeploy(env, uid, payload) {
   return r.ok ? { ch: c.id, msg: (await r.json()).id } : null;
 }
 async function dmEdit(env, dm, payload) { if (dm && dm.ch && dm.msg) await discord(env, `/channels/${dm.ch}/messages/${dm.msg}`, { method: "PATCH", body: JSON.stringify(payload) }).catch(() => {}); }
-// Time in voice channels, for the monthly reports: every 5 minutes, see which mercenaries are in a voice channel in the USEC
-// server (not the AFK channel) and add 5 minutes. Kept in the Durable Object, so it costs no KV writes.
-let AFK_CH = null;
-async function voiceSample(env) {
-  if (Math.floor(Date.now() / 60000) % 5) return;
-  if (!(await liveLock(env, "vcSample", 240000))) return;
-  const roster = JSON.parse((await env.USEC.get("roster")) || "[]").filter((m) => isId(m.discordId) && m.rank && m.rank !== "Advisor").slice(0, 30);
-  if (!roster.length) return;
-  if (AFK_CH === null) { const g = await discord(env, `/guilds/${GUILD_ID}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})); AFK_CH = g.afk_channel_id || ""; }
-  const states = await Promise.all(roster.map((m) => discord(env, `/guilds/${GUILD_ID}/voice-states/${m.discordId}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
-  const inVc = roster.filter((m, i) => states[i] && states[i].channel_id && states[i].channel_id !== AFK_CH).map((m) => m.discordId);
-  if (!inVc.length) return;
-  const key = "vcmin:" + mkOf(Date.now()), tally = (await liveGet(env, key, null)) || {};
-  for (const uid of inVc) tally[uid] = (tally[uid] || 0) + 5;
-  await livePut(env, key, tally);
-}
 async function voiceCheck(env, force) {
   if (!force && !(await liveLock(env, "vcCheck", 14000))) return;
   const list = await liveGet(env, "deployments", []), live = list.filter((d) => d.status === "live"); if (!live.length) return;
