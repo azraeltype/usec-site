@@ -1157,7 +1157,7 @@ export default {
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
     env = lessWrites(env);
-    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); await bsmStrikeOnce(env).catch(() => {}); await reportCall(env, { op: "vclog" }).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); if ((await env.USEC.get("shiftFix:v1")) && !(await env.USEC.get("shiftMerge:v1"))) await shiftMergeOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
+    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); await bsmStrikeOnce(env).catch(() => {}); await infractionNotesOnce(env).catch(() => {}); await reportCall(env, { op: "vclog" }).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); if ((await env.USEC.get("shiftFix:v1")) && !(await env.USEC.get("shiftMerge:v1"))) await shiftMergeOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
     await leaveRoleSync(env).catch(() => {});
     await clearBoardsOnce(env);
@@ -2498,7 +2498,7 @@ async function infractionChannel(env) {
 function infractionCard(r) {
   const hard = ["Strike", "Suspension", "Probation", "Termination", "Blacklist"].includes(r.action), d = r.date ? new Date(r.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
   return box(r.removedBy ? 0x71717a : hard ? 0xb91c1c : 0xca8a04, [TXT("## " + (r.removedBy ? "~~" + md(r.action) + "~~ · removed" : md(r.action))), TXT("**" + md(r.member) + "**" + (isId(r.uid) ? " (<@" + r.uid + ">)" : "")),
-    TXT("**Reason**\n> " + md(r.description || "").replace(/\n/g, "\n> ") + (r.notes ? "\n\n" + md(r.notes) : "")), TXT("-# Given by " + md(r.issuedBy || r.by || "Command") + (d ? " on " + d : "") + (r.removedBy ? " · removed by " + md(r.removedBy) : ""))]);
+    TXT("**Reason**\n> " + md(r.description || "").replace(/\n/g, "\n> ")), // notes stay on the Records page only TXT("-# Given by " + md(r.issuedBy || r.by || "Command") + (d ? " on " + d : "") + (r.removedBy ? " · removed by " + md(r.removedBy) : ""))]);
 }
 async function infractionPost(env, id, force) {
   const list = await getRecords(env), r = list.find((x) => x.id === id);
@@ -2512,6 +2512,13 @@ async function infractionPost(env, id, force) {
   return { ok: true, label: r.member + " · " + r.action };
 }
 
+// Once: take the notes off infraction posts made before notes were left out
+async function infractionNotesOnce(env) {
+  if (await env.USEC.get("infNotes:v1")) return;
+  const posted = (await getRecords(env)).filter((r) => r.post && r.notes);
+  for (const r of posted.slice(0, 20)) await discord(env, `/channels/${r.post.ch}/messages/${r.post.id}`, { method: "PATCH", body: JSON.stringify(infractionCard(r)) }).catch(() => {});
+  await env.USEC.put("infNotes:v1", JSON.stringify({ at: new Date().toISOString(), edited: Math.min(20, posted.length) }));
+}
 // Once: BSM's strike was given before the infractions channel was set up, so post it now (the user asked for it by name)
 async function bsmStrikeOnce(env) {
   if (await env.USEC.get("bsmStrike:v1")) return;
