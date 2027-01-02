@@ -240,8 +240,13 @@ window.USEC_CLIENTS = (body) => postJSON('/api/manage/clients', body, "Couldn't 
 window.USEC_SEARCH_AI = (q, items) => postJSON('/api/search-ai', { q, items }, "AI search didn't answer");
 function rosterMembers(d) { // Discord roster → members list (null: keep what's there)
   const o = {};
-  const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile }));
-  if (synced.length && d.rosterFull) o.members = synced.concat(d.members || []);
+  const synced = (d.roster || []).filter((m) => m && m.rank && m.discordId).map((m) => ({ id: m.discordId, discordId: m.discordId, discord: m.discord, roblox: m.roblox, rank: m.rank, joined: fmtDate(m.joined), discordAvatar: m.discordAvatar, robloxAvatar: m.robloxAvatar, robloxProfile: m.robloxProfile, nick: m.nick }));
+  if (synced.length && d.rosterFull) { // someone added by hand who is now on Discord: fold their hand-added row into their Discord entry (same Roblox name, Discord name or a word of their nickname)
+    const low = (v) => String(v || '').toLowerCase().replace(/^@/, ''), words = (y) => String(y.nick || '').split(/[^A-Za-z0-9_]+/).map(low).filter(Boolean);
+    const hand = (d.members || []).filter((h) => { const r = low(h.roblox), dc = low(h.discord); const x = synced.find((y) => (r && (low(y.roblox) === r || low(y.discord) === r || words(y).includes(r))) || (dc && low(y.discord) === dc));
+      if (x && !x.joined && h.joined) x.joined = h.joined; return !x; });
+    o.members = synced.concat(hand);
+  }
   else if (synced.length) { // only some people known from Discord: lay them over the roster sheet by Roblox name
     const used = new Set(); const low = (v) => String(v || '').toLowerCase();
     const merged = (comp.state.members || []).map((m) => { const x = synced.find((y) => !used.has(y.id) && (low(y.roblox) === low(m.roblox) || low(y.discord) === low(m.discord) && m.discord)); if (!x) return m; used.add(x.id); return { ...m, ...x, joined: m.joined || x.joined, rank: x.rank || m.rank }; });
@@ -330,7 +335,7 @@ function render() {
   }
   if (key) { const t = app.querySelector('[aria-label="' + CSS.escape(key) + '"],[name="' + CSS.escape(key) + '"]'); if (t) { t.focus({ preventScroll: true }); if (sel && t.setSelectionRange) try { t.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
 }
-const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; } };
+const fmtDate = (iso) => { try { const d = new Date(iso); return iso && !isNaN(d) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; } catch (e) { return ''; } };
 // ---------- page addresses: usec-orp.com/handbook, /treasury, /manage/requests ... ----------
 window.USEC_LIVE = LIVE;
 const BOOT_AT = Date.now();
