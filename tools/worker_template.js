@@ -353,9 +353,15 @@ export default {
           return Response.json({ kinds: PUNISHMENTS, records: recs, people: roster.map((m) => ({ uid: m.discordId || "", name: m.roblox || m.nick, rank: m.rank || "", avatar: m.discordAvatar || "" })) });
         }
         const b = await req.json().catch(() => ({}));
+        if (b.op === "post") { // post one already on record to the infractions channel (for ones given before it was set up)
+          const out = await infractionPost(env, String(b.id || ""), true);
+          if (out.error) return Response.json({ error: out.error }, { status: 400 });
+          await audit(env, user, "Posted a punishment to the infractions channel", out.label || "", "members"); return Response.json({ ok: true });
+        }
         if (b.op === "remove") {
           let list = await getRecords(env); const r = list.find((x) => x.id === String(b.id || "")); if (!r || !PUNISHMENTS.includes(r.action)) return Response.json({ error: "That punishment is gone." }, { status: 404 });
           list = list.filter((x) => x !== r); await env.USEC.put("records", JSON.stringify(list)); await trashPut(env, user, "record", r.member + " · " + r.description, r);
+          if (r.post) await discord(env, `/channels/${r.post.ch}/messages/${r.post.id}`, { method: "PATCH", body: JSON.stringify(infractionCard({ ...r, removedBy: user.name || "Command" })) }).catch(() => {});
           let roleNote = "";
           if (b.role === true && isId(r.uid) && PUNISH_ROLES[r.action]) { const id = await punishRoleId(env, r.action); if (id) { await deployRoles(env, r.uid, [], [id]); roleNote = " The " + PUNISH_ROLES[r.action] + " role was taken off."; } }
           await audit(env, user, "Removed a punishment", r.member + " · " + r.action + " · " + r.description, "members"); return Response.json({ ok: true, note: roleNote });
@@ -369,6 +375,7 @@ export default {
         const rec = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...c, uid: who && who.discordId ? who.discordId : "", by: user.name, at: new Date().toISOString() };
         list.push(rec); await env.USEC.put("records", JSON.stringify(list));
         await audit(env, user, "Gave a punishment", c.member + " · " + c.action + " · " + c.description, "members");
+        if (ctx && ctx.waitUntil) ctx.waitUntil(infractionPost(env, rec.id).catch(() => {}));
         const notes = [];
         if (b.role === true && PUNISH_ROLES[c.action]) {
           if (!rec.uid) notes.push("No Discord account is linked, so no role was given.");
@@ -428,8 +435,11 @@ export default {
           const c = cleanRecord({ date: inMonth ? today : mkShift(mkOk, 1) + "-01" > today ? today : new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10), member: b.name, action: b.action, description: b.description, notes: "From the " + mkName(mkOk) + " activity report", issuedBy: user.name || "" });
           if (c.error) return Response.json({ error: c.error }, { status: 400 });
           const list = await getRecords(env); if (list.length >= 3000) return Response.json({ error: "There are too many records. Remove some old ones first." }, { status: 400 });
-          const rec = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...c, by: user.name, at: new Date().toISOString() }; list.push(rec); await env.USEC.put("records", JSON.stringify(list));
-          await audit(env, user, "Added a record", c.member + " · " + c.action + " · " + c.description, "members"); return Response.json({ ok: true, record: rec });
+          const who = JSON.parse((await env.USEC.get("roster")) || "[]").find((m) => lc(m.roblox) === lc(c.member) || lc(m.nick) === lc(c.member));
+          const rec = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ...c, uid: who && who.discordId ? who.discordId : "", by: user.name, at: new Date().toISOString() }; list.push(rec); await env.USEC.put("records", JSON.stringify(list));
+          await audit(env, user, "Added a record", c.member + " · " + c.action + " · " + c.description, "members");
+          if (ctx && ctx.waitUntil) ctx.waitUntil(infractionPost(env, rec.id).catch(() => {}));
+          return Response.json({ ok: true, record: rec });
         }
         if (b.op === "infraction-remove") {
           let list = await getRecords(env); const r = list.find((x) => x.id === String(b.id || "")); if (!r) return Response.json({ error: "That record is gone." }, { status: 404 });
@@ -957,7 +967,7 @@ export default {
           const cr = await discord(env, `/guilds/${GUILD_ID}/channels`);
           const channels = cr.ok ? (await cr.json()).filter((c) => c.type === 0 || c.type === 5).sort((a, b) => a.position - b.position).map((c) => ({ id: c.id, name: c.name })) : [];
           const saved = await env.USEC.get("feeds"), cfg = await getFeeds(env);
-          const guess = { leave: /leave|loa\b|absen/i, transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i, priority: /priority|client/i, events: /event|calendar|schedul|training/i, deployments: /deploy|operation|op-|mission/i, announcements: /announce|news|update/i };
+          const guess = { infractions: /infraction|punish|disciplin|strike/i, leave: /leave|loa\b|absen/i, transactions: /transact|ledger|bank|treasur/i, goi: /goi|intel|group/i, bounty: /bount|contract/i, audit: /audit|site-log|web.*log/i, applications: /appl|interest|recruit/i, priority: /priority|client/i, events: /event|calendar|schedul|training/i, deployments: /deploy|operation|op-|mission/i, announcements: /announce|news|update/i };
           if (!saved) FEED_KINDS.forEach((k) => { const g = channels.find((c) => guess[k].test(c.name)); if (g) cfg[k] = g.id; });
           return Response.json({ channels, config: cfg, saved: !!saved, channelsOk: cr.ok, errors: JSON.parse((await env.USEC.get("feedErrors")) || "{}") });
         }
@@ -1139,7 +1149,7 @@ export default {
   // Runs on the schedule in wrangler.toml (every 15 minutes): refresh the roster from Discord
   async scheduled(_event, env) {
     env = lessWrites(env);
-    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); await reportCall(env, { op: "vclog" }).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); if ((await env.USEC.get("shiftFix:v1")) && !(await env.USEC.get("shiftMerge:v1"))) await shiftMergeOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
+    if (_event && _event.cron === "* * * * *") { await voiceCheck(env).catch(() => {}); await bsmStrikeOnce(env).catch(() => {}); await reportCall(env, { op: "vclog" }).catch(() => {}); if (await env.USEC.get("reportQueue")) await reportCall(env, { op: "step" }).catch(() => {}); await forumMoveOnce(env).catch(() => {}); await forumDedupeRun(env).catch(() => {}); await shiftFixOnce(env).catch(() => {}); if ((await env.USEC.get("shiftFix:v1")) && !(await env.USEC.get("shiftMerge:v1"))) await shiftMergeOnce(env).catch(() => {}); return; } // the deployment VC check, and report DMs still to send
     await voiceCheck(env).catch(() => {});
     await leaveRoleSync(env).catch(() => {});
     await clearBoardsOnce(env);
@@ -1611,7 +1621,7 @@ async function threadOldAppsOnce(env) {
   st.done = !st.error && st.opened.length > 0; await env.USEC.put("appThreads:v2", JSON.stringify(st));
   return st;
 }
-const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority", "events", "announcements", "deployments", "leave"];
+const FEED_KINDS = ["transactions", "goi", "bounty", "audit", "applications", "priority", "events", "announcements", "deployments", "leave", "infractions"];
 async function getFeeds(env) {
   let c = {};
   try { c = JSON.parse((await env.USEC.get("feeds")) || "{}"); } catch (e) {}
@@ -2467,6 +2477,41 @@ async function loadAll(env, user, perms) {
     comments: can("view:intel") ? (await get("comments")) || {} : {},
     ledger: can("view:treasury") ? await get("ledger") : [], rules: can("view:handbook") ? await get("rules") : [], inventory: can("view:inventory") ? await get("inventory") : [], members: (await get("members")) || [],
   };
+}
+
+// ---------- Infractions channel: every punishment given is posted there ----------
+async function infractionChannel(env) {
+  const cfg = await getFeeds(env); if (cfg.infractions) return cfg.infractions;
+  const found = await env.USEC.get("infractionsCh"); if (found) return found;
+  const r = await discord(env, `/guilds/${GUILD_ID}/channels`); if (!r.ok) return "";
+  const chs = (await r.json()).filter((c) => c.type === 0), c = chs.find((x) => /infraction/i.test(x.name)) || chs.find((x) => /punish|disciplin|strike/i.test(x.name));
+  if (c) await env.USEC.put("infractionsCh", c.id); return c ? c.id : "";
+}
+function infractionCard(r) {
+  const hard = ["Strike", "Suspension", "Probation", "Termination", "Blacklist"].includes(r.action), d = r.date ? new Date(r.date + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";
+  return box(r.removedBy ? 0x71717a : hard ? 0xb91c1c : 0xca8a04, [TXT("## " + (r.removedBy ? "~~" + md(r.action) + "~~ · removed" : md(r.action))), TXT("**" + md(r.member) + "**" + (isId(r.uid) ? " (<@" + r.uid + ">)" : "")),
+    TXT("**Reason**\n> " + md(r.description || "").replace(/\n/g, "\n> ") + (r.notes ? "\n\n" + md(r.notes) : "")), TXT("-# Given by " + md(r.issuedBy || r.by || "Command") + (d ? " on " + d : "") + (r.removedBy ? " · removed by " + md(r.removedBy) : ""))]);
+}
+async function infractionPost(env, id, force) {
+  const list = await getRecords(env), r = list.find((x) => x.id === id);
+  if (!r || !PUNISHMENTS.includes(r.action)) return { error: "That punishment is gone." };
+  if (r.post && !force) return { ok: true };
+  if (r.post && force) return { error: "That one is already in the infractions channel." };
+  const ch = await infractionChannel(env); if (!ch) return { error: "There's no infractions channel. Pick one in Site settings → Infractions." };
+  const m = await discord(env, `/channels/${ch}/messages`, { method: "POST", body: JSON.stringify(infractionCard(r)) });
+  if (!m.ok) return { error: m.status === 403 || m.status === 50013 ? "The bot can't post in the infractions channel. Give it View Channel and Send Messages there." : "Discord didn't take the post (" + m.status + ")." };
+  const msg = await m.json(), now = await getRecords(env), x = now.find((y) => y.id === id); if (x) { x.post = { ch, id: msg.id }; await env.USEC.put("records", JSON.stringify(now)); }
+  return { ok: true, label: r.member + " · " + r.action };
+}
+
+// Once: BSM's strike was given before the infractions channel was set up, so post it now (the user asked for it by name)
+async function bsmStrikeOnce(env) {
+  if (await env.USEC.get("bsmStrike:v1")) return;
+  const recs = (await getRecords(env)).filter((r) => r.action === "Strike" && !r.post && /bsm/i.test(String(r.member || "")));
+  const done = [];
+  for (const r of recs.slice(0, 5)) { const out = await infractionPost(env, r.id); done.push({ id: r.id, member: r.member, ok: !!out.ok, error: out.error || "" }); }
+  if (done.some((x) => !x.ok && /no infractions channel|can't post/.test(x.error))) return; // try again once the channel is there
+  await env.USEC.put("bsmStrike:v1", JSON.stringify({ at: new Date().toISOString(), found: recs.length, done }));
 }
 
 // ---------- Leave requests in Discord: posted to the leave channel with Approve and Deny, and the On Leave role while it runs ----------
